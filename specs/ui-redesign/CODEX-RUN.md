@@ -23,7 +23,17 @@ Ownership (`**Owns:**`) never overlaps inside a wave, so the specs in one wave c
 | W5 | 57 | the browser suite, after all of 47–56 |
 | W6 | 58 | the verification pass, last |
 
-For Heavy specs (46, 49, 50, 54, 57, 58), use your strongest model and reasoning if sub-agents let you choose. Standard specs can use the default.
+## Model and effort (user's rule, overrides the spec headers)
+
+- Use only **gpt-6.2-sol**, for you and for every sub-agent. Ignore the other model ids in each spec's `**Model:**` line.
+- Reasoning effort is **medium** or **high** only, never xhigh, low or minimal.
+  - **High**: you, the lead, and the Heavy specs (46, 49, 50, 54, 57, 58).
+  - **Medium**: the Standard specs (43, 44, 45, 47, 48, 51, 52, 53, 55, 56).
+- When you start a sub-agent, set its model and effort explicitly. If sub-agents cannot take an effort setting, run the spec at high.
+
+## Resuming
+
+A previous run was stopped before it changed any code. Check `git status` and PROGRESS.md, then continue from there. Do not revert anything another run committed.
 
 ## After each spec
 
