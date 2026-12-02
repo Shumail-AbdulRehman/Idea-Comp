@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useId, useLayoutEffect, useRef } from 'react'
 import { Button } from '../../shared/ui/button'
+import { FieldError } from './team-registration-fields'
 
 export interface MemberRow {
   id: number
@@ -58,7 +59,7 @@ export function TeamMembersEditor({ rows, onChange, required, disabled, errors, 
             required={field === 'name' || required || Boolean(row[field])} value={row[field]}
             data-member-name={field === 'name' ? row.id : undefined} aria-invalid={error ? true : undefined}
             aria-describedby={error ? id + '-error' : undefined} onChange={event => change(row.id, field, event.target.value)} />
-          {error && <small id={id + '-error'} className="pr-field-error">{error}</small>}
+          {error && <FieldError id={id + '-error'}>{error}</FieldError>}
         </div>
       })}
       <Button variant="quiet" type="button" aria-label={'Remove member ' + (index + 1)} className="pr-member-remove"

@@ -1,169 +1,163 @@
-import { ArrowRight } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { ArrowRight, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import type { DashboardData } from '@pitchrank/contracts'
+import type { DashboardData } from '@pitchrank/contracts/dashboard'
+import type { JudgeTeams } from '@pitchrank/contracts/teams'
 import { Badge } from '../../shared/ui/badge'
 import { Button } from '../../shared/ui/button'
 import { Panel } from '../../shared/ui/panel'
-import { Shell } from '../../shared/ui/shell'
+import { pitchLabel, RunOfShow } from './run-of-show'
 import './dashboard.css'
 
-const actions = {
-  NOT_STARTED: 'Evaluate team',
-  SUBMITTED: 'View evaluation',
-} as const
-
-const states = {
-  SETUP: 'Setting up',
-  JUDGING: 'Judging in progress',
-  COMPLETED: 'Judging completed',
-}
-
-const pitchLabel = (order: number) => order.toString().padStart(2, '0')
-const pitchTime = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+type Team = JudgeTeams['teamSummaries'][number]
 
 interface DashboardProps {
   data: DashboardData
+  teams: JudgeTeams['teamSummaries']
   basePath: string
-  signOut?: () => void
-  signOutPending?: boolean
-  signOutError?: boolean
 }
 
-function Presenter({ data, basePath }: DashboardProps) {
-  const pitch = data.presenter
-  if (data.event.status === 'COMPLETED') {
+function Stage({ data, basePath }: Pick<DashboardProps, 'data' | 'basePath'>) {
+  const { event, presenter, progress, upcoming } = data
+  if (event.status === 'COMPLETED' || !presenter) {
+    const complete = event.status === 'COMPLETED'
+    const next = upcoming[0]
     return (
-      <Panel aria-labelledby="presenter-title" className="pr-presenter-empty">
-        <h2 id="presenter-title">Judging is complete</h2>
-        <p>All required evaluations have been submitted.</p>
-        <Button asChild variant="quiet"><Link to={basePath + '/evaluations'}>Review my evaluations</Link></Button>
-      </Panel>
-    )
-  }
-  if (!pitch) {
-    return (
-      <Panel aria-labelledby="presenter-title" className="pr-presenter-empty">
-        <h2 id="presenter-title">No team on stage</h2>
-        <p>The organizer will select the next presenter.</p>
-        <Button asChild variant="quiet"><Link to={basePath + '/teams'}>Browse teams</Link></Button>
+      <Panel className="pr-desk-stage pr-desk-stage-clear" aria-labelledby="desk-stage-title">
+        <div aria-live="polite" aria-atomic="true">
+          <h1 id="desk-stage-title">{complete ? 'Judging is complete' : 'Stage is clear'}</h1>
+          <p>{complete
+            ? 'All required ballots have been submitted.'
+            : 'The organizer will bring up the next team.'}
+            {!complete && next && <> Pitch {pitchLabel(next.pitchOrder)}, {next.name}, is next in the run of show.</>}
+          </p>
+        </div>
+        <Button asChild variant="secondary" size="large">
+          <Link to={basePath + (complete ? '/evaluations' : '/teams')}>
+            {complete ? 'Review your ballots' : 'Browse teams'}
+          </Link>
+        </Button>
       </Panel>
     )
   }
 
-  const flow = [
-    pitch.pitchOrder,
-    ...data.upcoming.slice(0, 2).map(team => team.pitchOrder),
-  ]
+  const teamPath = encodeURIComponent(presenter.id)
   return (
-    <section className="pr-stage" aria-labelledby="presenter-title">
-      <div className="pr-stage-copy">
-        <div className="pr-stage-meta">
-          <Badge tone="stage" dot>Presenting now</Badge>
-          <span>Pitch {pitchLabel(pitch.pitchOrder)}</span>
-        </div>
-        <h2 id="presenter-title">{pitch.name}</h2>
-        <p>{pitch.project}</p>
-        <div className="pr-stage-actions">
-          <Button asChild variant="stage">
-            <Link to={basePath + '/evaluate/' + encodeURIComponent(pitch.id)}>
-              {actions[pitch.ballotStatus]} <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
+    <Panel className="pr-desk-stage" aria-labelledby="desk-stage-title">
+      <div aria-live="polite" aria-atomic="true">
+        <Badge className="pr-desk-stage-cue" tone="live" dot>
+          On stage · Pitch {pitchLabel(presenter.pitchOrder)} of {progress.total}
+        </Badge>
+        <h1 id="desk-stage-title" key={presenter.id}>{presenter.name}</h1>
+        <p>{presenter.project}</p>
       </div>
-      <div className="pr-stage-art" aria-hidden="true">
-        <div className="pr-stage-rings" />
-        <div className="pr-stage-sequence">{flow.map(order => (
-          <span key={order} className={order === pitch.pitchOrder ? 'pr-stage-current' : undefined}>{pitchLabel(order)}</span>
-        ))}</div>
+      <div className="pr-desk-stage-actions">
+        <Button asChild variant="live" size="large">
+          <Link to={basePath + '/evaluate/' + teamPath}>
+            {presenter.ballotStatus === 'SUBMITTED' ? 'View your ballot' : 'Score this pitch'}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </Button>
+        <Button asChild variant="ghost-on-dark">
+          <Link to={basePath + '/teams/' + teamPath}>Team brief</Link>
+        </Button>
       </div>
-    </section>
+    </Panel>
   )
 }
 
-function Progress({ progress }: { progress: DashboardData['progress'] }) {
-  const { submitted, untouched, total } = progress
-  const categories = [
-    { name: 'Submitted', tone: 'submitted', count: submitted },
-    { name: 'Not started', tone: 'remaining', count: untouched },
-  ]
-  const percent = total ? Math.round(submitted / total * 100) : 0
-
+function OwedBallots({ teams, basePath }: { teams: Team[]; basePath: string }) {
   return (
-    <Panel aria-labelledby="progress-title">
-      <div className="pr-panel-heading"><h2 id="progress-title">Your judging progress</h2><span className="pr-percent">{percent}% submitted</span></div>
-      <p className="pr-progress-count"><strong>{submitted}</strong> of {total} evaluations submitted</p>
-      {total > 0 && total <= 30 && (
-        <div className="pr-segments" style={{ '--segment-count': total } as CSSProperties} aria-hidden="true">
-          {categories.flatMap(({ tone, count }) => Array.from({ length: count }, (_, index) => <span key={tone + index} data-tone={tone} />))}
-        </div>
-      )}
-      {total > 30 && <progress className="pr-progress-bar" aria-label="Your submitted evaluations" value={submitted} max={total} />}
-      <ul className="pr-progress-legend" aria-label="Evaluation status breakdown">
-        {categories.map(({ name, tone, count }) => <li key={tone}><i data-tone={tone} aria-hidden="true" /><strong>{count}</strong> {name}</li>)}
+    <Panel className="pr-desk-owed" heading={
+      <><TriangleAlert size={18} aria-hidden="true" /> You still owe {teams.length} {teams.length === 1 ? 'ballot' : 'ballots'}</>
+    }>
+      <ul>
+        {teams.map(team => (
+          <li key={team.id}>
+            <span className="pr-desk-pitch-number" aria-label={'Pitch ' + team.pitchOrder}>{pitchLabel(team.pitchOrder)}</span>
+            <strong>{team.name}</strong>
+            <Button asChild variant="quiet">
+              <Link to={basePath + '/evaluate/' + encodeURIComponent(team.id)} aria-label={'Score now: ' + team.name}>Score now</Link>
+            </Button>
+          </li>
+        ))}
       </ul>
     </Panel>
   )
 }
 
+function CardLink({ to, children }: { to: string; children: string }) {
+  return (
+    <Link className="pr-desk-card-link" to={to}>
+      <span>{children}</span><ArrowRight size={15} aria-hidden="true" />
+    </Link>
+  )
+}
+
 function Upcoming({ upcoming, basePath }: { upcoming: DashboardData['upcoming']; basePath: string }) {
   return (
-    <Panel aria-labelledby="queue-title">
-      <div className="pr-panel-heading">
-        <h2 id="queue-title">Up next</h2>
-        <Link className="pr-text-link" to={basePath + '/teams'}>All teams <ArrowRight size={14} aria-hidden="true" /></Link>
-      </div>
-      {upcoming.length > 0 ? (
-        <ol className="pr-queue" start={upcoming[0]?.pitchOrder}>
-          {upcoming.map(team => <li key={team.id}><span className="pr-order">{pitchLabel(team.pitchOrder)}</span><div><strong>{team.name}</strong><small>{team.project}</small></div></li>)}
+    <Panel className="pr-desk-card"
+      heading="Up next"
+      action={<CardLink to={basePath + '/teams'}>All teams</CardLink>}>
+      {upcoming.length ? (
+        <ol className="pr-desk-upcoming" start={upcoming[0]?.pitchOrder}>
+          {upcoming.map(team => (
+            <li key={team.id} value={team.pitchOrder}>
+              <span className="pr-desk-pitch-number" aria-hidden="true">{pitchLabel(team.pitchOrder)}</span>
+              <div><strong>{team.name}</strong><small>{team.project}</small></div>
+            </li>
+          ))}
         </ol>
-      ) : <p className="pr-panel-empty">No upcoming pitches.</p>}
+      ) : <p className="pr-desk-empty">No upcoming pitches.</p>}
     </Panel>
   )
 }
 
+const sentTime = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+
 function Recent({ recent, basePath }: { recent: DashboardData['recent']; basePath: string }) {
   return (
-    <Panel className="pr-recent" aria-labelledby="recent-title">
-      <div className="pr-panel-heading">
-        <h2 id="recent-title">Recent submissions</h2>
-        <Link className="pr-text-link" to={basePath + '/evaluations'}>My evaluations <ArrowRight size={14} aria-hidden="true" /></Link>
-      </div>
+    <Panel className="pr-desk-card pr-desk-recent"
+      heading="Your recent ballots"
+      action={<CardLink to={basePath + '/evaluations'}>All ballots</CardLink>}>
       {recent.length ? (
-        <table aria-labelledby="recent-title">
-          <thead><tr><th scope="col">Team / project</th><th scope="col">Submitted at</th><th scope="col">Your score</th></tr></thead>
+        <table aria-label="Your recent ballots">
+          <thead><tr><th scope="col">Team</th><th scope="col">Sent</th><th scope="col">Your score</th></tr></thead>
           <tbody>
-            {recent.map(entry => (
-              <tr key={entry.team.id}>
+            {recent.map(({ team, submittedAt, score, maxScore }) => (
+              <tr key={team.id}>
                 <th scope="row">
-                  <Link to={basePath + '/evaluate/' + encodeURIComponent(entry.team.id)}>{entry.team.name}</Link>
-                  <small>{entry.team.project}</small>
+                  <Link to={basePath + '/evaluate/' + encodeURIComponent(team.id)}>{team.name}</Link>
+                  <small>Pitch {pitchLabel(team.pitchOrder)}</small>
                 </th>
-                <td><time dateTime={entry.submittedAt}>{pitchTime.format(new Date(entry.submittedAt))}</time></td>
-                <td><strong>{entry.score}</strong> <span>/ {entry.maxScore}</span></td>
+                <td><time dateTime={submittedAt}>{sentTime.format(new Date(submittedAt))}</time></td>
+                <td><strong>{score}</strong> <span>/ {maxScore}</span></td>
               </tr>
             ))}
           </tbody>
         </table>
-      ) : <p className="pr-panel-empty">Your submitted evaluations will appear here.</p>}
+      ) : <p className="pr-desk-empty">Your submitted ballots will appear here.</p>}
     </Panel>
   )
 }
 
-export function JudgeDashboard({ data, basePath, ...shell }: DashboardProps) {
+export function JudgeDashboard({ data, teams, basePath }: DashboardProps) {
+  const presenter = data.event.status === 'JUDGING' ? data.presenter : null
+  const ordered = teams.toSorted((left, right) => left.pitchOrder - right.pitchOrder)
+  const owed = presenter
+    ? ordered.filter(team => team.pitchOrder < presenter.pitchOrder && team.ballotStatus !== 'SUBMITTED')
+    : []
+
   return (
-    <Shell basePath={basePath} event={data.event.name} logoUrl={data.event.logoUrl} state={states[data.event.status]} judge={data.viewer} {...shell}>
-      <header className="pr-heading">
-        <div><h1 className="pr-title">Judging desk</h1><p>Follow the pitches and finish your evaluations.</p></div>
-        <Button asChild variant="quiet" className="pr-leaderboard-shortcut"><Link to={basePath + '/leaderboard'}>View leaderboard</Link></Button>
-      </header>
-      <Presenter data={data} basePath={basePath} />
-      <div className="pr-overview-grid">
-        <Progress progress={data.progress} />
-        <Upcoming upcoming={data.upcoming} basePath={basePath} />
+    <div className="pr-judge-desk">
+      <Stage data={data} basePath={basePath} />
+      <RunOfShow teams={ordered} presenterId={presenter?.id} owed={owed} progress={data.progress} basePath={basePath} />
+      <div className="pr-desk-grid">
+        <div className="pr-desk-queue">
+          {owed.length > 0 && <OwedBallots teams={owed} basePath={basePath} />}
+          <Upcoming upcoming={data.upcoming} basePath={basePath} />
+        </div>
+        <Recent recent={data.recent} basePath={basePath} />
       </div>
-      <Recent recent={data.recent} basePath={basePath} />
-    </Shell>
+    </div>
   )
 }

@@ -1,6 +1,6 @@
 # Spec 47 — Top-bar shells
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -38,9 +38,13 @@ Replace the side rail with the approved top bar for both roles. The status chip 
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes. It checks the three judge tabs and no "My evaluations" tab, that Teams is current on a team brief, and each status chip text. [unit]
-- [ ] `npm test -- apps/web/src/features/presentation/organizer-frame.test.tsx` passes. It checks the four organizer tabs, Results among them, and that a judge session is redirected away. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes. It checks the three judge tabs and no "My evaluations" tab, that Teams is current on a team brief, and each status chip text. [unit]
+- [x] `npm test -- apps/web/src/features/presentation/organizer-frame.test.tsx` passes. It checks the four organizer tabs, Results among them, and that a judge session is redirected away. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Nine focused tests passed across two files. Both roles and all three statuses were checked at every viewport. The phone keeps judge identity and 48 px tabs. RIXON 26 uses an edition fallback because the API has no edition field. The brand accent is neutral. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

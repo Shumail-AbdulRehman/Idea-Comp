@@ -1,11 +1,107 @@
-.pr-directory-count { padding: 0 var(--pad) 10px; color: var(--muted); font-size: 13px; }
-.pr-roster td:last-child { text-align: right; }
-@media (max-width: 620px) {
-  .pr-roster .pr-roster-panel-status { display: none; }
-  .pr-roster :is(th,td) { padding-inline: 8px; }
-  .pr-roster .pr-button { padding-inline: 7px; font-size: 12px; }
-  .pr-roster .pr-badge { font-size: 11px; }
+.pr-teams {
+  display: grid;
+  gap: 24px;
 }
-.pr-team-name { display: inline-block; color: var(--primary); overflow-wrap: anywhere; }
-.pr-team-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.pr-teams-heading h1 {
+  font: 800 34px/1.08 var(--font-display);
+  letter-spacing: -.01em;
+}
+
+.pr-teams-heading p {
+  margin-top: 8px;
+  color: var(--text-2);
+}
+
+.pr-teams-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.pr-teams-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(280px, 100%);
+  color: var(--text-3);
+}
+
+.pr-teams-search svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  pointer-events: none;
+}
+
+.pr-teams-search input {
+  width: 100%;
+  min-height: var(--control);
+  padding: 8px 12px 8px 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pr-teams-search input::placeholder { color: var(--text-3); }
+
+.pr-teams-roster {
+  min-width: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+
+.pr-teams-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 12px 20px;
+}
+
+.pr-teams-row + .pr-teams-row { border-top: 1px solid var(--line); }
+.pr-teams-row:first-child { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.pr-teams-row:last-child { border-end-start-radius: inherit; border-end-end-radius: inherit; }
+.pr-teams-row[data-on-stage] { background: var(--live-bg); }
+
+.pr-teams-pitch {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pr-teams-identity { min-width: 0; overflow-wrap: anywhere; }
+.pr-teams-identity a { font-weight: 700; }
+.pr-teams-identity a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pr-teams-identity small { display: block; color: var(--text-2); font-size: 13px; }
+.pr-teams-row .pr-teams-action { width: 98px; padding-inline: 8px; }
+.pr-teams-empty .pr-panel-header:last-child { margin-bottom: 0; }
 .pr-profile-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
+
+@media (max-width: 640px) {
+  .pr-teams { gap: 18px; }
+  .pr-teams-heading h1 { font-size: 30px; }
+  .pr-teams-search { width: 100%; }
+  .pr-teams-search input { min-height: var(--target); font-size: 16px; }
+
+  .pr-teams-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .pr-teams-status { grid-column: 2; grid-row: 2; }
+  .pr-teams-status .pr-badge { white-space: normal; }
+  .pr-teams-row .pr-teams-action { grid-column: 3; grid-row: 1 / span 2; width: auto; min-width: 64px; }
+}

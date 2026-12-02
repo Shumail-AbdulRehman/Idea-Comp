@@ -4,8 +4,8 @@
 **Depends on:** Spec 47, Spec 48, Spec 49, Spec 50, Spec 51, Spec 52, Spec 53, Spec 54, Spec 55, Spec 56
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
-**Owns:** `../e2e/redesign.spec.ts`, `ui-redesign/inventory/57-e2e-suite.md`
-**Reuses:** `../e2e/fixtures.ts`, `../e2e/data.ts`, `../playwright.config.ts`
+**Owns:** `../e2e/redesign.spec.ts`, `../e2e/judging.spec.ts`, `../e2e/organizer.spec.ts`, `../e2e/fixtures.ts`, `../playwright.config.ts`, `ui-redesign/inventory/57-e2e-suite.md`
+**Reuses:** `../e2e/fixtures.ts`, `../e2e/data.ts`
 
 ## Goal
 
@@ -38,11 +38,17 @@ Prove the redesigned flows end to end in Chromium against a disposable database,
 ## Steps
 
 1. Write one test per flow row.
-2. Run the suite and save the screenshots outside the repo. Record the path in the Log.
+2. Update existing browser assertions and shared sign-in locators for the approved navigation, copy and layout. Retain the existing workflow and authorization coverage.
+3. Run the suite and save the screenshots under the ignored `output/ui-redesign/` directory. Record the path in the Log.
 
 ## Done when
 
 - [ ] `npm run test:e2e` passes with every flow above, and the count is in the Log. [e2e]
 - [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
 - [ ] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-02** — Added ownership of the existing browser assertions and shared sign-in helper. The full browser command discovers these files, and their selectors target controls replaced by the redesign, including the former My evaluations tab and sign-in label. Fixture database safeguards and existing workflow coverage still apply.
+- **2026-12-02** — Included Playwright configuration ownership to disable video, trace and automatic failure screenshots. The required layout captures remain explicit PNGs under `output/ui-redesign/`.
 

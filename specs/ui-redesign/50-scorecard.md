@@ -1,6 +1,6 @@
 # Spec 50 — Scorecard
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44, Spec 45
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -39,8 +39,12 @@ Make scoring fast and hard to get wrong. Scoring works by keyboard or touch, the
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/evaluation/evaluation.test.tsx` passes. It checks: key 4 scores the active criterion and advances; keys are ignored while the dialog is open; Submit is disabled with the remaining count; the confirmation lists 10 picks and the total; picks are restored from storage and cleared after submit; the submitted state is read-only and links to the next owed team; there is no timer text. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/evaluation/evaluation.test.tsx` passes. It checks: key 4 scores the active criterion and advances; keys are ignored while the dialog is open; Submit is disabled with the remaining count; the confirmation lists 10 picks and the total; picks are restored from storage and cleared after submit; the submitted state is read-only and links to the next owed team; there is no timer text. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Six focused tests passed after narrowing indexed fixture values for TypeScript. Empty, partial, confirmation and submitted states were checked at all three sizes. The phone shows the remaining-count reason and keeps the next action in the dock. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

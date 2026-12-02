@@ -1,37 +1,186 @@
 .pr-signin {
-  min-height: 100svh;
-  max-width: 1100px;
-  padding: clamp(16px, 5vw, 48px);
-  margin-inline: auto;
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 24px;
-  align-content: center;
-}
-.pr-signin-event {
-  display: grid;
-  gap: 40px;
-  place-content: center start;
-  padding: clamp(24px, 5vw, 48px);
-  border-radius: var(--panel-radius);
-  background: var(--stage-950);
-  color: var(--white);
-}
-.pr-signin-event .pr-brand { padding: 0; }
-.pr-signin-event h1 { max-width: 12ch; font-size: clamp(28px, 4vw, 48px); font-weight: 720; line-height: 1.06; letter-spacing: -.04em; }
-.pr-signin-event p { margin-top: 10px; color: var(--stage-200); }
-.pr-signin-panel { display: grid; gap: 18px; padding: clamp(22px, 5vw, 42px); }
-.pr-signin-panel h2 { font-size: 28px; font-weight: 690; letter-spacing: -.025em; }
-.pr-signin-form { display: grid; gap: 14px; }
-.pr-signin-form label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
-.pr-signin-form input { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: var(--button-radius); font-size: 16px; font-weight: 400; padding: 8px 12px; }
-.pr-signin-form p { color: var(--error-text); }
-@media (max-width: 680px) {
-  .pr-signin { grid-template-columns: 1fr; gap: 12px; }
-  .pr-signin-event { gap: 20px; }
+  min-height: 100svh;
 }
 
-.pr-signin-password { display: grid; gap: 5px; }
+.pr-signin-event {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 24px;
+  min-width: 0;
+  padding: 36px 44px;
+  background: var(--stage);
+  color: var(--white);
+}
+
+.pr-signin-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 19px/1 var(--font-display);
+  letter-spacing: -.01em;
+}
+
+.pr-signin-mark {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  width: 22px;
+  height: 20px;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--white);
+}
+
+.pr-signin-mark i {
+  flex: 1;
+  height: 50%;
+  border-radius: 1px;
+  background: var(--stage);
+}
+
+.pr-signin-mark i:nth-child(2) { height: 75%; }
+.pr-signin-mark i:nth-child(3) { height: 100%; }
+
+.pr-signin-edition { align-self: center; }
+
+.pr-signin-edition h1 {
+  font: 800 64px/.9 var(--font-display);
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+
+.pr-signin-edition p {
+  margin-top: 16px;
+  color: var(--stage-text);
+  font-size: 18px;
+}
+
+.pr-signin-pitches {
+  display: flex;
+  gap: clamp(2px, 1.5vw, 6px);
+}
+
+.pr-signin-pitches li {
+  display: grid;
+  flex: 1 0 0;
+  place-items: center;
+  min-width: 0;
+  height: var(--control);
+  border-radius: var(--r-sm);
+  background: var(--stage-2);
+  color: var(--stage-text);
+  font-size: clamp(9px, 3.08vw, 12px);
+  font-weight: 700;
+}
+
+.pr-signin-pitches li:nth-child(7) {
+  flex-grow: 4;
+  background: var(--ink-700);
+  color: var(--white);
+}
+
+.pr-signin-panel {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 40px;
+}
+
+.pr-signin-form {
+  display: grid;
+  gap: 18px;
+  width: min(400px, 100%);
+}
+
+.pr-signin-form h2 {
+  font: 800 34px/1 var(--font-display);
+  letter-spacing: -.01em;
+}
+
+.pr-signin-intro { color: var(--text-2); }
+
+.pr-signin-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.pr-signin-field input {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--control);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-weight: 400;
+  font-size: 16px;
+  padding: 7px 12px;
+}
+
+.pr-signin-field input::placeholder { color: var(--text-3); }
+
+.pr-signin-field input[aria-invalid="true"] {
+  border-color: var(--live-ink);
+  background: var(--live-bg);
+}
+
 .pr-signin-password > div { position: relative; }
 .pr-signin-password input { padding-inline-end: 48px; }
-.pr-signin-reveal { position: absolute; inset: 0 0 0 auto; width: 44px; display: grid; place-items: center; color: var(--muted); border-radius: var(--button-radius); cursor: pointer; }
+
+.pr-signin-reveal {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  border-radius: var(--r-md);
+  color: var(--text-2);
+}
+
+.pr-signin-reveal:hover { color: var(--text); }
+.pr-signin-reveal:focus-visible { outline-offset: -3px; }
+
+.pr-signin-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--live-bg);
+  color: var(--live-ink);
+  font-size: 14px;
+}
+
+.pr-signin-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.pr-signin-help {
+  color: var(--text-3);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (width < 900px) {
+  .pr-signin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .pr-signin-event {
+    min-height: 296px;
+    padding: 24px;
+  }
+
+  .pr-signin-panel {
+    place-items: start center;
+    padding: 28px 20px;
+  }
+
+  .pr-signin-field input { min-height: 44px; }
+  .pr-signin-reveal { width: 44px; }
+}

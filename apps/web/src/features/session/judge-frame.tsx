@@ -43,7 +43,7 @@ export function JudgeFrame({ children }: { children: (session: CurrentSession) =
   if (dashboard.isPending) return <ReadingState title="Loading the competition" />
   if (!dashboard.data || dashboard.error instanceof ApiError && [401, 403].includes(dashboard.error.status)) return <ReadingState title="Competition unavailable" error={dashboard.error} retry={() => void dashboard.refetch()} />
   const { viewer, event } = dashboard.data
-  return <Shell basePath="/judge" event={event.name} logoUrl={event.logoUrl} state={eventLabels[event.status]} judge={viewer}
+  return <Shell basePath="/judge" event={event.name} logoUrl={event.logoUrl} status={event.status} judge={viewer}
     signOut={() => signOut.mutate()} signOutPending={signOut.isPending} signOutError={signOut.isError}>
     {children(session.data)}
   </Shell>

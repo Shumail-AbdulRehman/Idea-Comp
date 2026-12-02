@@ -1,6 +1,6 @@
 # Spec 49 — Judge desk
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -39,9 +39,14 @@ Rebuild the judge's home as the approved desk. A judge sees at a glance who is o
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/dashboard/dashboard.test.tsx` passes. It checks the stage panel with no timer text, owed teams shown in amber with a working link, the stage-clear state, "View your ballot" after submission, and that the recent sent times are formatted. [unit]
-- [ ] `npm test -- apps/web/src/features/dashboard-live/dashboard-live.test.tsx` passes using the extracted query module. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/dashboard/dashboard.test.tsx` passes. It checks the stage panel with no timer text, owed teams shown in amber with a working link, the stage-clear state, "View your ballot" after submission, and that the recent sent times are formatted. [unit]
+- [x] `npm test -- apps/web/src/features/dashboard-live/dashboard-live.test.tsx` passes using the extracted query module. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+- **2026-12-02** — Nine focused tests passed across two files and both Desk states passed Playwright review at all three sizes. `dashboardQuery(userId)` is ready for W4. The W3 integration gate is pending.
+
+- **2026-12-02** — Nine focused tests passed across two files. Active and clear Desk states were checked at all three sizes. The API returns up to three recent ballots and supplies no historical pitch marker when the stage is clear. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

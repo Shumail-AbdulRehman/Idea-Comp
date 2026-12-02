@@ -1,16 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useNavigate } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
-import { dashboardSchema } from '@pitchrank/contracts'
+import { judgeTeamsSchema } from '@pitchrank/contracts/teams'
 import { JudgeDashboard } from '../dashboard/dashboard'
+import { ReadingState } from '../session/judge-frame'
 import { currentSession, logout, sessionKey } from '../session/session-api'
 import { ApiError, request } from '../../shared/http/client'
 import { eventRefresh } from '../../shared/http/refresh'
-import { Button } from '../../shared/ui/button'
-
-function WorkspaceStatus({ title, detail, onRetry }: { title: string; detail: string; onRetry?: () => void }) {
-  return <main className="unavailable-route"><h1>{title}</h1><p>{detail}</p>{onRetry && <Button onClick={onRetry}>Try again</Button>}</main>
-}
+import { Shell } from '../../shared/ui/shell'
+import { dashboardQuery } from './dashboard-query'
 
 function JudgeWorkspace() {
   const navigate = useNavigate()
@@ -18,12 +16,13 @@ function JudgeWorkspace() {
   const session = useQuery({ queryKey: sessionKey, queryFn: currentSession, retry: false })
   const user = session.data?.user
   const authorized = user?.role === 'JUDGE'
-  const dashboard = useQuery({
-    queryKey: ['judge-dashboard', user?.id],
-    queryFn: ({ signal }) => request('/judge/dashboard', dashboardSchema, { signal }),
+  const dashboard = useQuery({ ...dashboardQuery(user?.id ?? ''), enabled: authorized })
+  const teams = useQuery({
+    queryKey: ['judge-teams', user?.id],
+    queryFn: ({ signal }) => request('/judge/teams', judgeTeamsSchema, { signal }),
     enabled: authorized,
-    ...eventRefresh,
     retry: false,
+    ...eventRefresh,
   })
   const signOut = useMutation({
     mutationFn: () => logout(session.data!.csrfToken),
@@ -33,19 +32,29 @@ function JudgeWorkspace() {
     },
   })
 
-  if (session.isPending) return <WorkspaceStatus title="Loading your workspace" detail="Checking your session." />
-  if (session.error instanceof ApiError && session.error.status === 401 ||
-      dashboard.error instanceof ApiError && dashboard.error.status === 401) return <Navigate to="/sign-in" replace />
-  if (session.isError) return <WorkspaceStatus title="Could not check your session" detail="Check your connection and try again." onRetry={() => void session.refetch()} />
-  if (!authorized) return <Navigate to="/organizer" replace />
-  if (dashboard.isPending) return <WorkspaceStatus title="Loading the judging desk" detail="Fetching the current pitch and your progress." />
-  if (dashboard.error instanceof ApiError && dashboard.error.status === 403) {
-    return <WorkspaceStatus title="Competition unavailable" detail={dashboard.error.message} />
+  if (session.isPending) return <ReadingState title="Loading your workspace" />
+  if (session.isError) {
+    return <ReadingState title="Could not check your session" error={session.error} retry={() => void session.refetch()} />
   }
-  if (!dashboard.data) return <WorkspaceStatus title="Could not load the judging desk" detail="Check your connection and try again." onRetry={() => void dashboard.refetch()} />
+  if (!authorized) return <Navigate to="/organizer" replace />
+  if (dashboard.isPending) return <ReadingState title="Loading the judging desk" />
+  if (dashboard.error instanceof ApiError && [401, 403].includes(dashboard.error.status)) {
+    return <ReadingState title="Competition unavailable" error={dashboard.error} />
+  }
+  if (!dashboard.data) {
+    return <ReadingState title="Could not load the judging desk" error={dashboard.error} retry={() => void dashboard.refetch()} />
+  }
 
-  return <JudgeDashboard data={dashboard.data} basePath="/judge"
-    signOut={() => signOut.mutate()} signOutPending={signOut.isPending} signOutError={signOut.isError} />
+  const { event, viewer } = dashboard.data
+  const teamsUnavailable = !teams.data || teams.error instanceof ApiError && [401, 403].includes(teams.error.status)
+  return (
+    <Shell basePath="/judge" event={event.name} logoUrl={event.logoUrl} status={event.status} judge={viewer}
+      signOut={() => signOut.mutate()} signOutPending={signOut.isPending} signOutError={signOut.isError}>
+      {teams.isPending ? <ReadingState title="Loading the run of show" /> : teamsUnavailable
+        ? <ReadingState title="Could not load the run of show" error={teams.error} retry={() => void teams.refetch()} />
+        : <JudgeDashboard data={dashboard.data} teams={teams.data.teamSummaries} basePath="/judge" />}
+    </Shell>
+  )
 }
 
 export const routes: RouteObject[] = [

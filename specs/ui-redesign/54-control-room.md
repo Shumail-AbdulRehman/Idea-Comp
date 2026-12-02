@@ -1,6 +1,6 @@
 # Spec 54 — Organizer control room
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -37,8 +37,12 @@ Let one organizer run the room from one screen: move the stage, see who is behin
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/presentation/presentation.test.tsx` passes. It checks that "Bring … on stage" sends next and shows the toast, that close is disabled with its reason until complete and then confirms, the owes badges, that "Missing only" filters, and that there is no timer text. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/presentation/presentation.test.tsx` passes. It checks that "Bring … on stage" sends next and shows the toast, that close is disabled with its reason until complete and then confirms, the owes badges, that "Missing only" filters, and that there is no timer text. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Six focused tests passed. Judging, ready, setup and completed were checked at all three sizes. Ready shows all 60 fixture ballots. Owed styling requires the live pitch because no pitch history is available. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

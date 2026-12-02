@@ -1,6 +1,6 @@
 # Spec 48 — Sign-in screen
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,8 +34,12 @@ Rebuild sign-in as the approved split screen. The error state tells a judge exac
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/session/session.test.tsx` passes. It checks the error message text and role, the password toggle, the disabled pending button, and the redirect per role. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/session/session.test.tsx` passes. It checks the error message text and role, the password toggle, the disabled pending button, and the redirect per role. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Six focused tests passed. Default and real wrong-password states were captured at all three sizes without overflow. The form uses a 64 px event title, a stable phone header, and visible focus on the invalid identifier. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

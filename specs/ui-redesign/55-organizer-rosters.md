@@ -1,6 +1,6 @@
 # Spec 55 — Organizer Teams and Judges screens
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -35,8 +35,12 @@ Restyle the organizer's roster screens to the approved system without changing w
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/organizer-setup/setup.test.tsx` passes. It checks that the edit actions are disabled with the lock reason during judging, that search filters the table, and that validation errors still show. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/organizer-setup/setup.test.tsx` passes. It checks that the edit actions are disabled with the lock reason during judging, that search filters the table, and that validation errors still show. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Twelve focused tests passed. Teams, Judges and team dialogs were checked at all three sizes. The API generates IDs for new judges and supplies neither assigned-ID rotation nor ballot counts per judge. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

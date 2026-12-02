@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Mail, Phone } from 'lucide-react'
 import type { BusinessModel } from '@pitchrank/contracts/registration'
 import { Badge } from '../../shared/ui/badge'
 import { Panel } from '../../shared/ui/panel'
@@ -64,119 +65,175 @@ const businessSections = [
   },
 ] as const satisfies readonly { id: string; title: string; facts: readonly (readonly [keyof BusinessModel, string])[] }[]
 
-function Fact({ label, value, href, className }: {
-  label: string
-  value?: string | number | null
-  href?: string
-  className?: string
-}) {
+const projectSection = { id: 'team-project', title: 'Project details' }
+const teamSection = { id: 'team-members', title: 'Team' }
+const businessIndex = [...businessSections, teamSection]
+const projectIndex = [projectSection, teamSection]
+
+function Fact({ label, value }: { label: string; value?: string | number | null }) {
   if (value === undefined || value === null || value === '') return null
-  return <div className={className}>
+  return <div>
     <dt>{label}</dt>
-    <dd>{href ? <a href={href}>{value}</a> : value}</dd>
+    <dd>{value}</dd>
   </div>
 }
 
-function emailHref(email?: string | null) {
-  return email ? 'mailto:' + encodeURIComponent(email).replace('%40', '@') : undefined
+function Contact({ value, kind }: { value: string; kind: 'email' | 'phone' }) {
+  const Icon = kind === 'email' ? Mail : Phone
+  const number = value.replace(/[()\s.-]/g, '')
+  const href = kind === 'email'
+    ? 'mailto:' + encodeURIComponent(value).replace('%40', '@')
+    : /^\+?[0-9]{7,15}$/.test(number) ? 'tel:' + number : undefined
+  if (!href) return <small>{value}</small>
+  return <a className="pr-team-profile-contact" href={href}><Icon size={15} aria-hidden="true" />{value}</a>
 }
 
-function phoneHref(phone?: string | null) {
-  const number = phone?.replace(/[()\s.-]/g, '')
-  return number && /^\+?[0-9]{7,15}$/.test(number) ? 'tel:' + number : undefined
+function SectionIndex({ sections }: { sections: readonly { id: string; title: string }[] }) {
+  const [active, setActive] = useState<string>()
+  useEffect(() => {
+    const desktop = window.matchMedia?.('(width >= 1100px)')
+    let anchorScroll: number | undefined
+    const readAnchor = (scrollIntoView = false) => {
+      const section = sections.find(({ id }) => '#' + id === window.location.hash)
+      if (!section) return false
+      if (scrollIntoView) document.getElementById(section.id)?.scrollIntoView?.()
+      anchorScroll = window.scrollY
+      setActive(section.id)
+      return true
+    }
+    const update = () => {
+      if (anchorScroll === window.scrollY) return
+      anchorScroll = undefined
+      // The desktop roster sits beside the brief and remains in view while reading it.
+      const readingOrder = desktop?.matches ? sections.slice(0, -1) : sections
+      const atEnd = window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+      const current = atEnd ? readingOrder.at(-1)
+        : readingOrder.findLast(({ id }) => {
+          const target = document.getElementById(id)
+          return target && target.getBoundingClientRect().top <= 112
+        })
+      setActive(current?.id ?? sections[0]?.id)
+    }
+    const onHashChange = () => {
+      if (readAnchor()) return
+      anchorScroll = undefined
+      update()
+    }
+    if (!readAnchor(true)) update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    window.addEventListener('hashchange', onHashChange)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      window.removeEventListener('hashchange', onHashChange)
+    }
+  }, [sections])
+
+  return <nav className="pr-team-profile-nav" aria-label="On this page">
+    {sections.map(({ id, title }) => <a key={id} href={'#' + id}
+      aria-current={id === (active ?? sections[0]?.id) ? 'location' : undefined}
+      onClick={() => setActive(id)}>{title}</a>)}
+  </nav>
 }
 
 function BusinessBrief({ model, description }: { model: BusinessModel; description?: string }) {
-  return <section id="team-business-model" tabIndex={-1} className="pr-team-profile-brief" aria-labelledby="team-business-title">
-    <header className="pr-team-profile-section-heading">
-      <h2 id="team-business-title">Business model</h2>
-      {description && <p className="pr-team-profile-description">{description}</p>}
-    </header>
-    {businessSections.map(({ id, title, facts }) => <Panel id={id} tabIndex={-1} className="pr-team-profile-panel"
-      aria-labelledby={id + '-title'} key={id}>
-      <h3 id={id + '-title'}>{title}</h3>
-      <dl className="pr-team-profile-facts pr-team-profile-business-facts">
-        {facts.map(([key, label]) => <Fact key={key} label={label} value={model[key]}
-          className={key === 'proposedSolution' ? 'pr-team-profile-solution' : undefined} />)}
+  return <>
+    {description && <p className="pr-team-profile-description">{description}</p>}
+    {businessSections.map(({ id, title, facts }) => <section id={id} tabIndex={-1}
+      className="pr-team-profile-section" aria-labelledby={id + '-title'} key={id}>
+      <h2 id={id + '-title'}>{title}</h2>
+      <dl className="pr-team-profile-business-facts">
+        {facts.map(([key, label]) => <Fact key={key} label={label} value={model[key]} />)}
       </dl>
-    </Panel>)}
-  </section>
+    </section>)}
+  </>
 }
 
 function TeamRoster({ team, showMemberContacts }: { team: ProfileTeam; showMemberContacts: boolean }) {
   const { registration, teamLead, organization, members } = team
-  const showTeamFacts = registration || organization || teamLead
-  const showSourceNotes = showMemberContacts && team.legacyMemberNotes
+  const leadEmail = showMemberContacts ? registration?.leadEmail : undefined
+  const leadPhone = showMemberContacts ? registration?.leadPhone : undefined
+  const leadSap = showMemberContacts ? registration?.leadSap : undefined
+  const showLead = teamLead || leadEmail || leadPhone || leadSap
+  const sourceNotes = showMemberContacts ? team.legacyMemberNotes : undefined
 
-  return <Panel id="team-members" tabIndex={-1} className="pr-team-profile-panel" aria-labelledby="team-members-title">
-    <h2 id="team-members-title">Team members</h2>
-    {showTeamFacts && <dl className="pr-team-profile-facts pr-team-profile-registration">
-      <Fact label="Team lead" value={teamLead} className="pr-team-profile-lead" />
-      <Fact label="Organization" value={organization} />
-      <Fact label="Degree program" value={registration?.degreeProgram} />
-      <Fact label="Semester" value={registration?.semester} />
-      {showMemberContacts && <>
-        <Fact label="Lead SAP ID / registration number" value={registration?.leadSap} />
-        <Fact label="Lead email" value={registration?.leadEmail} href={emailHref(registration?.leadEmail)} />
-        <Fact label="Lead WhatsApp / phone" value={registration?.leadPhone} href={phoneHref(registration?.leadPhone)} />
-      </>}
-    </dl>}
-    {members.length > 0 ? <ul className="pr-team-profile-members" aria-label="Additional team members">
+  return <Panel id={teamSection.id} tabIndex={-1} className="pr-team-profile-roster" heading={teamSection.title}>
+    {organization && <p className="pr-team-profile-organization">{organization}</p>}
+    {(showLead || members.length > 0) && <ul className="pr-team-profile-members" aria-label="Team roster">
+      {showLead && <li>
+        {teamLead && <strong>{teamLead}</strong>}
+        <small>
+          Team lead{registration && <> · <span>{registration.degreeProgram}</span>, semester <span>{registration.semester}</span></>}
+        </small>
+        {leadSap && <small>SAP <span>{leadSap}</span></small>}
+        {leadEmail ? <Contact value={leadEmail} kind="email" />
+          : showMemberContacts && <Badge tone="warn">Email missing</Badge>}
+        {leadPhone && <Contact value={leadPhone} kind="phone" />}
+      </li>}
       {members.map((member, index) => <li key={index}>
         <strong>{member.name}</strong>
-        {showMemberContacts && (member.sap || member.email) && <dl className="pr-team-profile-facts">
-          <Fact label="SAP ID" value={member.sap} />
-          <Fact label="Email" value={member.email} href={emailHref(member.email)} />
-        </dl>}
+        {showMemberContacts && <>
+          {member.sap && <small>SAP <span>{member.sap}</span></small>}
+          {member.email ? <Contact value={member.email} kind="email" /> : <Badge tone="warn">Email missing</Badge>}
+        </>}
       </li>)}
-    </ul> : !showSourceNotes && <p>{teamLead ? 'No additional team members listed.' : 'Member details haven’t been added yet.'}</p>}
-    {showSourceNotes && <div className="pr-team-profile-notes">
+    </ul>}
+    {!showLead && registration && <dl className="pr-team-profile-education">
+      <Fact label="Degree program" value={registration.degreeProgram} />
+      <Fact label="Semester" value={registration.semester} />
+    </dl>}
+    {members.length === 0 && !sourceNotes && <p className="pr-team-profile-roster-note">
+      {showLead ? 'No additional team members listed.' : 'Member details haven’t been added yet.'}
+    </p>}
+    {sourceNotes && <div className="pr-team-profile-notes">
       <h3>Additional team members and contact info</h3>
-      <p>{team.legacyMemberNotes}</p>
+      <p>{sourceNotes}</p>
     </div>}
   </Panel>
 }
 
-export function TeamProfileSummary({ team, showMemberContacts = false, action }: {
+export function TeamProfileSummary({ team, showMemberContacts = false, onStage = false, action }: {
   team: ProfileTeam
   showMemberContacts?: boolean
+  onStage?: boolean
   action?: ReactNode
 }) {
   const { registration, businessModel } = team
   const subtitle = team.project.trim().toLowerCase() !== team.name.trim().toLowerCase() ? team.project : ''
   const description = team.description?.trim()
   const supplementalDescription = description !== businessModel?.proposedSolution.trim() ? description : undefined
+  const sections = businessModel ? businessIndex : description ? projectIndex : undefined
 
   return <div className="pr-team-profile">
     <header className="pr-team-profile-heading">
-      <div className="pr-team-profile-identity">
-        <div className="pr-team-profile-intro">
-          <Badge tone="stage">Pitch {String(team.pitchOrder).padStart(2, '0')}</Badge>
-          <h1 className="pr-title">{team.name}</h1>
-          {subtitle && <p>{subtitle}</p>}
-        </div>
-        {action && <div className="pr-team-profile-action">{action}</div>}
+      <div className="pr-team-profile-intro">
+        <Badge tone={onStage ? 'live' : 'neutral'} dot={onStage} className="pr-team-profile-cue">
+          {onStage && 'On stage · '}Pitch {String(team.pitchOrder).padStart(2, '0')}
+        </Badge>
+        <h1>{team.name}</h1>
+        {subtitle && <p>{subtitle}</p>}
       </div>
-      {(registration || team.registrationEntryId) && <dl className="pr-team-profile-facts pr-team-profile-meta">
+      {(registration || team.registrationEntryId) && <dl className="pr-team-profile-meta">
         <Fact label="Track" value={registration?.track} />
         <Fact label="Team size" value={registration?.teamSize} />
         <Fact label="Entry ID" value={team.registrationEntryId} />
       </dl>}
+      {action && <div className="pr-team-profile-action">{action}</div>}
     </header>
 
-    {businessModel && <nav className="pr-team-profile-nav" aria-label="On this page">
-      <a href="#team-business-model">Business model</a>
-      <a href="#customers-and-market">Customers and market</a>
-      <a href="#revenue-and-competition">Revenue and competition</a>
-      <a href="#team-members">Team members</a>
-    </nav>}
-
     <div className="pr-team-profile-layout">
-      {businessModel ? <BusinessBrief model={businessModel} description={supplementalDescription} /> :
-        description && <Panel className="pr-team-profile-brief pr-team-profile-panel" aria-labelledby="team-project-title">
-          <h2 id="team-project-title">Project details</h2>
-          <p className="pr-team-profile-description">{description}</p>
-        </Panel>}
+      {sections && <>
+        <SectionIndex sections={sections} />
+        <div className="pr-team-profile-brief">
+          {businessModel ? <BusinessBrief model={businessModel} description={supplementalDescription} />
+            : <section id={projectSection.id} tabIndex={-1} className="pr-team-profile-section" aria-labelledby="team-project-title">
+              <h2 id="team-project-title">{projectSection.title}</h2>
+              <p className="pr-team-profile-description">{description}</p>
+            </section>}
+        </div>
+      </>}
       <TeamRoster team={team} showMemberContacts={showMemberContacts} />
     </div>
   </div>

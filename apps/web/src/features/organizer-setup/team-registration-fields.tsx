@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { CircleAlert } from 'lucide-react'
 import { businessModelFields } from '@pitchrank/contracts/registration'
 import type { Setup } from '@pitchrank/contracts/configuration'
 
@@ -19,18 +20,24 @@ export function fieldText(data: FormData, key: string) {
   return String(data.get(key) ?? '').trim()
 }
 
-export function TeamField({ name, label, value, error, hint, type, limit, required, disabled, multiline, wide }: {
+export function FieldError({ id, children }: { id: string; children: string }) {
+  return <small id={id} className="pr-field-error"><CircleAlert size={14} aria-hidden="true" />{children}</small>
+}
+
+export function TeamField({ name, label, value, error, hint, type, limit, required, disabled, multiline, wide, reasonId, autoComplete }: {
   name: string
   label: string
   value?: string | number | null
   error?: string
   hint?: string
-  type?: 'number' | 'email' | 'tel'
+  type?: 'number' | 'email' | 'tel' | 'password'
   limit: number
   required?: boolean
   disabled?: boolean
   multiline?: boolean
   wide?: boolean
+  reasonId?: string
+  autoComplete?: string
 }) {
   const id = useId()
   const descriptionId = error || hint ? id + '-help' : undefined
@@ -38,33 +45,34 @@ export function TeamField({ name, label, value, error, hint, type, limit, requir
     id, name, required, disabled,
     defaultValue: value ?? undefined,
     'aria-invalid': error ? true as const : undefined,
-    'aria-describedby': descriptionId,
+    'aria-describedby': [descriptionId, reasonId].filter(Boolean).join(' ') || undefined,
   }
   return <div className={wide ? 'pr-field pr-setup-wide' : 'pr-field'}>
     <label htmlFor={id}>{label}</label>
-    {multiline ? <textarea {...control} rows={3} maxLength={limit} /> : <input {...control} type={type}
+    {multiline ? <textarea {...control} rows={3} maxLength={limit} /> : <input {...control} type={type} autoComplete={autoComplete}
       maxLength={type === 'number' ? undefined : limit} min={type === 'number' ? 1 : undefined}
       max={type === 'number' ? limit : undefined} />}
-    {error ? <small id={descriptionId} className="pr-field-error">{error}</small>
+    {error ? <FieldError id={id + '-help'}>{error}</FieldError>
       : hint && <small id={descriptionId}>{hint}</small>}
   </div>
 }
 
-export function RegistrationFields({ team, nextPitch, activeSetup, errors, disabled }: {
+export function RegistrationFields({ team, nextPitch, activeSetup, errors, disabled, lockId }: {
   team?: Team
   nextPitch?: number
   activeSetup: boolean
   errors: Errors
   disabled: boolean
+  lockId?: string
 }) {
   return <fieldset className="pr-team-form-section pr-setup-wide" disabled={disabled}>
     <legend>Registration</legend>
     <div className="pr-setup-form">
       <TeamField name="project" label="Project title" value={team?.project} required limit={180} error={errors.project} wide />
       <TeamField name="registrationEntryId" label="Entry ID" value={team?.registrationEntryId} required={!team}
-        limit={80} error={errors.registrationEntryId} />
+        disabled={!activeSetup} reasonId={lockId} limit={80} error={errors.registrationEntryId} />
       <TeamField name="pitchOrder" label="Pitch number" value={team?.pitchOrder ?? nextPitch} required={activeSetup}
-        disabled={!activeSetup} type="number" limit={500} error={errors.pitchOrder} />
+        disabled={!activeSetup} reasonId={lockId} type="number" limit={500} error={errors.pitchOrder} />
       {registrationFields.slice(0, 2).map(field => <TeamField key={field.key} name={'registration.' + field.key}
         label={field.label} value={team?.registration?.[field.key]} type={'type' in field ? field.type : undefined}
         limit={field.limit} error={errors['registration.' + field.key]} required={!team}

@@ -39,7 +39,9 @@ Specs 42–58 implement the approved design in [`design/r2/v3`](../../design/r2/
 
 ## Known gaps
 
-The workspace has no Git metadata, so no GitHub issues exist. Spec 42 is Done without an issue reference.
+The local `ui-redesign` branch has no configured remote or issue tracker. The redesign specs record local test results and wave commits in [PROGRESS.md](PROGRESS.md).
+
+Spec 57 updates existing browser assertions and the shared sign-in fixture to use the redesigned interface. The fixture already has callers in all three browser spec files.
 
 ## Source material
 

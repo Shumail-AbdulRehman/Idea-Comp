@@ -1,6 +1,6 @@
 # Spec 53 — Team brief
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -33,8 +33,12 @@ Make a team's brief readable in the seconds before a pitch, with the score actio
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/team-profile/team-profile.test.tsx` passes. It checks the action label for each ballot state, the section index links, the "Email missing" badge, and that masked contacts stay masked. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/team-profile/team-profile.test.tsx` passes. It checks the action label for each ballot state, the section index links, the "Email missing" badge, and that masked contacts stay masked. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Seven focused tests passed. Both ballot states were checked at all three sizes. Tablet keeps the index and moves the roster below the brief. Phones keep the Teams back link. Existing authorized contact details and scorecard masking were preserved. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

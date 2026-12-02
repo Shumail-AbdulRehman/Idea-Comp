@@ -1,6 +1,6 @@
 # Spec 52 — Teams list and the Scored filter
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -36,8 +36,12 @@ One Teams list for judges, with filters that replace the separate "My evaluation
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/teams/teams.test.tsx` passes. It checks that each filter reduces the rows and syncs `?filter=`, the status badges, the empty search state, and the evaluations redirect. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/teams/teams.test.tsx` passes. It checks that each filter reduces the rows and syncs `?filter=`, the status badges, the empty search state, and the evaluations redirect. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Four focused tests passed. All and Scored were checked at all three sizes. The phone keeps the heading visible and uses 48 px targets. The roster API supplies ballot state, and owed uses the live presenter. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

@@ -1,6 +1,6 @@
 # Spec 56 — Organizer Results screen
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 44, Spec 46
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -36,8 +36,12 @@ Give the organizer the final results to announce, export and print.
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/results/results.test.tsx` passes. It checks the 409 empty state, the podium order, tied labels, and that the CSV builder escapes commas and quotes and matches the table rows. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/results/results.test.tsx` passes. It checks the 409 empty state, the podium order, tied labels, and that the CSV builder escapes commas and quotes and matches the table rows. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Four focused tests passed. Completed and waiting Results were checked at all three sizes. The live CSV contained 20 fixture teams and print retained the standings on white. The Results contract supplies no close timestamp. W3 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useRoutes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fixtureDashboard } from '../dashboard/dashboard.fixture'
+import { fixtureDashboard, fixtureTeams } from '../dashboard/dashboard.fixture'
+import { dashboardQuery } from './dashboard-query'
 import { routes } from './route'
 
 vi.mock('../../shared/http/refresh', () => ({ eventRefresh: { refetchInterval: 30 } }))
@@ -14,6 +15,7 @@ function show() {
   render(<QueryClientProvider client={queries}>
     <MemoryRouter initialEntries={['/judge']}><Router /></MemoryRouter>
   </QueryClientProvider>)
+  return queries
 }
 
 afterEach(() => {
@@ -28,28 +30,38 @@ const session = {
 }
 
 describe('Protected Judge Dashboard', () => {
-  it('loads the authenticated view and updates its presenter on the next HTTP poll', async () => {
+  it('reads the roster and updates the shared dashboard query on the next HTTP poll', async () => {
     focusManager.setFocused(true)
     let dashboard = fixtureDashboard
-    const fetch = vi.fn(async (url: string) => Response.json(url.endsWith('/session') ? session : dashboard))
+    const fetch = vi.fn(async (url: string) => {
+      if (url === '/api/session') return Response.json(session)
+      if (url === '/api/judge/teams') return Response.json(fixtureTeams)
+      return Response.json(dashboard)
+    })
     vi.stubGlobal('fetch', fetch)
-    show()
-    await screen.findByRole('heading', { name: 'Team Nova' })
+    const queries = show()
+    await screen.findByRole('heading', { name: 'CivicDesk' })
+    expect(screen.getByRole('link', { name: 'Pitch 6, Pocketbook, upcoming' })).toBeDefined()
+    expect(queries.getQueryData(dashboardQuery(session.user.id).queryKey)).toEqual(fixtureDashboard)
     dashboard = { ...fixtureDashboard, presenter: null }
-    expect(await screen.findByRole('heading', { name: 'No team on stage' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: 'Stage is clear' })).toBeDefined()
     expect(fetch.mock.calls.filter(([url]) => url === '/api/judge/dashboard').length).toBeGreaterThanOrEqual(2)
   })
 
-  it('offers a retry if competition data cannot load', async () => {
+  it.each([
+    ['/api/judge/dashboard', 'Could not load the judging desk'],
+    ['/api/judge/teams', 'Could not load the run of show'],
+  ])('offers a retry if %s cannot load', async (failedPath, errorTitle) => {
     focusManager.setFocused(false)
     let attempts = 0
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      if (url.endsWith('/session')) return Response.json(session)
-      return ++attempts === 1 ? Response.json({ error: { code: 'UNKNOWN' } }, { status: 503 }) : Response.json(fixtureDashboard)
+      if (url === '/api/session') return Response.json(session)
+      if (url === failedPath && ++attempts === 1) return Response.json({ error: { code: 'UNKNOWN' } }, { status: 503 })
+      return Response.json(url === '/api/judge/teams' ? fixtureTeams : fixtureDashboard)
     }))
     show()
-    const retry = await screen.findByRole('button', { name: 'Try again' })
-    fireEvent.click(retry)
-    expect(await screen.findByRole('heading', { name: 'Team Nova' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: errorTitle })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('heading', { name: 'CivicDesk' })).toBeDefined()
   })
 })

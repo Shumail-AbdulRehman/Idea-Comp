@@ -1,36 +1,20 @@
-import { ClipboardCheck, List, Users } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { currentSession, logout, sessionKey } from '../session/session-api'
 import { ReadingState } from '../session/judge-frame'
 import type { CurrentSession } from '@pitchrank/contracts/session'
 import { Button } from '../../shared/ui/button'
-import { Badge } from '../../shared/ui/badge'
+import { WorkspaceShell } from '../../shared/ui/shell'
+import type { ShellEvent } from '../../shared/ui/shell'
 
-const nav = [
-  ['/organizer', 'Presentation', ClipboardCheck],
-  ['/organizer/teams', 'Teams', List],
-  ['/organizer/judges', 'Judges', Users],
-] as const
-
-export function OrganizerShell({ event, state, logoUrl, children }: { event: string; state: string; logoUrl?: string | null; children: ReactNode }) {
-  const { pathname } = useLocation()
-  return <>
-    <a className="pr-skip" href="#content">Skip to content</a>
-    <div className="pr-layout">
-      <aside className="pr-rail">
-        <Link to="/organizer" className="pr-brand"><span className="pr-mark" aria-hidden="true"><i /><i /><i /></span>PitchRank</Link>
-        <nav aria-label="Organizer workspace">{nav.map(([path, label, Icon]) =>
-          <Link key={label} to={path} aria-current={pathname === path ? 'page' : undefined}><Icon size={17} aria-hidden="true" />{label}</Link>
-        )}</nav>
-      </aside>
-      <div className="pr-workspace">
-        <header className="pr-topbar"><div className="pr-event-brand">{logoUrl && <img src={logoUrl} alt="" width="28" height="28" referrerPolicy="no-referrer" />}<strong>{event}</strong></div><div className="pr-topbar-status"><Badge>Organizer</Badge><Badge tone="good" dot>{state}</Badge></div></header>
-        <main className="pr-main" id="content" tabIndex={-1}>{children}</main>
-      </div>
-    </div>
-  </>
+export function OrganizerShell(props: ShellEvent & { children: ReactNode }) {
+  return <WorkspaceShell
+    {...props}
+    workspace="Organizer"
+    basePath="/organizer"
+    identity={<span className="pr-shell-person"><strong>Organizer</strong><small title={props.event}>{props.event}</small></span>}
+  />
 }
 
 export function OrganizerFrame({ children }: { children: (session: CurrentSession) => ReactNode }) {
