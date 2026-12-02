@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PitchRank r2 · Design review</title>
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="review" data-review aria-label="Design review screens">
+    <b>PitchRank r2 review</b>
+    <a href="#signin">Sign in</a><a href="#signin?state=error">Sign-in error</a><span>|</span>
+    <a href="#desk">Judge desk</a><a href="#desk?state=clear">Stage clear</a><a href="#score">Scorecard</a><a href="#score?state=empty">Scorecard empty</a><a href="#score?state=submitted">Submitted</a><a href="#board">Leaderboard</a><a href="#teams">Teams</a><a href="#team">Team brief</a><span>|</span>
+    <a href="#control">Control room</a><a href="#control?state=ready">Ready to close</a><a href="#roster">Org teams</a><a href="#panel">Judges</a><a href="#results">Results</a>
+  </nav>
+  <div id="app"></div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.pr-directory-count { padding: 0 var(--pad) 10px; color: var(--muted); font-size: 13px; }
+.pr-roster td:last-child { text-align: right; }
+@media (max-width: 620px) {
+  .pr-roster .pr-roster-panel-status { display: none; }
+  .pr-roster :is(th,td) { padding-inline: 8px; }
+  .pr-roster .pr-button { padding-inline: 7px; font-size: 12px; }
+  .pr-roster .pr-badge { font-size: 11px; }
+}
+.pr-team-name { display: inline-block; color: var(--primary); overflow-wrap: anywhere; }
+.pr-team-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pr-profile-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 16px; }

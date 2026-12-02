@@ -1,0 +1,42 @@
+:root {
+  --white: #ffffff;
+  --slate-50: #f3f6fa;
+  --slate-100: #e7edf5;
+  --slate-200: #dbe3ef;
+  --slate-600: #53647b;
+  --navy-950: #101d33;
+  --stage-950: #102444;
+  --stage-900: #172f54;
+  --stage-200: #c6d8f6;
+  --blue-700: #234fc2;
+  --blue-800: #193c94;
+  --blue-100: #e9efff;
+  --blue-300: #9ab8ff;
+  --mint-100: #e2f5eb;
+  --mint-700: #17634c;
+  --amber-200: #f9e3b8;
+  --amber-800: #774c13;
+
+  --canvas: var(--slate-50);
+  --surface: var(--white);
+  --text: var(--navy-950);
+  --muted: var(--slate-600);
+  --line: var(--slate-200);
+  --primary: var(--blue-700);
+  --primary-hover: var(--blue-800);
+  --selection: var(--blue-100);
+  --sidebar-bg: var(--navy-950);
+  --sidebar-text: var(--stage-200);
+  --sidebar-current: var(--stage-900);
+  --board-track: var(--slate-200);
+  --board-submitted: var(--primary);
+  --board-draft: var(--amber-200);
+  --focus: var(--blue-700);
+
+  --rail: 224px;
+  --region: 24px;
+  --pad: 24px;
+  --panel-radius: 16px;
+  --button-radius: 9px;
+  --control-size: 44px;
+}

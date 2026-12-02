@@ -1,0 +1,95 @@
+# PitchRank dependency edges
+
+- 00 → 01 consumes stack, product and design decision.
+- 01 → 02 consumes workspace and validation harness via .gitignore, package.json.
+- 01 → 03 consumes workspace and validation harness via .gitignore, package.json.
+- 03 → 04 consumes shared workspace contracts via packages/contracts/package.json, packages/contracts/src/index.ts.
+- 02 → 05 consumes stage desk visual foundations via apps/web/src/shared/styles/, apps/web/src/shared/ui/.
+- 03 → 05 consumes shared workspace contracts via packages/contracts/package.json, packages/contracts/src/index.ts.
+- 01 → 06 consumes workspace and validation harness via .gitignore, package.json.
+- 03 → 07 consumes shared workspace contracts via packages/contracts/package.json, packages/contracts/src/index.ts.
+- 06 → 08 consumes http host and feature registration via apps/api/package.json, apps/api/tsconfig.json.
+- 07 → 08 consumes postgresql data model and migrations via apps/api/prisma/, apps/api/prisma.config.ts.
+- 08 → 09 consumes session and role boundary via apps/api/src/features/session/, packages/contracts/src/session.ts.
+- 08 → 10 consumes session and role boundary via apps/api/src/features/session/, packages/contracts/src/session.ts.
+- 09 → 11 consumes organizer presentation and lifecycle rules via apps/api/src/features/lifecycle/, packages/contracts/src/lifecycle.ts.
+- 08 → 12 consumes session and role boundary via apps/api/src/features/session/, packages/contracts/src/session.ts.
+- 04 → 13 consumes rank and privacy policy via packages/contracts/src/ranking.ts, packages/contracts/src/ranking.test.ts.
+- 08 → 13 consumes session and role boundary via apps/api/src/features/session/, packages/contracts/src/session.ts.
+- 04 → 14 consumes rank and privacy policy via packages/contracts/src/ranking.ts, packages/contracts/src/ranking.test.ts.
+- 07 → 14 consumes postgresql data model and migrations via apps/api/prisma/, apps/api/prisma.config.ts.
+- 02 → 15 consumes stage desk visual foundations via apps/web/src/shared/styles/, apps/web/src/shared/ui/.
+- 08 → 15 consumes session and role boundary via apps/api/src/features/session/, packages/contracts/src/session.ts.
+- 08 → 16 consumes session and role boundary via apps/api/src/features/session/, packages/contracts/src/session.ts.
+- 05 → 17 consumes judge dashboard rehearsal surface via apps/web/src/features/dashboard/, specs/inventory/05-judge-dashboard.md.
+- 12 → 17 consumes judge dashboard and team reads via apps/api/src/features/judge-read/, packages/contracts/src/teams.ts.
+- 15 → 17 consumes sign-in and session ui via apps/web/src/features/session/, apps/web/src/shared/http/.
+- 16 → 17 consumes authenticated live invalidation via apps/api/src/features/realtime/, apps/web/src/shared/live/.
+- 05 → 18 consumes judge dashboard rehearsal surface via apps/web/src/features/dashboard/, specs/inventory/05-judge-dashboard.md.
+- 12 → 18 consumes judge dashboard and team reads via apps/api/src/features/judge-read/, packages/contracts/src/teams.ts.
+- 15 → 18 consumes sign-in and session ui via apps/web/src/features/session/, apps/web/src/shared/http/.
+- 05 → 19 consumes judge dashboard rehearsal surface via apps/web/src/features/dashboard/, specs/inventory/05-judge-dashboard.md.
+- 11 → 19 consumes ballot revisions, submit and unlock via apps/api/src/features/ballot/, packages/contracts/src/ballot.ts.
+- 15 → 19 consumes sign-in and session ui via apps/web/src/features/session/, apps/web/src/shared/http/.
+- 05 → 20 consumes judge dashboard rehearsal surface via apps/web/src/features/dashboard/, specs/inventory/05-judge-dashboard.md.
+- 13 → 20 consumes standings and event progress api via apps/api/src/features/standings/, packages/contracts/src/standings.ts.
+- 15 → 20 consumes sign-in and session ui via apps/web/src/features/session/, apps/web/src/shared/http/.
+- 16 → 20 consumes authenticated live invalidation via apps/api/src/features/realtime/, apps/web/src/shared/live/.
+- 11 → 21 consumes ballot revisions, submit and unlock via apps/api/src/features/ballot/, packages/contracts/src/ballot.ts.
+- 15 → 21 consumes sign-in and session ui via apps/web/src/features/session/, apps/web/src/shared/http/.
+- 16 → 21 consumes authenticated live invalidation via apps/api/src/features/realtime/, apps/web/src/shared/live/.
+- 10 → 22 consumes competition configuration and roster api via apps/api/src/features/configuration/, packages/contracts/src/configuration.ts.
+- 15 → 22 consumes sign-in and session ui via apps/web/src/features/session/, apps/web/src/shared/http/.
+- 14 → 23 consumes seed and reset demonstration data via apps/api/src/features/demo/, specs/inventory/14-demo-fixture.md.
+- 17 → 23 consumes live judge dashboard wiring via apps/web/src/features/dashboard-live/, specs/inventory/17-dashboard-live.md.
+- 20 → 23 consumes live leaderboard and filters via apps/web/src/features/leaderboard/, specs/inventory/20-leaderboard-ui.md.
+- 21 → 23 consumes organizer presentation control via apps/web/src/features/presentation/, specs/inventory/21-presentation-ui.md.
+- 22 → 23 consumes organizer configuration screens via apps/web/src/features/organizer-setup/, specs/inventory/22-setup-ui.md.
+- 01 → 24 consumes workspace and validation harness via .gitignore, package.json.
+- 02 → 24 consumes stage desk visual foundations via apps/web/src/shared/styles/, apps/web/src/shared/ui/.
+- 03 → 24 consumes shared workspace contracts via packages/contracts/package.json, packages/contracts/src/index.ts.
+- 04 → 24 consumes rank and privacy policy via packages/contracts/src/ranking.ts, packages/contracts/src/ranking.test.ts.
+- 05 → 24 consumes judge dashboard rehearsal surface via apps/web/src/features/dashboard/, specs/inventory/05-judge-dashboard.md.
+- 06 → 24 consumes http host and feature registration via apps/api/package.json, apps/api/tsconfig.json.
+- 07 → 24 consumes postgresql data model and migrations via apps/api/prisma/, apps/api/prisma.config.ts.
+- 08 → 24 consumes session and role boundary via apps/api/src/features/session/, packages/contracts/src/session.ts.
+- 09 → 24 consumes organizer presentation and lifecycle rules via apps/api/src/features/lifecycle/, packages/contracts/src/lifecycle.ts.
+- 10 → 24 consumes competition configuration and roster api via apps/api/src/features/configuration/, packages/contracts/src/configuration.ts.
+- 11 → 24 consumes ballot revisions, submit and unlock via apps/api/src/features/ballot/, packages/contracts/src/ballot.ts.
+- 12 → 24 consumes judge dashboard and team reads via apps/api/src/features/judge-read/, packages/contracts/src/teams.ts.
+- 13 → 24 consumes standings and event progress api via apps/api/src/features/standings/, packages/contracts/src/standings.ts.
+- 14 → 24 consumes seed and reset demonstration data via apps/api/src/features/demo/, specs/inventory/14-demo-fixture.md.
+- 15 → 24 consumes sign-in and session ui via apps/web/src/features/session/, apps/web/src/shared/http/.
+- 16 → 24 consumes authenticated live invalidation via apps/api/src/features/realtime/, apps/web/src/shared/live/.
+- 17 → 24 consumes live judge dashboard wiring via apps/web/src/features/dashboard-live/, specs/inventory/17-dashboard-live.md.
+- 18 → 24 consumes participating teams and my evaluations via apps/web/src/features/teams/, specs/inventory/18-teams-ui.md.
+- 19 → 24 consumes scoring and confirmation experience via apps/web/src/features/evaluation/, specs/inventory/19-evaluation-ui.md.
+- 20 → 24 consumes live leaderboard and filters via apps/web/src/features/leaderboard/, specs/inventory/20-leaderboard-ui.md.
+- 21 → 24 consumes organizer presentation control via apps/web/src/features/presentation/, specs/inventory/21-presentation-ui.md.
+- 22 → 24 consumes organizer configuration screens via apps/web/src/features/organizer-setup/, specs/inventory/22-setup-ui.md.
+- 23 → 24 consumes local operation and demo walkthrough via README.md, .env.example.
+- 00 → 25 consumes stack, product and design decision.
+- 01 → 25 consumes workspace and validation harness via .gitignore, package.json.
+- 02 → 25 consumes stage desk visual foundations via apps/web/src/shared/styles/, apps/web/src/shared/ui/.
+- 03 → 25 consumes shared workspace contracts via packages/contracts/package.json, packages/contracts/src/index.ts.
+- 04 → 25 consumes rank and privacy policy via packages/contracts/src/ranking.ts, packages/contracts/src/ranking.test.ts.
+- 05 → 25 consumes judge dashboard rehearsal surface via apps/web/src/features/dashboard/, specs/inventory/05-judge-dashboard.md.
+- 06 → 25 consumes http host and feature registration via apps/api/package.json, apps/api/tsconfig.json.
+- 07 → 25 consumes postgresql data model and migrations via apps/api/prisma/, apps/api/prisma.config.ts.
+- 08 → 25 consumes session and role boundary via apps/api/src/features/session/, packages/contracts/src/session.ts.
+- 09 → 25 consumes organizer presentation and lifecycle rules via apps/api/src/features/lifecycle/, packages/contracts/src/lifecycle.ts.
+- 10 → 25 consumes competition configuration and roster api via apps/api/src/features/configuration/, packages/contracts/src/configuration.ts.
+- 11 → 25 consumes ballot revisions, submit and unlock via apps/api/src/features/ballot/, packages/contracts/src/ballot.ts.
+- 12 → 25 consumes judge dashboard and team reads via apps/api/src/features/judge-read/, packages/contracts/src/teams.ts.
+- 13 → 25 consumes standings and event progress api via apps/api/src/features/standings/, packages/contracts/src/standings.ts.
+- 14 → 25 consumes seed and reset demonstration data via apps/api/src/features/demo/, specs/inventory/14-demo-fixture.md.
+- 15 → 25 consumes sign-in and session ui via apps/web/src/features/session/, apps/web/src/shared/http/.
+- 16 → 25 consumes authenticated live invalidation via apps/api/src/features/realtime/, apps/web/src/shared/live/.
+- 17 → 25 consumes live judge dashboard wiring via apps/web/src/features/dashboard-live/, specs/inventory/17-dashboard-live.md.
+- 18 → 25 consumes participating teams and my evaluations via apps/web/src/features/teams/, specs/inventory/18-teams-ui.md.
+- 19 → 25 consumes scoring and confirmation experience via apps/web/src/features/evaluation/, specs/inventory/19-evaluation-ui.md.
+- 20 → 25 consumes live leaderboard and filters via apps/web/src/features/leaderboard/, specs/inventory/20-leaderboard-ui.md.
+- 21 → 25 consumes organizer presentation control via apps/web/src/features/presentation/, specs/inventory/21-presentation-ui.md.
+- 22 → 25 consumes organizer configuration screens via apps/web/src/features/organizer-setup/, specs/inventory/22-setup-ui.md.
+- 23 → 25 consumes local operation and demo walkthrough via README.md, .env.example.
+- 24 → 25 consumes end-to-end suite via playwright.config.ts, e2e/.

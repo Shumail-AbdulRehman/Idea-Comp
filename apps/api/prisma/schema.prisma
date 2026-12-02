@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  JUDGE
+  ORGANIZER
+}
+
+enum CompetitionStatus {
+  SETUP
+  JUDGING
+  COMPLETED
+}
+
+enum BallotStatus {
+  DRAFT
+  SUBMITTED
+}
+
+model User {
+  id            String            @id @default(uuid()) @db.Uuid
+  email         String?           @unique
+  loginId       String?           @unique
+  displayName   String
+  role          Role
+  passwordHash  String
+  active        Boolean           @default(true)
+  createdAt     DateTime          @default(now()) @db.Timestamptz
+  sessions      Session[]
+  assignments   JudgeAssignment[]
+  auditEvents   AuditEvent[]
+}
+
+model Session {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  csrfTokenHash String
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  expiresAt     DateTime  @db.Timestamptz
+  revokedAt     DateTime? @db.Timestamptz
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model Competition {
+  id              String             @id @default(uuid()) @db.Uuid
+  slug            String             @unique
+  name            String
+  logoUrl         String?
+  status          CompetitionStatus  @default(SETUP)
+  isDemo          Boolean            @default(false)
+  currentTeamId   String?            @db.Uuid
+  currentTeam     Team?              @relation("CurrentPresenter", fields: [id, currentTeamId], references: [competitionId, id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt       DateTime           @default(now()) @db.Timestamptz
+  startedAt       DateTime?          @db.Timestamptz
+  completedAt     DateTime?          @db.Timestamptz
+  teams           Team[]             @relation("CompetitionTeams")
+  criteria        Criterion[]
+  assignments     JudgeAssignment[]
+  auditEvents     AuditEvent[]
+
+  @@unique([id, currentTeamId])
+}
+
+model JudgeAssignment {
+  competitionId String      @db.Uuid
+  judgeId       String      @db.Uuid
+  seat          Int
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  judge         User        @relation(fields: [judgeId], references: [id], onDelete: Restrict)
+  ballots       Ballot[]
+
+  @@id([competitionId, judgeId])
+  @@unique([competitionId, seat])
+  @@index([judgeId])
+}
+
+model Team {
+  id               String        @id @default(uuid()) @db.Uuid
+  competitionId    String        @db.Uuid
+  name             String
+  project          String
+  description      String?
+  teamLead         String?
+  organization     String?
+  members             Json          @default("[]")
+  registrationEntryId String?
+  registration        Json?
+  businessModel       Json?
+  legacyMemberNotes   String?
+  pitchOrder       Int
+  active           Boolean       @default(true)
+  competition      Competition   @relation("CompetitionTeams", fields: [competitionId], references: [id], onDelete: Cascade)
+  presentingFor    Competition?  @relation("CurrentPresenter")
+  ballots          Ballot[]
+
+  @@unique([competitionId, id])
+  @@unique([competitionId, pitchOrder])
+  @@unique([competitionId, registrationEntryId])
+}
+
+model Criterion {
+  id             String      @id @default(uuid()) @db.Uuid
+  competitionId  String      @db.Uuid
+  name           String
+  description    String?
+  displayOrder   Int
+  active         Boolean     @default(true)
+  competition    Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  scores         Score[]
+
+  @@unique([competitionId, id])
+  @@unique([competitionId, displayOrder])
+}
+
+model Ballot {
+  id              String           @id @default(uuid()) @db.Uuid
+  competitionId   String           @db.Uuid
+  judgeId         String           @db.Uuid
+  teamId          String           @db.Uuid
+  status          BallotStatus     @default(DRAFT)
+  revision        Int              @default(0)
+  remarks         String?
+  updatedAt       DateTime         @updatedAt @db.Timestamptz
+  submittedAt     DateTime?        @db.Timestamptz
+  team            Team             @relation(fields: [competitionId, teamId], references: [competitionId, id], onDelete: Cascade)
+  assignment      JudgeAssignment  @relation(fields: [competitionId, judgeId], references: [competitionId, judgeId], onDelete: Restrict)
+  scores          Score[]
+
+  @@unique([competitionId, id])
+  @@unique([competitionId, judgeId, teamId])
+  @@index([competitionId, teamId, status])
+  @@index([competitionId, judgeId, submittedAt])
+}
+
+model Score {
+  competitionId  String    @db.Uuid
+  ballotId       String    @db.Uuid
+  criterionId    String    @db.Uuid
+  points         Int
+  ballot         Ballot    @relation(fields: [competitionId, ballotId], references: [competitionId, id], onDelete: Cascade)
+  criterion      Criterion @relation(fields: [competitionId, criterionId], references: [competitionId, id], onDelete: Restrict)
+
+  @@id([ballotId, criterionId])
+  @@index([competitionId, criterionId])
+}
+
+model AuditEvent {
+  id              String      @id @default(uuid()) @db.Uuid
+  competitionId   String      @db.Uuid
+  actorId         String      @db.Uuid
+  operation       String
+  reference       String?
+  reason          String?
+  createdAt       DateTime    @default(now()) @db.Timestamptz
+  competition     Competition @relation(fields: [competitionId], references: [id], onDelete: Restrict)
+  actor           User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([competitionId, createdAt])
+}

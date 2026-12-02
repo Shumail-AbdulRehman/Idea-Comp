@@ -1,0 +1,80 @@
+import { parse } from 'csv-parse/sync'
+import { teamInput, teamMemberRecord } from '@pitchrank/contracts/configuration'
+import type { TeamInput } from '@pitchrank/contracts/configuration'
+import type { Prisma } from '../../generated/prisma/client.js'
+import { HttpError } from '../../app/host.js'
+import { currentCompetition } from '../lifecycle/service.js'
+
+export function assertSetup(state: string) {
+  if (state !== 'SETUP') throw new HttpError(409, 'CONFIGURATION_LOCKED', 'Roster, order, and judge assignments are locked after judging starts.')
+}
+
+export function reviewCsv(csv: string) {
+  let records: string[][]
+  try {
+    records = parse(csv, { bom: true, trim: true, skip_empty_lines: true, max_record_size: 10_000 })
+  } catch {
+    return { rows: [], errors: [{ row: 0, message: 'This CSV could not be read. Check its quotes and column count.' }] }
+  }
+  const header = records.shift()?.map(value => value.toLowerCase()) ?? []
+  const keys = ['name', 'project', 'pitchorder', 'description', 'teamlead', 'organization', 'members']
+  if (new Set(header).size !== header.length || !keys.slice(0, 3).every(key => header.includes(key)) || header.some(key => !keys.includes(key))) {
+    return { rows: [], errors: [{ row: 1, message: 'Use unique name, project and pitchOrder headers. Optional columns are description, teamLead, organization and members.' }] }
+  }
+  if (!records.length || records.length > 500) {
+    return { rows: [], errors: [{ row: 0, message: 'Include between 1 and 500 teams.' }] }
+  }
+  const rows: TeamInput[] = []
+  const errors: { row: number; message: string }[] = []
+  const orders = new Set<number>()
+  records.forEach((record, index) => {
+    const value = (key: string) => record[header.indexOf(key)] ?? ''
+    const row = index + 2
+    let members: unknown = []
+    const memberCell = value('members')
+    if (memberCell) {
+      try { members = JSON.parse(memberCell) }
+      catch { errors.push({ row, message: 'Members must be a JSON array of name, sap and email objects.' }); return }
+    }
+    const parsed = teamInput.safeParse({
+      name: value('name'), project: value('project'), pitchOrder: Number(value('pitchorder')),
+      description: value('description'), teamLead: value('teamlead'), organization: value('organization'),
+      members,
+    })
+    if (!parsed.success) {
+      errors.push({ row, message: 'Enter a team name, project and a whole pitch number from 1 to 500. Each listed member needs a name, SAP ID, and valid email.' })
+      return
+    }
+    if (orders.has(parsed.data.pitchOrder)) {
+      errors.push({ row, message: 'Pitch order ' + parsed.data.pitchOrder + ' is already in this CSV.' })
+      return
+    }
+    orders.add(parsed.data.pitchOrder)
+    rows.push(parsed.data)
+  })
+  return { rows, errors }
+}
+
+export async function readSetup(db: Prisma.TransactionClient, slug: string) {
+  const event = await currentCompetition(db, slug)
+  const [teams, assignments, rubric] = await Promise.all([
+    db.team.findMany({ where: { competitionId: event.id }, orderBy: { pitchOrder: 'asc' }, select: {
+      id: true, name: true, project: true, pitchOrder: true, description: true,
+      teamLead: true, organization: true, members: true, active: true,
+      registrationEntryId: true, registration: true, businessModel: true, legacyMemberNotes: true,
+    } }),
+    db.judgeAssignment.findMany({ where: { competitionId: event.id }, orderBy: { seat: 'asc' },
+      include: { judge: { select: { id: true, displayName: true, loginId: true, active: true } } } }),
+    db.criterion.findMany({ where: { competitionId: event.id, active: true }, orderBy: { displayOrder: 'asc' },
+      select: { id: true, name: true, description: true, displayOrder: true } }),
+  ])
+  const { id, name, logoUrl, status } = event
+  return {
+    competition: { id, name, logoUrl, slug, status },
+    teams: teams.map(({ description, teamLead, organization, members, ...team }) => ({
+      ...team, description: description ?? '', teamLead: teamLead ?? '', organization: organization ?? '', members: teamMemberRecord.array().parse(members),
+    })),
+    judges: assignments.map(({ seat, judge }) => ({ ...judge, seat })),
+    rubric,
+  }
+}

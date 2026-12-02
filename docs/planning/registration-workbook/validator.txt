@@ -1,0 +1,32 @@
+Validating /home/shumail/idea-comp/specs/registration-workbook  (7 specs)
+
+Parallel schedule  (5 waves · widest 3 · 7 specs)
+  W0  35
+  W1  36
+  W2  37 38 39
+  W3  40
+  W4  41
+
+35-workbook-scope.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+36-registration-data.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+37-workbook-import.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+38-organizer-team-form.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+39-team-briefs.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+40-e2e-suite.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+41-verification-pass.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+7 specs · 0 error(s) · 7 warning(s)
+Warnings are not blocking — justify each one in README.md under 'Known gaps', or fix it.

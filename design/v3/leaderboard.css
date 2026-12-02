@@ -1,0 +1,112 @@
+.leaderboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr);
+  align-items: center;
+  padding-block: 15px;
+}
+.leaderboard-metrics > div { min-width: 0; padding-inline: var(--pad); }
+.leaderboard-metrics > div + div { border-left: 1px solid var(--line); }
+.leaderboard-metrics > div > span { display: block; color: var(--muted); font-size: 13px; }
+.leaderboard-metrics strong { font-size: 26px; line-height: 1.3; letter-spacing: -.04em; }
+.progress-value { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.progress-value small { font-size: 13px; letter-spacing: 0; }
+.progress-value b { font-size: 13px; color: var(--primary); }
+.leaderboard-progress progress { display: block; height: 6px; margin-top: 3px; }
+
+.placements { overflow: hidden; }
+.placements .table-title { padding-block: 14px; }
+.placement-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.placement { min-width: 0; padding: 14px var(--pad) 17px; display: grid; align-content: start; gap: 6px; }
+.placement + .placement { border-left: 1px solid var(--line); }
+.placement-1, .table-rank.rank-1 { --rank-ink: #714b13; --rank-wash: #fcf1d9; --rank-fill: #ad781f; }
+.placement-1 { background: #fffcf5; }
+.placement-2, .table-rank.rank-2 { --rank-ink: #445a78; --rank-wash: #eaf0f7; --rank-fill: #657a99; }
+.placement-3, .table-rank.rank-3 { --rank-ink: #814c36; --rank-wash: #f9eae2; --rank-fill: #ab6b51; }
+.placement-label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; color: var(--rank-ink); font-size: 13px; }
+.place-number, .table-rank {
+  display: inline-grid;
+  place-items: center;
+  font-weight: 700;
+  width: 27px;
+  height: 27px;
+  border-radius: 7px;
+  background: var(--rank-wash, var(--canvas));
+  color: var(--rank-ink, var(--muted));
+}
+.placement-label .place-tie { background: var(--rank-wash); color: var(--rank-ink); }
+.placement-teams { font-size: 15px; font-weight: 650; line-height: 1.35; }
+.placement-score { display: flex; align-items: baseline; gap: 4px; color: var(--muted); font-size: 13px; }
+.placement-score strong { color: var(--ink); font-size: 26px; line-height: 1.1; letter-spacing: -.04em; }
+.placement .track { height: 5px; margin-top: 2px; }
+.placement .track i { background: var(--rank-fill); }
+
+.leaderboard-standings { overflow: hidden; }
+.standings-header { display: grid; grid-template-columns: minmax(116px, 1fr) minmax(0, auto) minmax(160px, 260px); align-items: center; gap: 14px; padding: 14px var(--pad); }
+#jump-standings { display: none; }
+.standings-header p { margin-top: 3px; font-size: 13px; }
+.standings-search input { width: 100%; font-size: 16px; font-weight: 400; }
+.standings-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.standings-filters button {
+  min-height: 44px;
+  padding: 5px 10px;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.standings-filters button[aria-pressed="true"] { background: var(--selection); border-color: var(--primary); color: var(--primary); }
+.standings-filters span { font-weight: 650; color: var(--muted); font-size: 12px; }
+.standings-filters button[aria-pressed="true"] span { color: var(--primary); }
+.standings-group h3 { display: flex; align-items: center; gap: 8px; padding: 10px var(--pad); border-top: 1px solid var(--line); }
+.standings-group h3 span { color: var(--muted); font-weight: 550; font-size: 12px; }
+.standings-group th, .standings-group td { padding: 10px clamp(9px, 1.35vw, 20px); }
+.standings-group thead th:first-child, .standings-group td:first-child { padding-left: var(--pad); }
+.standings-group thead th:last-child, .standings-group td:last-child { padding-right: var(--pad); }
+.standings-group tbody tr:hover { background: var(--canvas); }
+.standings-group .standing-team { background: transparent; color: var(--ink); font-size: 14px; font-weight: 400; white-space: normal; }
+.standing-name { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 6px; }
+.standing-name .chip { min-height: 21px; font-size: 11px; }
+.standing-team small, .standing-total small, .standing-ballots small { display: block; font-size: 12px; }
+.standing-judge, .standing-total, .standing-ballots { text-align: right; }
+.standing-total strong { font-size: 16px; }
+.standing-total span { font-size: 13px; color: var(--muted); }
+.standing-breakdown { display: none; }
+.standings-tip, .standings-empty { border-top: 1px solid var(--line); padding: 14px var(--pad); color: var(--muted); font-size: 13px; }
+.standings-empty h3 { color: var(--ink); margin-bottom: 4px; }
+.standings-empty button { margin-top: 10px; }
+
+@media (max-width: 760px) {
+  .standings-header { grid-template-columns: 1fr; gap: 8px; }
+  #jump-standings { display: inline-flex; }
+  .standings-group .standing-judge, .standings-group .standing-ballots { display: none; }
+  .standing-breakdown { display: block; margin-top: 3px; font-size: 13px; }
+  .standing-breakdown summary {
+    width: fit-content;
+    min-height: 44px;
+    padding-block: 11px;
+    cursor: pointer;
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .standing-breakdown dl { margin: 0 0 4px; max-width: 200px; }
+  .standing-breakdown dl > div { display: flex; justify-content: space-between; gap: 6px; }
+  .standing-breakdown dd { margin: 0; font-weight: 600; }
+}
+@media (max-width: 540px) {
+  .leaderboard-metrics { grid-template-columns: 1fr 1fr; padding-block: 0; }
+  .leaderboard-metrics > div { padding-block: 10px; }
+  .leaderboard-metrics > div:nth-child(3) { border-left: 0; }
+  .leaderboard-metrics > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .placement-grid { grid-template-columns: 1fr; }
+  .placement { grid-template-columns: 1fr auto; gap: 4px 10px; padding-block: 9px 11px; }
+  .placement + .placement { border-left: 0; border-top: 1px solid var(--line); }
+  .placement-teams { grid-column: 1; }
+  .placement-score { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .placement .track { grid-column: 1 / -1; }
+}

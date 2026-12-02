@@ -1,0 +1,25 @@
+# UI redesign progress
+
+| # | Spec | Status | Depends on | Model | Issue |
+| --- | --- | --- | --- | --- | --- |
+| 42 | [Redesign decisions](42-redesign-decisions.md) | Done | — | Light | — |
+| 43 | [Design tokens and fonts](43-design-tokens.md) | Not started | Spec 42 | Standard | — |
+| 44 | [UI primitives](44-ui-primitives.md) | Not started | Spec 43 | Standard | — |
+| 45 | [Unsent scores on this device](45-unsent-scores.md) | Not started | Spec 42 | Standard | — |
+| 46 | [Results contract and endpoint](46-results-api.md) | Not started | Spec 42 | Heavy | — |
+| 47 | [Top-bar shells](47-app-shells.md) | Not started | Spec 44 | Standard | — |
+| 48 | [Sign-in screen](48-sign-in.md) | Not started | Spec 44 | Standard | — |
+| 49 | [Judge desk](49-judge-desk.md) | Not started | Spec 44 | Heavy | — |
+| 50 | [Scorecard](50-scorecard.md) | Not started | Spec 44, Spec 45 | Heavy | — |
+| 51 | [Leaderboard](51-leaderboard.md) | Not started | Spec 49 | Standard | — |
+| 52 | [Teams list and the Scored filter](52-teams-list.md) | Not started | Spec 44 | Standard | — |
+| 53 | [Team brief](53-team-brief.md) | Not started | Spec 44 | Standard | — |
+| 54 | [Organizer control room](54-control-room.md) | Not started | Spec 44 | Heavy | — |
+| 55 | [Organizer Teams and Judges screens](55-organizer-rosters.md) | Not started | Spec 44 | Standard | — |
+| 56 | [Organizer Results screen](56-results-screen.md) | Not started | Spec 44, Spec 46 | Standard | — |
+| 57 | [Redesign browser suite](57-e2e-suite.md) | Not started | Spec 47, Spec 48, Spec 49, Spec 50, Spec 51, Spec 52, Spec 53, Spec 54, Spec 55, Spec 56 | Heavy | — |
+| 58 | [Verification pass](58-verification-pass.md) | Not started | 42-57 | Heavy | — |
+
+## Log
+
+- **2026-12-02** — Planned from the approved `design/r2/v3`. The pitch clock was removed at the user's request.

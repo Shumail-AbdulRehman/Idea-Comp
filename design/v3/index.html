@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PitchRank · Stage Desk</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css?rev=stage-desk">
+  <link rel="stylesheet" href="stage-desk.css">
+  <link rel="stylesheet" href="leaderboard.css?rev=standings">
+  <script src="preview.js?rev=standings" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <div id="app"></div>
+  <dialog id="confirm" aria-labelledby="dialog-title">
+    <form method="dialog">
+      <h2 id="dialog-title">Submit your evaluation?</h2>
+      <p id="dialog-copy"></p>
+      <p class="muted">Your scores will be locked. The organizer can reopen your evaluation if needed.</p>
+      <div class="actions"><button value="cancel" autofocus>Keep editing</button><button value="submit" class="primary">Submit evaluation</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

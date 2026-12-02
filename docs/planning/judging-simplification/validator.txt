@@ -1,0 +1,40 @@
+Validating /home/shumail/idea-comp/specs/judging-simplification  (9 specs)
+
+Parallel schedule  (7 waves · widest 2 · 9 specs)
+  W0  26
+  W1  27 31
+  W2  28 29
+  W3  30
+  W4  32
+  W5  33
+  W6  34
+
+26-operating-rules.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+27-http-api.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+28-http-refresh.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+29-credential-sign-in.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+30-organizer-rosters.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+31-final-ballots.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+32-team-members.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+33-e2e-suite.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+34-verification-pass.md
+  WARN   Status is 'Done' but no GitHub issue is recorded
+
+9 specs · 0 error(s) · 9 warning(s)
+Warnings are not blocking — justify each one in README.md under 'Known gaps', or fix it.
