@@ -1,6 +1,6 @@
 # Spec 43 — Design tokens and fonts
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 42
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -35,9 +35,12 @@ Make every token in DESIGN-SYSTEM.md exist in the app, with the two faces loaded
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/styles/tokens.test.ts` passes: every DESIGN-SYSTEM.md token is declared, and raw colours appear only in the palette block. [unit]
-- [ ] The Log records the Cabinet Grotesk licence outcome and the face actually used. [static]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/styles/tokens.test.ts` passes: every DESIGN-SYSTEM.md token is declared, and raw colours appear only in the palette block. [unit]
+- [x] The Log records the Cabinet Grotesk licence outcome and the face actually used. [static]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+- **2026-12-02** — Focused token tests: 2 passed. The official Cabinet Grotesk archive contains ITF Free Font License v2.0, whose section 01 permits using the font on the licensee’s own site via CSS @font-face. The app uses the original Cabinet Grotesk 800 WOFF2 with Geist as the fallback. The three legacy layout dimensions retain their prior values pending their removal because the approved system has no corresponding tokens. Wave 1: 86 unit tests passed, 6 optional PostgreSQL tests skipped, 0 failures. Typecheck, lint and build passed.

@@ -3,10 +3,10 @@
 | # | Spec | Status | Depends on | Model | Issue |
 | --- | --- | --- | --- | --- | --- |
 | 42 | [Redesign decisions](42-redesign-decisions.md) | Done | — | Light | — |
-| 43 | [Design tokens and fonts](43-design-tokens.md) | Not started | Spec 42 | Standard | — |
+| 43 | [Design tokens and fonts](43-design-tokens.md) | Done | Spec 42 | Standard | — |
 | 44 | [UI primitives](44-ui-primitives.md) | Not started | Spec 43 | Standard | — |
-| 45 | [Unsent scores on this device](45-unsent-scores.md) | Not started | Spec 42 | Standard | — |
-| 46 | [Results contract and endpoint](46-results-api.md) | Not started | Spec 42 | Heavy | — |
+| 45 | [Unsent scores on this device](45-unsent-scores.md) | Done | Spec 42 | Standard | — |
+| 46 | [Results contract and endpoint](46-results-api.md) | Done | Spec 42 | Heavy | — |
 | 47 | [Top-bar shells](47-app-shells.md) | Not started | Spec 44 | Standard | — |
 | 48 | [Sign-in screen](48-sign-in.md) | Not started | Spec 44 | Standard | — |
 | 49 | [Judge desk](49-judge-desk.md) | Not started | Spec 44 | Heavy | — |
@@ -23,3 +23,4 @@
 ## Log
 
 - **2026-12-02** — Planned from the approved `design/r2/v3`. The pitch clock was removed at the user's request.
+- **2026-12-02** — W1 passed (specs 43, 45, 46). Unit suite: 86 passed, 6 optional PostgreSQL tests skipped, 0 failures. Typecheck, lint and build passed.

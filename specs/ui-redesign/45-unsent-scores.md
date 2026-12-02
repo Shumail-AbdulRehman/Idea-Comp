@@ -1,6 +1,6 @@
 # Spec 45 — Unsent scores on this device
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 42
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -32,8 +32,11 @@ A judge who reloads or loses the session halfway through scoring gets their pick
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/evaluation/unsent-scores.test.ts` passes. It checks a round trip per judge and team, that judges are kept apart, that a corrupt record is dropped, that clear and clear-all work, and that a throwing storage leaves the module silent. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/evaluation/unsent-scores.test.ts` passes. It checks a round trip per judge and team, that judges are kept apart, that a corrupt record is dropped, that clear and clear-all work, and that a throwing storage leaves the module silent. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+- **2026-12-02** — Focused local storage tests: 11 passed. The draft API preserves picks per competition, judge, and team and handles unavailable storage without throwing. Wave 1: 86 unit tests passed, 6 optional PostgreSQL tests skipped, 0 failures. Typecheck, lint and build passed.

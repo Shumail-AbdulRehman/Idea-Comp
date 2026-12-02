@@ -1,6 +1,6 @@
 # Spec 46 — Results contract and endpoint
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 42
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -35,10 +35,13 @@ Give the organizer the final standings, with each judge's total, once judging ha
 
 ## Done when
 
-- [ ] `npm test -- packages/contracts/src/results.test.ts` passes. It checks that ties share a rank and the next rank is dense, and that the totals add up to the per-judge totals. [unit]
-- [ ] `npm test -- apps/api/src/features/results/results.test.ts` passes. It checks 409 before close, 403 for a judge, 401 without a session, and a correct ranked body after close. [unit]
-- [ ] Existing ranking and standings tests still pass unchanged. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- packages/contracts/src/results.test.ts` passes. It checks that ties share a rank and the next rank is dense, and that the totals add up to the per-judge totals. [unit]
+- [x] `npm test -- apps/api/src/features/results/results.test.ts` passes. It checks 409 before close, 403 for a judge, 401 without a session, and a correct ranked body after close. [unit]
+- [x] Existing ranking and standings tests still pass unchanged. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+- **2026-12-02** — Focused Results contract, API, ranking and standings checks: 17 passed across 5 files. The endpoint only publishes a completed competition to an organizer, and its panel and judge totals follow seat order. Wave 1: 86 unit tests passed, 6 optional PostgreSQL tests skipped, 0 failures. Typecheck, lint and build passed.

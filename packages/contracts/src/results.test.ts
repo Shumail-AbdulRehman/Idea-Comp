@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { rankResults, type RankingTeam } from './ranking'
+import { resultsSchema } from './results'
+
+const id = (number: number) => '00000000-0000-4000-8000-' + String(number).padStart(12, '0')
+const panel = ['Mira', 'Jonah', 'Anika'].map((name, index) => ({ id: id(index + 1), name, seat: index + 1 }))
+const judgeIds = panel.map(judge => judge.id)
+
+function team(number: number, [first, second, third]: [number, number, number]): RankingTeam {
+  const scores = [first, second, third]
+  return {
+    id: id(number),
+    pitchOrder: number,
+    ballots: judgeIds.map((judgeId, index) => ({
+      judgeId,
+      submitted: true,
+      scores: Array<number>(10).fill(scores[index]!),
+    })),
+  }
+}
+
+describe('final results contract', () => {
+  it('projects dense ranks, pitch-order ties and totals that match each judge breakdown', () => {
+    const ranked = rankResults([
+      team(5, [4, 4, 4]),
+      team(4, [5, 5, 4]),
+      team(3, [5, 4, 5]),
+    ], judgeIds, 10)
+    const results = resultsSchema.parse({
+      competitionId: id(0), name: 'Demo Finals', status: 'COMPLETED', panel,
+      maximumPerJudge: ranked.maximumPerJudge, maximum: ranked.maximum,
+      teams: ranked.teams.map(({ teamId, ...score }) => ({
+        ...score, id: teamId, name: 'Team ' + teamId.slice(-1), project: 'Project', pitchOrder: Number(teamId.slice(-1)),
+      })),
+    })
+
+    expect(results).toMatchObject({ maximumPerJudge: 50, maximum: 150 })
+    expect(results.teams.map(({ pitchOrder, rank, tied, total }) => [pitchOrder, rank, tied, total])).toEqual([
+      [3, 1, true, 140],
+      [4, 1, true, 140],
+      [5, 2, false, 120],
+    ])
+    for (const row of results.teams) {
+      expect(row.judgeTotals.map(score => score.judgeId)).toEqual(judgeIds)
+      expect(row.judgeTotals.reduce((sum, score) => sum + score.total, 0)).toBe(row.total)
+      expect(row.percentage).toBeCloseTo(row.total / 150 * 100)
+    }
+  })
+
+  it('ranks only teams with all assigned submissions', () => {
+    const incomplete = team(4, [5, 5, 5])
+    incomplete.ballots = incomplete.ballots.map(ballot => ({
+      ...ballot, submitted: ballot.judgeId !== panel[2]!.id,
+    }))
+    expect(rankResults([incomplete, team(5, [3, 3, 3])], judgeIds, 10).teams).toMatchObject([
+      { teamId: id(5), rank: 1, tied: false, total: 90 },
+    ])
+  })
+})
