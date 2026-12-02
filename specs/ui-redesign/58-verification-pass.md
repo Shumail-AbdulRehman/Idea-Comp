@@ -1,6 +1,6 @@
 # Spec 58 — Verification pass
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** 42-57
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -98,9 +98,15 @@ Confirm that the whole redesign holds together from a clean install and matches 
 
 ## Done when
 
-- [ ] After `npm ci`, `npm test` and `npm run test:e2e` both pass, with counts in the Log. [suite]
-- [ ] A search of `apps/web/src` finds no raw colour values outside `tokens.css`. [static]
-- [ ] Every `Done when` box in specs 43–57 is ticked, or has a Log note explaining it. [static]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] After `npm ci`, `npm test` and `npm run test:e2e` both pass, with counts in the Log. [suite]
+- [x] A search of `apps/web/src` finds no raw colour values outside `tokens.css`. [static]
+- [x] Every `Done when` box in specs 43–57 is ticked, or has a Log note explaining it. [static]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-02** — The in-place offline `npm ci` installed 490 locked packages. The final gate passed all 151 unit tests across 30 files, including the disposable PostgreSQL checks, and all 22 Chromium browser tests. Typecheck and lint completed with zero errors, and build passed. The browser startup retried successfully after Prisma's cache became writable.
+- **2026-12-02** — Verified all 64 prior acceptance checks, merged the inventory, and found no raw colors outside `tokens.css`, duplicate shared primitives, or pitch clock. Removed 30 unread legacy aliases. `apps/web/src/shared/styles/globals.css` still reads `--stage-950`, `--blue-300`, `--primary`, `--sidebar-bg`, `--sidebar-text`, `--sidebar-current`, `--panel-radius`, `--button-radius`, `--muted`, `--error-text`, `--rail`, `--region`, and `--pad`.
+- **2026-12-02** — Compared 118 live app PNGs with the approved prototype at 1440 × 900, 1024 × 768 and 390 × 844. The app passed all page-width checks, including the recaptured phone Scorecard and team editor after their CSS fixes. The browser suite saved 30 layout PNGs. See the [verification record](inventory/58-verification-pass.md) and [run report](../../docs/planning/ui-redesign/codex-run-report.md). W6 is ready for the operator.
 

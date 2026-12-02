@@ -18,7 +18,7 @@
 | 55 | [Organizer Teams and Judges screens](55-organizer-rosters.md) | Done | Spec 44 | Standard | — |
 | 56 | [Organizer Results screen](56-results-screen.md) | Done | Spec 44, Spec 46 | Standard | — |
 | 57 | [Redesign browser suite](57-e2e-suite.md) | Done | Spec 47, Spec 48, Spec 49, Spec 50, Spec 51, Spec 52, Spec 53, Spec 54, Spec 55, Spec 56 | Heavy | — |
-| 58 | [Verification pass](58-verification-pass.md) | Not started | 42-57 | Heavy | — |
+| 58 | [Verification pass](58-verification-pass.md) | Done | 42-57 | Heavy | — |
 
 ## Log
 
@@ -30,3 +30,4 @@
 - **2026-12-02** — W3 passed (specs 47, 48, 49, 50, 52, 53, 54, 55, 56). 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.
 - **2026-12-02** — W4 passed (specs 51). 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.
 - **2026-12-02** — W5 passed (specs 57). 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.
+- **2026-12-02** — W6 passed (spec 58). The clean-install run passed all 151 unit tests and all 22 Chromium browser tests. Typecheck, lint and build passed. All captured states passed page-width checks at the three required sizes. W6 is ready for the operator.
