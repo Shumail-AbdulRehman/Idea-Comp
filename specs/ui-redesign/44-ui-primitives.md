@@ -1,6 +1,6 @@
 # Spec 44 — UI primitives
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 43
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -38,8 +38,12 @@ Make the shared building blocks match the approved design, so every screen spec 
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/primitives.test.tsx` passes. It checks that each button variant renders its class, that the old variant names still render, that Segmented reports the pressed value and moves `aria-pressed`, and that Toast renders with `role="status"` and leaves after its timeout. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/primitives.test.tsx` passes. It checks that each button variant renders its class, that the old variant names still render, that Segmented reports the pressed value and moves `aria-pressed`, and that Toast renders with `role="status"` and leaves after its timeout. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Focused shared primitive tests: 18 passed. The live button uses a slightly deeper blend of the approved red tokens to achieve 4.56:1 contrast with white text. W2 gate: 110 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.
