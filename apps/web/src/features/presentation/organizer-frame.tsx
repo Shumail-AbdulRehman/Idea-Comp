@@ -1,19 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { currentSession, logout, sessionKey } from '../session/session-api'
 import { ReadingState } from '../session/judge-frame'
 import type { CurrentSession } from '@pitchrank/contracts/session'
-import { Button } from '../../shared/ui/button'
-import { WorkspaceShell } from '../../shared/ui/shell'
+import { AccountMenu, WorkspaceShell } from '../../shared/ui/shell'
 import type { ShellEvent } from '../../shared/ui/shell'
 
+interface OrganizerAccount {
+  name: string
+  signOut: () => void
+  signOutPending: boolean
+  signOutError: boolean
+}
+
+// OrganizerFrame owns the session; each organizer page renders OrganizerShell, which reads it from here.
+const OrganizerAccountContext = createContext<OrganizerAccount | null>(null)
+
 export function OrganizerShell(props: ShellEvent & { children: ReactNode }) {
+  const account = useContext(OrganizerAccountContext)
   return <WorkspaceShell
     {...props}
     workspace="Organizer"
     basePath="/organizer"
-    identity={<span className="pr-shell-person"><strong>Organizer</strong><small title={props.event}>{props.event}</small></span>}
+    identity={<AccountMenu
+      name={account?.name ?? 'Organizer'}
+      detail={account ? 'Organizer' : props.event}
+      signOut={account?.signOut}
+      signOutPending={account?.signOutPending}
+      signOutError={account?.signOutError}
+    />}
   />
 }
 
@@ -28,8 +45,11 @@ export function OrganizerFrame({ children }: { children: (session: CurrentSessio
   if (query.isPending) return <ReadingState title="Checking your session" />
   if (query.isError) return <ReadingState title="Could not check your session" error={query.error} retry={() => void query.refetch()} />
   if (query.data.user.role !== 'ORGANIZER') return <Navigate to="/judge" replace />
-  return <>{children(query.data)}<footer className="pr-organizer-logout">
-    {revoke.isError && <p role="alert">Sign-out failed. Try again.</p>}
-    <Button variant="quiet" disabled={revoke.isPending} onClick={() => revoke.mutate()}>Sign out</Button>
-  </footer></>
+  const account: OrganizerAccount = {
+    name: query.data.user.displayName,
+    signOut: () => revoke.mutate(),
+    signOutPending: revoke.isPending,
+    signOutError: revoke.isError,
+  }
+  return <OrganizerAccountContext.Provider value={account}>{children(query.data)}</OrganizerAccountContext.Provider>
 }

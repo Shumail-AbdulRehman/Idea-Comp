@@ -92,10 +92,17 @@ export function WorkspaceShell({
 }
 
 function JudgeIdentity({
-  judge, signOut, signOutPending, signOutError,
+  judge, ...signOutProps
 }: SignOutProps & { judge: ShellProps['judge'] }) {
+  return <AccountMenu name={judge.name} detail={'Judge ' + judge.seat} {...signOutProps} />
+}
+
+/** The signed-in person in the top bar, with Sign out in a small menu. Shared by judges and organizers. */
+export function AccountMenu({
+  name: displayName, detail, signOut, signOutPending, signOutError,
+}: SignOutProps & { name: string; detail: string }) {
   const summary = useRef<HTMLElement>(null)
-  const name = <span className="pr-shell-person"><strong title={judge.name}>{judge.name}</strong><small>Judge {judge.seat}</small></span>
+  const name = <span className="pr-shell-person"><strong title={displayName}>{displayName}</strong><small title={detail}>{detail}</small></span>
 
   if (!signOut) return name
 

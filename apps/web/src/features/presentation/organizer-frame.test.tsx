@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OrganizerFrame, OrganizerShell } from './organizer-frame'
@@ -25,6 +25,34 @@ describe('Organizer frame', () => {
     expect(nav.getByRole('link', { name: 'Results', current: 'page' })).toBeDefined()
     expect(screen.getByRole('status').textContent).toBe('Judging closed')
     expect(screen.getByText('Organizer')).toBeDefined()
+  })
+
+  it('puts Sign out in the top bar account menu, like the judge shell', async () => {
+    const session = {
+      user: { id: 'af671bee-a624-44e9-8001-000000000009', displayName: 'Event organizer', role: 'ORGANIZER' },
+      csrfToken: 'test-session-token-for-a-browser-fixture',
+      expiresAt: '2026-12-02T23:59:59.000Z',
+    }
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json(session))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={['/organizer']}>
+        <Routes>
+          <Route path="/organizer" element={<OrganizerFrame>{() =>
+            <OrganizerShell event="RIXON 26" status="SETUP"><h1>Control room</h1></OrganizerShell>}</OrganizerFrame>} />
+          <Route path="/sign-in" element={<h1>Sign in</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>)
+
+    const bar = await screen.findByRole('banner')
+    const summary = within(bar).getByText('Event organizer').closest('summary')!
+    fireEvent.click(summary)
+    fireEvent.click(within(bar).getByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeDefined()
+    expect(fetchMock).toHaveBeenCalledWith('/api/session', expect.objectContaining({ method: 'DELETE' }))
+    expect(screen.queryByRole('contentinfo')).toBeNull()
   })
 
   it('redirects a judge session to the desk before rendering organizer content', async () => {
