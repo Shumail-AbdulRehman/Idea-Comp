@@ -1,0 +1,19 @@
+# Netlify serves the PitchRank web app and forwards /api to the backend server,
+# so the browser sees one origin and session cookies stay first-party.
+[build]
+  command = "npx vite build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://pitchrank-api.13-62-50-51.sslip.io/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
