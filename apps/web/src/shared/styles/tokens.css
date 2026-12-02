@@ -66,45 +66,15 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
   /* Legacy aliases */
-  --slate-50: var(--canvas);
-  --slate-100: var(--sunken);
-  --slate-200: var(--line);
-  --slate-600: var(--text-2);
-  --navy-950: var(--text);
   --stage-950: var(--stage);
-  --stage-900: var(--ink-900);
-  --stage-200: var(--stage-text);
-  --blue-700: var(--focus);
-  --blue-800: var(--ink-700);
-  --blue-100: var(--sunken);
   --blue-300: var(--ink-300);
-  --mint-100: var(--ok-bg);
-  --mint-700: var(--ok-ink);
-  --amber-200: var(--warn-bg);
-  --amber-800: var(--warn-ink);
   --primary: var(--text);
-  --primary-hover: var(--ink-700);
   --sidebar-bg: var(--stage);
   --sidebar-text: var(--stage-text);
   --sidebar-current: var(--stage-2);
-  --board-track: var(--line);
-  --board-submitted: var(--ok);
-  --board-draft: var(--warn-bg);
-  --rank-gold-ink: var(--warn-ink);
-  --rank-gold-wash: var(--warn-bg);
-  --rank-gold-fill: var(--warn);
-  --rank-gold-surface: var(--surface);
-  --rank-silver-ink: var(--text-2);
-  --rank-silver-wash: var(--sunken);
-  --rank-silver-fill: var(--text-3);
-  --rank-bronze-ink: var(--warn-ink);
-  --rank-bronze-wash: var(--warn-bg);
-  --rank-bronze-fill: var(--warn-ink);
   --panel-radius: var(--r-lg);
   --button-radius: var(--r-md);
-  --control-size: var(--control);
   --muted: var(--text-2);
-  --selection: var(--sunken);
   --error-text: var(--live-ink);
 
   /* Legacy layout dimensions have no replacement token. */

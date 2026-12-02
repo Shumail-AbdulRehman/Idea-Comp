@@ -11,13 +11,13 @@
 | 48 | [Sign-in screen](48-sign-in.md) | Done | Spec 44 | Standard | — |
 | 49 | [Judge desk](49-judge-desk.md) | Done | Spec 44 | Heavy | — |
 | 50 | [Scorecard](50-scorecard.md) | Done | Spec 44, Spec 45 | Heavy | — |
-| 51 | [Leaderboard](51-leaderboard.md) | Not started | Spec 49 | Standard | — |
+| 51 | [Leaderboard](51-leaderboard.md) | Done | Spec 49 | Standard | — |
 | 52 | [Teams list and the Scored filter](52-teams-list.md) | Done | Spec 44 | Standard | — |
 | 53 | [Team brief](53-team-brief.md) | Done | Spec 44 | Standard | — |
 | 54 | [Organizer control room](54-control-room.md) | Done | Spec 44 | Heavy | — |
 | 55 | [Organizer Teams and Judges screens](55-organizer-rosters.md) | Done | Spec 44 | Standard | — |
 | 56 | [Organizer Results screen](56-results-screen.md) | Done | Spec 44, Spec 46 | Standard | — |
-| 57 | [Redesign browser suite](57-e2e-suite.md) | Not started | Spec 47, Spec 48, Spec 49, Spec 50, Spec 51, Spec 52, Spec 53, Spec 54, Spec 55, Spec 56 | Heavy | — |
+| 57 | [Redesign browser suite](57-e2e-suite.md) | Done | Spec 47, Spec 48, Spec 49, Spec 50, Spec 51, Spec 52, Spec 53, Spec 54, Spec 55, Spec 56 | Heavy | — |
 | 58 | [Verification pass](58-verification-pass.md) | Not started | 42-57 | Heavy | — |
 
 ## Log
@@ -28,3 +28,5 @@
 - **2026-12-02** — The sandbox failed before running the W2 Git commit command (`bwrap: setting up uid map: Permission denied`). W2 remains verified in the working tree. Continued as directed by CODEX-RUN.md.
 - **2026-12-02** — A subsequent standard sandboxed Git command committed W2 as `8a882ab`.
 - **2026-12-02** — W3 passed (specs 47, 48, 49, 50, 52, 53, 54, 55, 56). 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.
+- **2026-12-02** — W4 passed (specs 51). 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.
+- **2026-12-02** — W5 passed (specs 57). 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

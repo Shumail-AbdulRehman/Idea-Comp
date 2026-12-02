@@ -4,8 +4,8 @@
 **Depends on:** 42-57
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
-**Owns:** `ui-redesign/inventory/58-verification-pass.md`
-**Reuses:** `DESIGN-SYSTEM.md#tokens`, `../design/r2/v3/index.html`
+**Owns:** `ui-redesign/INVENTORY.md`, `ui-redesign/inventory/58-verification-pass.md`
+**Reuses:** `DESIGN-SYSTEM.md#tokens`, `../design/r2/v3/index.html`, `../e2e/fixtures.ts`
 
 ## Goal
 

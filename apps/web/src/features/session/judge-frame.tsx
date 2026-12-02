@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { dashboardSchema } from '@pitchrank/contracts'
 import { ApiError, request } from '../../shared/http/client'
 import { eventRefresh } from '../../shared/http/refresh'
+import { Button } from '../../shared/ui/button'
 import { Shell } from '../../shared/ui/shell'
 import { currentSession, logout, sessionKey } from './session-api'
 import type { CurrentSession } from '@pitchrank/contracts/session'
@@ -14,8 +15,8 @@ export function ReadingState({ title, error, retry }: { title: string; error?: E
   return <section className="pr-panel pr-state-note" aria-live="polite">
     <h2>{title}</h2>
     {error && <p>{error.message}</p>}
-    {reload ? <button className="pr-button pr-button-quiet" onClick={() => window.location.reload()}>Reload PitchRank</button> :
-      retry && <button className="pr-button pr-button-quiet" onClick={retry}>Try again</button>}
+    {reload ? <Button variant="quiet" onClick={() => window.location.reload()}>Reload PitchRank</Button> :
+      retry && <Button variant="quiet" onClick={retry}>Try again</Button>}
   </section>
 }
 

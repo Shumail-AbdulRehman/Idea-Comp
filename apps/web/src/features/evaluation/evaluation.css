@@ -329,7 +329,7 @@
 @media (width < 640px) {
   .pr-evaluation-layout { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .pr-evaluation-summary { gap: 10px; }
-  .pr-evaluation-back,
+  .pr-evaluation-back { min-height: var(--target); }
   .pr-evaluation-total,
   .pr-evaluation-map,
   .pr-evaluation-storage,

@@ -209,7 +209,7 @@
   }
   .pr-team-profile-intro h1 { font-size: 36px; }
   .pr-team-profile-meta { column-gap: 20px; }
-  .pr-team-profile-action .pr-button { width: 100%; }
+  .pr-team-profile-action > .pr-button { width: 100%; }
   .pr-team-profile-layout:has(.pr-team-profile-nav) { grid-template-columns: minmax(0, 1fr); }
   .pr-team-profile-layout:has(.pr-team-profile-nav) .pr-team-profile-roster { grid-column: auto; }
   .pr-team-profile-nav { display: none; }

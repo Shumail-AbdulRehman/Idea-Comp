@@ -1,5 +1,5 @@
-import { criteria, judges, presenter, sampleBusinessModel, sampleRegistration } from './data'
-import { captureLayouts, expect, openAccount, origin, session, signIn, test, useAccount, withDatabase } from './fixtures'
+import { criteria, judges, presenter, sampleBusinessModel, sampleRegistration, teams } from './data'
+import { expect, openAccount, origin, session, signIn, test, useAccount, withDatabase } from './fixtures'
 
 test('signs in with unique account credentials and revokes access on sign-out', async ({ page }) => {
   await page.goto('/judge')
@@ -7,10 +7,10 @@ test('signs in with unique account credentials and revokes access on sign-out', 
   await expect(page.getByRole('button', { name: 'Organizer', exact: true })).toHaveCount(0)
   expect((await page.request.get('/api/session/demo')).status()).toBe(404)
   expect((await page.request.post('/api/demo/reset', { headers: { Origin: origin } })).status()).toBe(404)
-  await captureLayouts(page, 'sign-in')
   await signIn(page, judges[0]!)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Judging desk' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: presenter.name, exact: true })).toBeVisible()
+  await page.getByText(judges[0]!.name, { exact: true }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/sign-in/)
   expect((await page.request.get('/api/judge/dashboard')).status()).toBe(401)
@@ -51,6 +51,7 @@ test('keeps unsubmitted selections local and saves all ten scores only on confir
   await withDatabase(async db => {
     await db.query(`UPDATE "Team" SET "registrationEntryId"=$1, registration=$2, "businessModel"=$3, "legacyMemberNotes"=$4 WHERE id=$5`,
       ['03', sampleRegistration, sampleBusinessModel, legacyNotes, presenter.id])
+    await db.query('DELETE FROM "Ballot" WHERE "teamId" = $1 AND "judgeId" = $2', [teams[0]!.id, judges[0]!.id])
   })
   const organizer = await playwright.request.newContext({ baseURL: origin, storageState: sessions.organizer.state })
   try {
@@ -76,7 +77,7 @@ test('keeps unsubmitted selections local and saves all ten scores only on confir
   await signIn(page, judges[0]!)
   await page.getByRole('navigation', { name: 'Judge workspace' }).getByRole('link', { name: 'Teams', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Nova')
-  await expect(page.getByRole('row', { name: /Team Alpha/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Team Alpha', exact: true })).toHaveCount(0)
   await page.getByRole('link', { name: 'Team Nova', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Team Nova', exact: true })).toBeVisible()
   await expect(page.getByText('Intelligent Transportation System')).toBeVisible()
@@ -111,18 +112,14 @@ test('keeps unsubmitted selections local and saves all ten scores only on confir
     legacyMemberNotes: legacyNotes,
   })
 
-  await captureLayouts(page, 'judge-team-profile')
-  await captureLayouts(page, 'judge-team-contacts', page.getByText(sampleRegistration.leadEmail, { exact: true }))
-  await captureLayouts(page, 'judge-business-model', page.getByText(sampleBusinessModel.customerPainPoint, { exact: true }))
   const profileNavigation = page.getByRole('navigation', { name: 'On this page' })
   await profileNavigation.getByRole('link', { name: 'Customers and market' }).click()
   await expect(page).toHaveURL(/#customers-and-market$/)
   await expect(page.getByRole('heading', { name: 'Customers and market' })).toBeInViewport()
-  await page.getByRole('link', { name: 'Open evaluation' }).click()
+  await page.getByRole('link', { name: 'Score this pitch' }).click()
   const groups = page.getByRole('radiogroup')
   await expect(groups).toHaveCount(10)
-  await captureLayouts(page, 'judge-scorecard')
-  const send = page.getByRole('button', { name: 'Submit evaluation', exact: true })
+  const send = page.getByRole('button', { name: 'Submit ballot', exact: true })
   await expect(send).toBeDisabled()
   const first = groups.first().getByRole('radio', { name: '5 Excellent' })
   await first.check()
@@ -133,28 +130,29 @@ test('keeps unsubmitted selections local and saves all ten scores only on confir
     expect(JSON.stringify(scorecard)).not.toContain(contact)
   }
   await page.reload()
-  await expect(first).not.toBeChecked()
+  await expect(first).toBeChecked()
   for (const group of await groups.all()) await group.getByRole('radio', { name: '5 Excellent' }).check()
   await expect(send).toBeEnabled()
   await send.click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByText('50 of 50 points')).toBeVisible()
+  await expect(dialog.getByText('50 / 50', { exact: true })).toBeVisible()
   expect(writes).toEqual([])
-  await dialog.getByRole('button', { name: 'Submit evaluation', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Evaluate next team' })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Submit ballot', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Next: score Team Alpha, pitch 01' })).toHaveAttribute('href', '/judge/evaluate/' + teams[0]!.id)
   expect(writes).toEqual(['PUT'])
   await page.reload()
   await expect(first).toBeChecked()
   await expect(first).toBeDisabled()
-  await page.getByRole('navigation', { name: 'Judge workspace' }).getByRole('link', { name: 'My evaluations' }).click()
-  await expect(page.getByRole('link', { name: 'View Team Nova' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Judge workspace' }).getByRole('link', { name: 'Teams', exact: true }).click()
+  await page.getByRole('button', { name: /^Scored \d+$/ }).click()
+  await expect(page.getByRole('link', { name: 'View ballot Team Nova' })).toBeVisible()
   await page.getByRole('navigation', { name: 'Judge workspace' }).getByRole('link', { name: 'Leaderboard' }).click()
-  const ranked = page.getByRole('table', { name: 'Ranked teams' })
-  await expect(ranked.getByRole('row', { name: /Team Nova/ })).toContainText('137')
+  const ranked = page.getByRole('list', { name: /^Ranked \d+$/ })
+  await expect(ranked.getByRole('listitem').filter({ hasText: 'Team Nova' })).toContainText('137')
 
   await useAccount(context, sessions.observer)
   await page.reload()
-  await expect(ranked.getByRole('row', { name: /Team Nova/ })).toContainText('137')
+  await expect(ranked.getByRole('listitem').filter({ hasText: 'Team Nova' })).toContainText('137')
 })
 
 test('rejects incomplete and concurrent duplicate submissions while keeping judge remarks private', async ({ playwright, sessions }) => {

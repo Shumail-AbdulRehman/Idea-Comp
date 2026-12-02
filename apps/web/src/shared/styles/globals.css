@@ -85,19 +85,6 @@ button:not([disabled]) { cursor: pointer; }
 .pr-panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--panel-radius); }
 .pr-panel-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 13px var(--pad); min-height: 60px; }
 .pr-panel-heading h2 { font-size: 18px; font-weight: 690; letter-spacing: -.025em; }
-.pr-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: var(--control-size); border-radius: var(--button-radius); padding: 8px 14px; font-size: 14px; font-weight: 650; border: 1px solid transparent; }
-.pr-button-primary { background: var(--primary); color: var(--white); }
-.pr-button-primary:hover { background: var(--primary-hover); }
-.pr-button-quiet { background: var(--surface); border-color: var(--line); }
-.pr-button-quiet:hover { border-color: var(--primary); color: var(--primary); }
-.pr-button-stage { background: var(--white); color: var(--stage-950); }
-.pr-button-stage:hover { background: var(--selection); }
-.pr-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 5px 9px; font-weight: 650; font-size: 12px; line-height: 1.2; white-space: nowrap; }
-.pr-badge-neutral { background: var(--selection); color: var(--primary); }
-.pr-badge-good { background: var(--mint-100); color: var(--mint-700); }
-.pr-badge-draft { background: var(--amber-200); color: var(--amber-800); }
-.pr-badge-stage { background: var(--stage-900); color: var(--white); }
-.pr-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .pr-text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--primary); font-size: 13px; font-weight: 680; }
 .pr-text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .unavailable-route { max-width: 600px; margin: 48px auto; padding: 24px; }
@@ -124,7 +111,6 @@ button:not([disabled]) { cursor: pointer; }
   .pr-rail nav { width: 100%; justify-content: space-between; gap: 2px; }
   .pr-rail nav a { padding-inline: 5px; font-size: 12px; }
   .pr-topbar { min-height: 51px; padding: 8px 14px; font-size: 12px; }
-  .pr-topbar-status .pr-badge { font-size: 11px; }
   .pr-main { padding: 16px 14px 24px; }
   .pr-heading p { font-size: 13px; }
 }

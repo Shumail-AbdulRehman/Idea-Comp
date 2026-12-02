@@ -1,6 +1,6 @@
 # Spec 57 — Redesign browser suite
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 47, Spec 48, Spec 49, Spec 50, Spec 51, Spec 52, Spec 53, Spec 54, Spec 55, Spec 56
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -43,12 +43,13 @@ Prove the redesigned flows end to end in Chromium against a disposable database,
 
 ## Done when
 
-- [ ] `npm run test:e2e` passes with every flow above, and the count is in the Log. [e2e]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm run test:e2e` passes with every flow above, and the count is in the Log. [e2e]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
 ## Log
 
 - **2026-12-02** — Added ownership of the existing browser assertions and shared sign-in helper. The full browser command discovers these files, and their selectors target controls replaced by the redesign, including the former My evaluations tab and sign-in label. Fixture database safeguards and existing workflow coverage still apply.
 - **2026-12-02** — Included Playwright configuration ownership to disable video, trace and automatic failure screenshots. The required layout captures remain explicit PNGs under `output/ui-redesign/`.
 
+- **2026-12-02** — All 22 Chromium browser tests passed against the disposable PostgreSQL database, including 11 redesign flows and 11 existing regression tests. Ten screens passed horizontal-overflow checks and saved 30 PNGs at the three approved sizes under output/ui-redesign/e2e-layouts/. The browser fixture uses five teams, which changes roster counts and run-of-show proportions from the 20-team preview. The suite uses no video, trace or automatic failure screenshots. W5 is ready for the operator. W5 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

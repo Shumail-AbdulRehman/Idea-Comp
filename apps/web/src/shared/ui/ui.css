@@ -63,6 +63,7 @@
   font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
+  white-space: nowrap;
 }
 .pr-badge.pr-badge-neutral { color: var(--text-2); background: var(--sunken); }
 .pr-badge-ok { color: var(--ok-ink); background: var(--ok-bg); }

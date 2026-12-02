@@ -1,6 +1,6 @@
 # Spec 51 — Leaderboard
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 49
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,8 +34,12 @@ Show provisional standings that are honest about what is missing. Every bar shar
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/leaderboard/leaderboard.test.tsx` passes. It checks tied labels on shared ranks, that bar widths share one scale, that hidden judge scores are never shown, each awaiting reason, and that the filters and search reduce the rows. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/leaderboard/leaderboard.test.tsx` passes. It checks tied labels on shared ranks, that bar widths share one scale, that hidden judge scores are never shown, each awaiting reason, and that the filters and search reduce the rows. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
+## Log
+
+
+- **2026-12-02** — Five focused Leaderboard tests passed. Default and Awaiting views were captured and compared at 1440 × 900, 1024 × 768 and 390 × 844 without page overflow. Narrow layouts disclose authorized judge points through a keyboard-accessible control. With the stage clear, submitted ballots provide the only pitch-history evidence. The implementation is already in operator commit 4fd19f8. W4 verification and status records are ready for the operator. W4 gate: 151 unit tests passed, 0 skipped, 0 failures. Typecheck, lint and build passed.

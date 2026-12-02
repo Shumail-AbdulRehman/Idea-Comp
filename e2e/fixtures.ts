@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { expect, test as base } from '@playwright/test'
-import type { APIRequestContext, Browser, BrowserContext, Locator, Page } from '@playwright/test'
+import type { APIRequestContext, Browser, BrowserContext, Page } from '@playwright/test'
 import bcrypt from 'bcrypt'
 import { Client } from 'pg'
 import { ballots, criteria, event, judges, organizer, presenter, teams } from './data'
@@ -14,17 +14,23 @@ export const fixturePassword: string = password
 type Status = 'SETUP' | 'JUDGING'
 type StorageState = Awaited<ReturnType<APIRequestContext['storageState']>>
 type Access = { state: StorageState; headers: Record<string, string> }
-type Sessions = { organizer: Access; observer: Access }
+type Sessions = { organizer: Access; judge: Access; observer: Access }
 type TestOptions = { fixtureStatus: Status; resetFixture: void }
 type WorkerFixtures = { sessions: Sessions & { passwordHash: string } }
 
 export async function signIn(page: Page, account: Account) {
   await page.goto('/sign-in')
   await expect(page.getByRole('button', { name: 'Judge 1', exact: true })).toHaveCount(0)
-  await page.getByLabel('Email or judge ID').fill(account.identifier)
+  await page.getByLabel('Judge ID or email').fill(account.identifier)
   await page.getByLabel('Password', { exact: true }).fill(fixturePassword)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('heading', { name: account.identifier === organizer.identifier ? 'Presentation control' : 'Judging desk' })).toBeVisible()
+  if (account.identifier === organizer.identifier) {
+    await expect(page).toHaveURL('/organizer')
+    await expect(page.getByRole('link', { name: 'Control room', exact: true })).toHaveAttribute('aria-current', 'page')
+  } else {
+    await expect(page).toHaveURL('/judge')
+    await expect(page.getByRole('link', { name: 'Desk', exact: true })).toHaveAttribute('aria-current', 'page')
+  }
 }
 
 export function credentialRequest(request: APIRequestContext, account: Account) {
@@ -126,8 +132,10 @@ export const test = base.extend<TestOptions, WorkerFixtures>({
         await request.dispose()
       }
     }
-    const [organizerAccess, observer] = await Promise.all([createAccess(organizer), createAccess(judges[1]!)])
-    await use({ organizer: organizerAccess, observer, passwordHash })
+    const [organizerAccess, judge, observer] = await Promise.all([
+      createAccess(organizer), createAccess(judges[0]!), createAccess(judges[1]!),
+    ])
+    await use({ organizer: organizerAccess, judge, observer, passwordHash })
   }, { scope: 'worker' }],
   resetFixture: [async ({ fixtureStatus, sessions }, use) => {
     await setCompetition(fixtureStatus, sessions.passwordHash)
@@ -135,23 +143,18 @@ export const test = base.extend<TestOptions, WorkerFixtures>({
   }, { auto: true }],
 })
 
-export async function captureLayouts(page: Page, name: string, focus?: Locator) {
-  if (process.env.PITCHRANK_CAPTURE_VISUALS !== '1') return
-  const output = process.env.PITCHRANK_VISUAL_OUTPUT_DIR ?? 'output/playwright/judging-simplification'
+export async function captureLayouts(page: Page, name: string) {
+  const output = 'output/ui-redesign/e2e-layouts'
   await mkdir(output, { recursive: true })
   const original = page.viewportSize()
   try {
     for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]] as const) {
       await page.setViewportSize({ width, height })
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-      if (focus) await focus.evaluate(element => {
-        element.scrollIntoView({ block: 'start', behavior: 'instant' })
-        window.scrollBy({ top: -60, behavior: 'instant' })
-      })
       const layout = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth,
       }))
-      expect(layout.content).toBeLessThanOrEqual(layout.viewport)
+      expect(layout.content, `${name} overflows at ${width} × ${height}`).toBeLessThanOrEqual(layout.viewport)
       await page.screenshot({ path: output + '/' + name + '-' + width + 'x' + height + '.png', animations: 'disabled' })
     }
   } finally {
