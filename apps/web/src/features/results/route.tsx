@@ -7,6 +7,7 @@ import { eventRefresh } from '../../shared/http/refresh'
 import { OrganizerFrame, OrganizerShell } from '../presentation/organizer-frame'
 import { ReadingState } from '../session/judge-frame'
 import { FinalResults, ResultsWaiting } from './results'
+import { LoadingPage } from '../../shared/ui/loading'
 
 function ResultsResource({ userId }: { userId: string }) {
   const presentation = useQuery({
@@ -24,7 +25,7 @@ function ResultsResource({ userId }: { userId: string }) {
   const waiting = results.error instanceof ApiError
     && results.error.status === 409 && results.error.code === 'RESULTS_NOT_READY'
 
-  if (results.isPending || presentation.isPending) return <ReadingState title="Loading results" />
+  if (results.isPending || presentation.isPending) return <LoadingPage layout="results" label="Loading results" />
   if (waiting && presentation.data) {
     const { name, logoUrl, status } = presentation.data
     return <OrganizerShell event={name} logoUrl={logoUrl} status={status}><ResultsWaiting /></OrganizerShell>
@@ -40,5 +41,5 @@ function ResultsResource({ userId }: { userId: string }) {
 
 export const routes: RouteObject[] = [{
   path: '/organizer/results',
-  element: <OrganizerFrame>{session => <ResultsResource userId={session.user.id} />}</OrganizerFrame>,
+  element: <OrganizerFrame loading="results" loadingLabel="Loading results">{session => <ResultsResource userId={session.user.id} />}</OrganizerFrame>,
 }]

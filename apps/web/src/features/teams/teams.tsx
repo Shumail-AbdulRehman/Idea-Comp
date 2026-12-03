@@ -12,6 +12,7 @@ import { Panel } from '../../shared/ui/panel'
 import { Segmented } from '../../shared/ui/segmented'
 import { dashboardQuery } from '../dashboard-live/dashboard-query'
 import { ReadingState } from '../session/judge-frame'
+import { LoadingPage } from '../../shared/ui/loading'
 
 type Team = JudgeTeams['teamSummaries'][number]
 type Presenter = Pick<NonNullable<DashboardData['presenter']>, 'id' | 'pitchOrder'> | null
@@ -120,7 +121,7 @@ export function TeamsResource({ userId }: { userId: string }) {
   const key = ['judge-teams', userId]
   const results = useQuery({ queryKey: key, queryFn: ({ signal }) => request('/judge/teams', judgeTeamsSchema, { signal }), retry: false, ...eventRefresh })
   const { data: dashboard } = useQuery(dashboardQuery(userId))
-  if (results.isPending) return <ReadingState title="Loading teams" />
+  if (results.isPending) return <LoadingPage layout="list" label="Loading teams" />
   if (!results.data || results.error instanceof ApiError && [401, 403].includes(results.error.status)) return <ReadingState title="Teams unavailable" error={results.error} retry={() => void results.refetch()} />
 
   const presenter = dashboard?.event.id === results.data.competitionId && dashboard.event.status === 'JUDGING'

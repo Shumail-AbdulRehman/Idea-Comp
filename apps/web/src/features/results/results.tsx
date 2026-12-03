@@ -16,7 +16,8 @@ export function ResultsWaiting() {
 export function FinalResults({ results }: { results: Results }) {
   const { name, panel, teams, maximum, maximumPerJudge } = results
   const ballotCount = teams.reduce((sum, team) => sum + team.judgeTotals.length, 0)
-  const podium = teams.slice(0, 3)
+  // Every team placed 1st, 2nd or 3rd, so tied teams are never left off the podium.
+  const podium = teams.filter(team => team.rank <= 3)
 
   return <div className="pr-results">
     <header className="pr-results-head">
@@ -49,14 +50,14 @@ export function FinalResults({ results }: { results: Results }) {
             <th scope="col" aria-label="Percentage">%</th>
           </tr></thead>
           <tbody>{teams.map(team => <tr key={team.id}>
-            <td className="pr-results-rank">
+            <td className="pr-results-rank" data-label="Rank">
               <span className={team.rank <= 3 ? 'pr-results-top-rank' : undefined}>{team.rank}</span>
               {team.tied && <small>tied</small>}
             </td>
             <th scope="row">{team.name}<small>Pitch {String(team.pitchOrder).padStart(2, '0')}</small></th>
-            {judgeScores(panel, team).map((score, index) => <td key={panel[index]!.id}>{score ?? '—'}</td>)}
-            <td><strong>{team.total}</strong></td>
-            <td>{team.percentage.toFixed(1)}</td>
+            {judgeScores(panel, team).map((score, index) => <td key={panel[index]!.id} className="pr-results-judge" data-label={panel[index]!.name}>{score ?? '—'}</td>)}
+            <td className="pr-results-total" data-label="Total"><strong>{team.total}</strong></td>
+            <td className="pr-results-percent" data-label="%">{team.percentage.toFixed(1)}</td>
           </tr>)}</tbody>
         </table>
       </div>

@@ -8,6 +8,7 @@ import { Button } from '../../shared/ui/button'
 import { dashboardQuery } from '../dashboard-live/dashboard-query'
 import { ReadingState } from '../session/judge-frame'
 import { TeamProfileSummary } from '../team-profile/team-profile'
+import { LoadingPage } from '../../shared/ui/loading'
 
 export function TeamProfileResource({ userId }: { userId: string }) {
   const { teamId } = useParams<{ teamId: string }>()
@@ -40,7 +41,8 @@ export function TeamProfileResource({ userId }: { userId: string }) {
       action={<Button asChild size="large" variant={onStage && ballotStatus === 'NOT_STARTED' ? 'live' : 'primary'}>
         <Link to={'/judge/evaluate/' + teamPath}>{actionLabel}<ArrowRight size={16} aria-hidden="true" /></Link>
       </Button>} /> :
-      <ReadingState title={profile.isPending ? 'Loading team profile' : 'Team profile unavailable'}
+      profile.isPending ? <LoadingPage layout="brief" label="Loading team profile" /> :
+      <ReadingState title="Team profile unavailable"
         error={profile.error} retry={profile.isError ? () => void profile.refetch() : undefined} />}
   </div>
 }

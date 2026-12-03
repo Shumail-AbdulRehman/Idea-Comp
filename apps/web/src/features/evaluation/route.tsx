@@ -10,6 +10,7 @@ import { dashboardQuery } from '../dashboard-live/dashboard-query'
 import { JudgeFrame, ReadingState } from '../session/judge-frame'
 import { EvaluationForm } from './evaluation'
 import './evaluation.css'
+import { LoadingPage } from '../../shared/ui/loading'
 
 function EvaluationResource({ session }: { session: CurrentSession }) {
   const { teamId } = useParams<{ teamId: string }>()
@@ -33,7 +34,7 @@ function EvaluationResource({ session }: { session: CurrentSession }) {
     ...eventRefresh,
   })
 
-  if (result.isPending) return <ReadingState title="Loading scorecard" />
+  if (result.isPending) return <LoadingPage layout="scorecard" label="Loading scorecard" />
   if (!result.data || result.error instanceof ApiError && [401, 403, 404].includes(result.error.status)) {
     return <ReadingState title="Scorecard unavailable" error={result.error} retry={() => void result.refetch()} />
   }
@@ -70,5 +71,5 @@ function EvaluationResource({ session }: { session: CurrentSession }) {
 }
 
 export const routes: RouteObject[] = [
-  { path: '/judge/evaluate/:teamId', element: <JudgeFrame>{session => <EvaluationResource session={session} />}</JudgeFrame> },
+  { path: '/judge/evaluate/:teamId', element: <JudgeFrame loading="scorecard" loadingLabel="Loading scorecard">{session => <EvaluationResource session={session} />}</JudgeFrame> },
 ]

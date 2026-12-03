@@ -8,6 +8,8 @@ import { Button } from '../../shared/ui/button'
 import { Shell } from '../../shared/ui/shell'
 import { currentSession, logout, sessionKey } from './session-api'
 import type { CurrentSession } from '@pitchrank/contracts/session'
+import { LoadingPage } from '../../shared/ui/loading'
+import type { LoadingLayout } from '../../shared/ui/loading'
 
 export function ReadingState({ title, error, retry }: { title: string; error?: Error | null; retry?: () => void }) {
   if (error instanceof ApiError && error.status === 401) return <Navigate to="/sign-in" replace />
@@ -22,7 +24,11 @@ export function ReadingState({ title, error, retry }: { title: string; error?: E
 
 export const eventLabels = { SETUP: 'Setting up', JUDGING: 'Judging in progress', COMPLETED: 'Judging completed' }
 
-export function JudgeFrame({ children }: { children: (session: CurrentSession) => ReactNode }) {
+export function JudgeFrame({ children, loading = 'list', loadingLabel = 'Loading' }: {
+  children: (session: CurrentSession) => ReactNode
+  loading?: LoadingLayout
+  loadingLabel?: string
+}) {
   const navigate = useNavigate()
   const client = useQueryClient()
   const session = useQuery({ queryKey: sessionKey, queryFn: currentSession, retry: false })
@@ -38,10 +44,10 @@ export function JudgeFrame({ children }: { children: (session: CurrentSession) =
       void navigate('/sign-in', { replace: true })
     },
   })
-  if (session.isPending) return <ReadingState title="Checking your session" />
+  if (session.isPending) return <LoadingPage withShell layout={loading} label={loadingLabel} />
   if (!session.data || session.error instanceof ApiError && [401, 403].includes(session.error.status)) return <ReadingState title="Could not check your session" error={session.error} retry={() => void session.refetch()} />
   if (session.data.user.role !== 'JUDGE') return <Navigate to="/organizer" replace />
-  if (dashboard.isPending) return <ReadingState title="Loading the competition" />
+  if (dashboard.isPending) return <LoadingPage withShell layout={loading} label={loadingLabel} />
   if (!dashboard.data || dashboard.error instanceof ApiError && [401, 403].includes(dashboard.error.status)) return <ReadingState title="Competition unavailable" error={dashboard.error} retry={() => void dashboard.refetch()} />
   const { viewer, event } = dashboard.data
   return <Shell basePath="/judge" event={event.name} logoUrl={event.logoUrl} status={event.status} judge={viewer}

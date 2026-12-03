@@ -11,6 +11,7 @@ import { eventLabels, ReadingState } from '../session/judge-frame'
 import { OrganizerRosterPage } from './setup'
 import type { RosterSection } from './setup'
 import './setup.css'
+import { LoadingPage } from '../../shared/ui/loading'
 
 function RosterResource({ session, section }: { session: CurrentSession; section: RosterSection }) {
   const [params] = useSearchParams()
@@ -18,7 +19,7 @@ function RosterResource({ session, section }: { session: CurrentSession; section
   const key = ['setup', session.user.id]
   const client = useQueryClient()
   const resource = useQuery({ queryKey: key, queryFn: ({ signal }) => request('/organizer/setup', setupSchema, { signal }), retry: false, ...eventRefresh })
-  if (resource.isPending) return <ReadingState title={'Loading ' + title.toLowerCase()} />
+  if (resource.isPending) return <LoadingPage layout="roster" label={'Loading ' + title.toLowerCase()} />
   if (!resource.data || resource.error instanceof ApiError && [401, 403].includes(resource.error.status)) return <ReadingState title={title + ' unavailable'} error={resource.error} retry={() => void resource.refetch()} />
   const { competition } = resource.data
   return <OrganizerShell event={competition.name} logoUrl={competition.logoUrl} state={eventLabels[competition.status]}>
@@ -43,7 +44,7 @@ function LegacySetupRedirect() {
 }
 
 export const routes: RouteObject[] = [
-  { path: '/organizer/teams', element: <OrganizerFrame>{session => <RosterResource session={session} section="teams" />}</OrganizerFrame> },
-  { path: '/organizer/judges', element: <OrganizerFrame>{session => <RosterResource session={session} section="judges" />}</OrganizerFrame> },
+  { path: '/organizer/teams', element: <OrganizerFrame loading="roster" loadingLabel="Loading teams">{session => <RosterResource session={session} section="teams" />}</OrganizerFrame> },
+  { path: '/organizer/judges', element: <OrganizerFrame loading="roster" loadingLabel="Loading judges">{session => <RosterResource session={session} section="judges" />}</OrganizerFrame> },
   { path: '/organizer/setup', element: <LegacySetupRedirect /> },
 ]

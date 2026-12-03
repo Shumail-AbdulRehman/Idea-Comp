@@ -115,7 +115,9 @@ export function Leaderboard({ standings, presenter = null }: { standings: Standi
 
   return <div className="pr-board">
     <header className="pr-board-header">
-      <div><h1>Leaderboard</h1><p>Provisional. A team is ranked once all three judges have submitted.</p></div>
+      <div><h1>Leaderboard</h1><p>{standings.status === 'COMPLETED'
+        ? 'Final. Judging has closed and every ballot is counted.'
+        : 'Provisional. A team is ranked once all three judges have submitted.'}</p></div>
       <div className="pr-board-tally">
         <b>{submittedBallots}</b><span>of {expectedBallots} ballots in</span>
         <progress aria-label="Ballots submitted" value={submittedBallots} max={expectedBallots || 1} />

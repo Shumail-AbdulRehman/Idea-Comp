@@ -132,3 +132,12 @@ it('keeps existing row order and DOM nodes while applying refresh data', () => {
   expect(awaiting[1]).toHaveTextContent(civic.name)
   expect(awaiting[2]).toHaveTextContent(local.name)
 })
+
+it('says the standings are provisional while judging is open and final once it closes', () => {
+  render(board())
+  expect(screen.getByText('Provisional. A team is ranked once all three judges have submitted.')).toBeInTheDocument()
+  cleanup()
+  render(board({ ...data, status: 'COMPLETED' }))
+  expect(screen.getByText('Final. Judging has closed and every ballot is counted.')).toBeInTheDocument()
+  expect(screen.queryByText(/Provisional/)).not.toBeInTheDocument()
+})

@@ -9,6 +9,7 @@ import { ApiError, request } from '../../shared/http/client'
 import { eventRefresh } from '../../shared/http/refresh'
 import { Shell } from '../../shared/ui/shell'
 import { dashboardQuery } from './dashboard-query'
+import { LoadingPage } from '../../shared/ui/loading'
 
 function JudgeWorkspace() {
   const navigate = useNavigate()
@@ -32,12 +33,12 @@ function JudgeWorkspace() {
     },
   })
 
-  if (session.isPending) return <ReadingState title="Loading your workspace" />
+  if (session.isPending) return <LoadingPage withShell layout="desk" label="Loading your desk" />
   if (session.isError) {
     return <ReadingState title="Could not check your session" error={session.error} retry={() => void session.refetch()} />
   }
   if (!authorized) return <Navigate to="/organizer" replace />
-  if (dashboard.isPending) return <ReadingState title="Loading the judging desk" />
+  if (dashboard.isPending) return <LoadingPage withShell layout="desk" label="Loading your desk" />
   if (dashboard.error instanceof ApiError && [401, 403].includes(dashboard.error.status)) {
     return <ReadingState title="Competition unavailable" error={dashboard.error} />
   }
@@ -50,7 +51,7 @@ function JudgeWorkspace() {
   return (
     <Shell basePath="/judge" event={event.name} logoUrl={event.logoUrl} status={event.status} judge={viewer}
       signOut={() => signOut.mutate()} signOutPending={signOut.isPending} signOutError={signOut.isError}>
-      {teams.isPending ? <ReadingState title="Loading the run of show" /> : teamsUnavailable
+      {teams.isPending ? <LoadingPage layout="desk" label="Loading your desk" /> : teamsUnavailable
         ? <ReadingState title="Could not load the run of show" error={teams.error} retry={() => void teams.refetch()} />
         : <JudgeDashboard data={dashboard.data} teams={teams.data.teamSummaries} basePath="/judge" />}
     </Shell>

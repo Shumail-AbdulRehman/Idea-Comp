@@ -82,15 +82,16 @@ describe('Organizer results', () => {
     },
   )
 
-  it('shows three podium cards and full standings in ranked and panel order, with ties labelled', async () => {
+  it('puts every team placed 1st to 3rd on the podium, ties included, and lists full standings in order', async () => {
     openResults('COMPLETED')
     expect(await screen.findByRole('heading', { name: 'Final results' })).toBeDefined()
     expect(screen.getByText('All 12 ballots counted. Ties share a rank.')).toBeDefined()
     const podium = within(screen.getByRole('list', { name: 'Podium' }))
     expect(podium.getAllByRole('heading').map(element => element.textContent)).toEqual([
-      'FieldSense, Inc.', 'Stitchline', 'Rentwise',
+      'FieldSense, Inc.', 'Stitchline', 'Rentwise', 'Brightwire',
     ])
     expect(podium.getAllByText('2nd · tied')).toHaveLength(2)
+    expect(podium.getByText('3rd')).toBeDefined()
     expect(podium.getByText('132', { exact: false }).textContent).toBe('132 / 150')
 
     const table = within(screen.getByRole('table', { name: 'Full standings' }))

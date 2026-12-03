@@ -7,6 +7,8 @@ import { ReadingState } from '../session/judge-frame'
 import type { CurrentSession } from '@pitchrank/contracts/session'
 import { AccountMenu, WorkspaceShell } from '../../shared/ui/shell'
 import type { ShellEvent } from '../../shared/ui/shell'
+import { LoadingPage } from '../../shared/ui/loading'
+import type { LoadingLayout } from '../../shared/ui/loading'
 
 interface OrganizerAccount {
   name: string
@@ -34,7 +36,11 @@ export function OrganizerShell(props: ShellEvent & { children: ReactNode }) {
   />
 }
 
-export function OrganizerFrame({ children }: { children: (session: CurrentSession) => ReactNode }) {
+export function OrganizerFrame({ children, loading = 'control', loadingLabel = 'Loading' }: {
+  children: (session: CurrentSession) => ReactNode
+  loading?: LoadingLayout
+  loadingLabel?: string
+}) {
   const nav = useNavigate()
   const client = useQueryClient()
   const query = useQuery({ queryKey: sessionKey, queryFn: currentSession, retry: false })
@@ -42,7 +48,7 @@ export function OrganizerFrame({ children }: { children: (session: CurrentSessio
     client.clear()
     void nav('/sign-in', { replace: true })
   } })
-  if (query.isPending) return <ReadingState title="Checking your session" />
+  if (query.isPending) return <LoadingPage withShell layout={loading} label={loadingLabel} />
   if (query.isError) return <ReadingState title="Could not check your session" error={query.error} retry={() => void query.refetch()} />
   if (query.data.user.role !== 'ORGANIZER') return <Navigate to="/judge" replace />
   const account: OrganizerAccount = {
