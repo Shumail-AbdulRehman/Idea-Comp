@@ -1,6 +1,6 @@
 # Spec 70 — Organizer bar: Criteria tab, event switcher, read-only banner, danger button
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 59
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -41,10 +41,18 @@ The shared top bar can show any event: a switcher link, five organizer tabs, the
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes: the organizer bar shows five tabs with Criteria fourth and links under the given base path; the event name is a link named "Switch event, current: …"; status SETUP reads "Setup". [unit]
-- [ ] The same file: read-only mode hides the tab list and renders a note with the event name, "Read only" and a "Back to …" link; the judge bar still shows three tabs and no switcher. [unit]
-- [ ] `npm test -- apps/web/src/shared/ui/primitives.test.tsx` passes with a case for the danger variant's class. [unit]
-- [ ] `grep -rnE "#[0-9A-Fa-f]{3,6}\b" apps/web/src/shared/ui/shell.css apps/web/src/shared/ui/ui.css` finds no new raw colour. [static]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes: the organizer bar shows five tabs with Criteria fourth and links under the given base path; the event name is a link named "Switch event, current: …"; status SETUP reads "Setup". [unit]
+- [x] The same file: read-only mode hides the tab list and renders a note with the event name, "Read only" and a "Back to …" link; the judge bar still shows three tabs and no switcher. [unit]
+- [x] `npm test -- apps/web/src/shared/ui/primitives.test.tsx` passes with a case for the danger variant's class. [unit]
+- [x] `grep -rnE "#[0-9A-Fa-f]{3,6}\b" apps/web/src/shared/ui/shell.css apps/web/src/shared/ui/ui.css` finds no new raw colour. [static]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Focused shell and primitive tests passed (10 and 19), with 7 additional legacy frame and Results regression checks. The raw-colour scan found no matches.
+
+- **2026-12-04** — Compared live, Setup, archive and delete states at 1440 × 900, 1024 × 768 and 390 × 844 using the real local app and a disposable entry for the new shell props. Fifteen screenshots are in `output/multi-event/70-shell/`. All had zero page overflow. Fixed the focused tab reveal in the phone strip. The mobile app keeps the switcher and account menu visible with a compact brand mark.
+
+- **2026-12-04** — The final W1 gate passed with 200 unit tests, typecheck, lint and build. The rerun used `VITEST_MAX_WORKERS=4` after an existing roster search test timed out during parallel visual QA.

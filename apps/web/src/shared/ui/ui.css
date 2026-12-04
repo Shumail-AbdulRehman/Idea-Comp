@@ -21,6 +21,7 @@
   background: color-mix(in srgb, var(--live) 70%, var(--live-ink));
   color: var(--white);
 }
+.pr-button.pr-button-danger { background: var(--live-ink); color: var(--white); }
 .pr-button.pr-button-secondary { background: var(--surface); color: var(--text); border-color: var(--line-strong); }
 .pr-button.pr-button-quiet { background: transparent; color: var(--text); border-color: transparent; }
 .pr-button.pr-button-ghost-on-dark { background: transparent; color: var(--white); border-color: var(--ink-700); }
@@ -28,6 +29,7 @@
 @media (hover: hover) {
   .pr-button.pr-button-primary:where(:enabled, a):hover { background: var(--ink-700); }
   .pr-button.pr-button-live:where(:enabled, a):hover { background: var(--live-ink); }
+  .pr-button.pr-button-danger:where(:enabled, a):hover { background: var(--text); }
   .pr-button.pr-button-secondary:where(:enabled, a):hover { border-color: var(--text); }
   .pr-button.pr-button-quiet:where(:enabled, a):hover { background: var(--sunken); border-color: transparent; }
   .pr-button.pr-button-ghost-on-dark:where(:enabled, a):hover { background: var(--stage-2); }

@@ -17,6 +17,7 @@ describe('Button', () => {
   it.each([
     ['primary', 'primary'],
     ['live', 'live'],
+    ['danger', 'danger'],
     ['secondary', 'secondary'],
     ['quiet', 'quiet'],
     ['ghost-on-dark', 'ghost-on-dark'],

@@ -1,6 +1,6 @@
 # Spec 61 — Event and criteria contracts
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 59
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -40,8 +40,12 @@ Shared Zod schemas for the events list, creating an event, and editing criteria,
 
 ## Done when
 
-- [ ] `npm test -- packages/contracts/src/events.test.ts` passes: create input rejects an empty name and unknown keys; a summary with a winner but status SETUP is rejected; a valid list parses. [unit]
-- [ ] `npm test -- packages/contracts/src/criteria.test.ts` passes: highest score 1 and 11 rejected; an edit with no fields rejected; a reorder with a duplicate id rejected; status → mode maps SETUP→full, JUDGING→wording, COMPLETED→none. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- packages/contracts/src/events.test.ts` passes: create input rejects an empty name and unknown keys; a summary with a winner but status SETUP is rejected; a valid list parses. [unit]
+- [x] `npm test -- packages/contracts/src/criteria.test.ts` passes: highest score 1 and 11 rejected; an edit with no fields rejected; a reorder with a duplicate id rejected; status → mode maps SETUP→full, JUDGING→wording, COMPLETED→none. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Focused event tests passed (8) and criteria tests passed (7). The optional `highestCriterionPoints` supports actual score ranges in the Events copy selector and keeps legacy summary payloads valid. The W1 gate passed with 200 unit tests, typecheck, lint and build.

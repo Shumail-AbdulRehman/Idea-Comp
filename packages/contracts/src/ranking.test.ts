@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rankStandings } from './ranking'
+import { rankResults, rankStandings } from './ranking'
 import type { RankingTeam } from './ranking'
 
 const judges = ['a', 'b', 'c']
@@ -49,5 +49,35 @@ describe('standings policy', () => {
   it('rejects unassigned viewers and invalid submitted score data', () => {
     expect(() => rankStandings([], judges, 'unknown', 1)).toThrow(/assigned judge/)
     expect(() => rankStandings([scored('alpha', 1, [5, 6, 5])], judges, 'a', 1)).toThrow(/rubric/)
+  })
+})
+
+describe('per-criterion scoring', () => {
+  const team: RankingTeam = {
+    id: 'mixed-rubric',
+    pitchOrder: 1,
+    ballots: judges.map(judgeId => ({ judgeId, submitted: true, scores: [...Array<number>(9).fill(4), 10] })),
+  }
+
+  it('uses the supplied maximum for standings and keeps judge scores visible', () => {
+    const [standing] = rankStandings([team], judges, 'a', 10, 55)
+    expect(standing).toMatchObject({
+      rank: 1, total: 138, maximum: 165,
+      scores: judges.map(judgeId => ({ judgeId, score: { state: 'VISIBLE', points: 46 } })),
+    })
+    expect(standing?.percentage).toBeCloseTo(138 / 165 * 100)
+  })
+
+  it('uses the supplied maximum and individual totals for final results', () => {
+    const results = rankResults([team], judges, 10, 55)
+    expect(results).toMatchObject({
+      maximumPerJudge: 55, maximum: 165,
+      teams: [{ teamId: team.id, rank: 1, total: 138, judgeTotals: judges.map(judgeId => ({ judgeId, total: 46 })) }],
+    })
+    expect(results.teams[0]?.percentage).toBeCloseTo(138 / 165 * 100)
+  })
+
+  it('rejects ballot totals that exceed the supplied maximum', () => {
+    expect(() => rankResults([team], judges, 10, 45)).toThrow(/scoring rubric/)
   })
 })

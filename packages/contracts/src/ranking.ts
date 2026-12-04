@@ -29,11 +29,12 @@ export function rankStandings(
   judgeIds: readonly string[],
   viewerId: string,
   criterionCount: number,
+  rubricMaximum?: number,
 ): Standing[] {
-  if (!judgeIds.includes(viewerId) || !validRubric(judgeIds, criterionCount)) {
+  if (!judgeIds.includes(viewerId) || !validRubric(judgeIds, criterionCount, rubricMaximum)) {
     throw new Error('A valid assigned judge and rubric are required')
   }
-  const { maximum, rows } = rankTeams(teams, judgeIds, criterionCount)
+  const { maximum, rows } = rankTeams(teams, judgeIds, criterionCount, rubricMaximum)
   return rows.map(({ team, ready, placing }) => ({
     teamId: team.id,
     rank: placing?.rank ?? null,
@@ -50,10 +51,15 @@ export function rankStandings(
   }))
 }
 
-export function rankResults(teams: readonly RankingTeam[], judgeIds: readonly string[], criterionCount: number) {
-  if (!validRubric(judgeIds, criterionCount)) throw new Error('A valid judging panel and rubric are required')
+export function rankResults(
+  teams: readonly RankingTeam[],
+  judgeIds: readonly string[],
+  criterionCount: number,
+  rubricMaximum?: number,
+) {
+  if (!validRubric(judgeIds, criterionCount, rubricMaximum)) throw new Error('A valid judging panel and rubric are required')
 
-  const { maximumPerJudge, maximum, rows } = rankTeams(teams, judgeIds, criterionCount)
+  const { maximumPerJudge, maximum, rows } = rankTeams(teams, judgeIds, criterionCount, rubricMaximum)
   return {
     maximumPerJudge,
     maximum,
@@ -70,22 +76,35 @@ export function rankResults(teams: readonly RankingTeam[], judgeIds: readonly st
   }
 }
 
-function validRubric(judgeIds: readonly string[], criterionCount: number) {
+function validRubric(judgeIds: readonly string[], criterionCount: number, maximumPerJudge?: number) {
   return judgeIds.length > 0 && judgeIds.length === new Set(judgeIds).size && Number.isInteger(criterionCount) && criterionCount > 0
+    && (maximumPerJudge === undefined || (
+      Number.isInteger(maximumPerJudge) && maximumPerJudge >= criterionCount * 2 && maximumPerJudge <= criterionCount * 10
+    ))
 }
 
-function rankTeams(teams: readonly RankingTeam[], judgeIds: readonly string[], criterionCount: number) {
-  const maximumPerJudge = criterionCount * 5
+function rankTeams(
+  teams: readonly RankingTeam[],
+  judgeIds: readonly string[],
+  criterionCount: number,
+  rubricMaximum?: number,
+) {
+  const maximumPerJudge = rubricMaximum ?? criterionCount * 5
+  const scoreLimit = rubricMaximum === undefined ? 5 : 10
   const maximum = judgeIds.length * maximumPerJudge
   const qualified = teams.map(team => {
     const ready = new Map<string, number>()
     for (const ballot of team.ballots) {
       if (!ballot.submitted || !judgeIds.includes(ballot.judgeId)) continue
-      if (ballot.scores.length !== criterionCount || ballot.scores.some(score => !Number.isInteger(score) || score < 1 || score > 5)) {
+      if (ballot.scores.length !== criterionCount || ballot.scores.some(score => !Number.isInteger(score) || score < 1 || score > scoreLimit)) {
+        throw new Error('Submitted ballot does not match the scoring rubric')
+      }
+      const total = ballot.scores.reduce((sum, score) => sum + score, 0)
+      if (total > maximumPerJudge) {
         throw new Error('Submitted ballot does not match the scoring rubric')
       }
       if (ready.has(ballot.judgeId)) throw new Error('Duplicate submitted ballot')
-      ready.set(ballot.judgeId, ballot.scores.reduce((sum, score) => sum + score, 0))
+      ready.set(ballot.judgeId, total)
     }
     const total = ready.size === judgeIds.length ? [...ready.values()].reduce((sum, value) => sum + value, 0) : null
     return { team, total, ready }

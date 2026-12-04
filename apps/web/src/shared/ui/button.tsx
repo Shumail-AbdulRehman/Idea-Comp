@@ -9,6 +9,7 @@ const buttonVariants = cva('pr-button', {
     variant: {
       primary: 'pr-button-primary',
       live: 'pr-button-live',
+      danger: 'pr-button-danger',
       secondary: 'pr-button-secondary',
       quiet: 'pr-button-quiet',
       'ghost-on-dark': 'pr-button-ghost-on-dark',

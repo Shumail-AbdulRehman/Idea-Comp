@@ -1,6 +1,6 @@
 # Spec 60 — Current event and highest score in the data model
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 59
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -37,9 +37,17 @@ The database can hold many events with one marked current, and each criterion ha
 
 ## Done when
 
-- [ ] `npm test -- apps/api/src/storage/multi-event-schema.test.ts` passes with `PITCHRANK_TEST_DATABASE_URL` set to a disposable database: two current events are refused; highest score 1 and 11 are refused, 2 and 10 accepted; the backfill marks the newest non-demo event current and every old criterion 5. [unit]
-- [ ] Without `PITCHRANK_TEST_DATABASE_URL` the test skips and does not fail. [unit]
-- [ ] `npx prisma migrate deploy` on a copy of a database with the pre-change schema and data succeeds, and its team, ballot and score counts are unchanged afterwards; the commands and counts are in the Log. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/api/src/storage/multi-event-schema.test.ts` passes with `PITCHRANK_TEST_DATABASE_URL` set to a disposable database: two current events are refused; highest score 1 and 11 are refused, 2 and 10 accepted; the backfill marks the newest non-demo event current and every old criterion 5. [unit]
+- [x] Without `PITCHRANK_TEST_DATABASE_URL` the test skips and does not fail. [unit]
+- [x] `npx prisma migrate deploy` on a copy of a database with the pre-change schema and data succeeds, and its team, ballot and score counts are unchanged afterwards; the commands and counts are in the Log. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Focused PostgreSQL tests passed (7 new plus 6 existing). With `PITCHRANK_TEST_DATABASE_URL` unset, all 7 new tests skipped with exit 0.
+
+- **2026-12-04** — Staged the four pre-existing migrations in a scratch schema of `pitchrank_test` and ran `DATABASE_URL=<test-url>?schema=<scratch> npx --no-install prisma migrate deploy --config <staged-config>`. Inserted a completed fixture with `psql`, added the new migration to the staged directory and ran deploy again. Teams, ballots and scores stayed 2, 6 and 12 respectively. The completed event became current and both criteria became 5.
+
+- **2026-12-04** — Stored nullable `Competition.edition` for the event contracts and replaced the old universal ceiling with a database limit of 10 plus a criterion-specific write check. Existing migrations and schema tests stayed intact. The W1 gate passed with 200 unit tests, typecheck, lint and build.

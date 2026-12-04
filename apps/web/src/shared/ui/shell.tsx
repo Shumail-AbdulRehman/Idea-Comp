@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
+import { Archive, ChevronDown } from 'lucide-react'
 import { Link, matchPath, useLocation } from 'react-router-dom'
 import type { CompetitionStatus } from '@pitchrank/contracts'
 import { Badge } from './badge'
@@ -16,6 +17,7 @@ const destinations = {
     { label: 'Control room', path: '' },
     { label: 'Teams', path: '/teams' },
     { label: 'Judges', path: '/judges' },
+    { label: 'Criteria', path: '/criteria' },
     { label: 'Results', path: '/results' },
   ],
 }
@@ -51,40 +53,71 @@ type WorkspaceShellProps = ShellEvent & {
   workspace: keyof typeof destinations
   identity: ReactNode
   children: ReactNode
+  eventSwitcherPath?: string
+  hideTabs?: boolean
+  readOnly?: {
+    completedDate: string
+    currentEvent: { name: string; path: string }
+  }
 }
 
 export function WorkspaceShell({
-  basePath, workspace, event, logoUrl, edition, status, state, identity, children,
+  basePath, workspace, event, logoUrl, edition, status, state, identity, children, eventSwitcherPath, hideTabs, readOnly,
 }: WorkspaceShellProps) {
   const { pathname } = useLocation()
-  const tabs = destinations[workspace]
+  // The legacy organizer routes keep their original navigation until they adopt an event base path.
+  const legacyOrganizer = workspace === 'Organizer' && basePath === '/organizer' && !eventSwitcherPath
+  const tabs = destinations[workspace].filter(({ path }) => !legacyOrganizer || path !== '/criteria')
   const currentTab = tabs.find(({ path }) => path && matchPath({ path: basePath + path, end: false }, pathname))
     ?? (matchPath({ path: basePath, end: false }, pathname) ? tabs[0] : undefined)
   const competitionStatus = status ?? (state && Object.hasOwn(legacyStatuses, state) ? legacyStatuses[state] : undefined)
   const chip = competitionStatus ? statusChips[competitionStatus] : { label: state, tone: 'neutral' as const }
-  const eventEdition = edition ?? (event.trim().toUpperCase() === 'RIXON 26' ? 'Software entry' : undefined)
+  const statusLabel = competitionStatus === 'SETUP' && workspace === 'Organizer' && !legacyOrganizer ? 'Setup' : chip.label
+  const switcherPath = workspace === 'Organizer' ? eventSwitcherPath : undefined
+  const showTabs = !readOnly && !hideTabs
+  const eventDetails = <>
+    {logoUrl && <img src={logoUrl} alt="" width="28" height="28" referrerPolicy="no-referrer" />}
+    <span><strong title={event}>{event}</strong>{edition && <small title={edition}>{edition}</small>}</span>
+  </>
 
   return (
     <>
       <a className="pr-skip" href="#content">Skip to content</a>
       <header className="pr-shell-bar">
-        <Link to={basePath} className="pr-shell-brand">
-          <span className="pr-shell-mark" aria-hidden="true"><i /><i /><i /></span>
-          PitchRank
-        </Link>
-        <div className="pr-shell-event">
-          {logoUrl && <img src={logoUrl} alt="" width="28" height="28" referrerPolicy="no-referrer" />}
-          <span><strong title={event}>{event}</strong>{eventEdition && <small>{eventEdition}</small>}</span>
-        </div>
-        <nav aria-label={workspace + ' workspace'} className="pr-shell-tabs">
-          {tabs.map(tab => (
-            <Link key={tab.path} to={basePath + tab.path} aria-current={tab === currentTab ? 'page' : undefined}>
-              {tab.label}
+        <div className="pr-shell-row" data-event-switcher={switcherPath ? '' : undefined}>
+          <Link to={basePath} className="pr-shell-brand">
+            <span className="pr-shell-mark" aria-hidden="true"><i /><i /><i /></span>
+            <span className="pr-shell-brand-name">PitchRank</span>
+          </Link>
+          {switcherPath ? (
+            <Link to={switcherPath} className="pr-shell-event pr-shell-event-switcher" aria-label={`Switch event, current: ${event}`}>
+              {eventDetails}
+              <ChevronDown size={14} aria-hidden="true" />
             </Link>
-          ))}
-        </nav>
-        <Badge className="pr-shell-status" role="status" tone={chip.tone} dot={competitionStatus === 'JUDGING'}>{chip.label}</Badge>
-        {identity}
+          ) : <div className="pr-shell-event">{eventDetails}</div>}
+          {showTabs && <nav aria-label={workspace + ' workspace'} className="pr-shell-tabs">
+            {tabs.map(tab => (
+              <Link
+                key={tab.path}
+                to={basePath + tab.path}
+                aria-current={tab === currentTab ? 'page' : undefined}
+                onFocus={event => {
+                  const link = event.currentTarget
+                  const strip = link.parentElement
+                  if (strip && strip.scrollWidth > strip.clientWidth) link.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+                }}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </nav>}
+          <Badge className="pr-shell-status" role="status" tone={chip.tone} dot={competitionStatus === 'JUDGING'}>{statusLabel}</Badge>
+          <div className="pr-shell-identity">{identity}</div>
+        </div>
+        {readOnly && <div className="pr-shell-readonly" role="note">
+          <div><Archive size={16} aria-hidden="true" /><span><strong>{event}</strong> · Completed {readOnly.completedDate} · Read only</span></div>
+          <Link to={readOnly.currentEvent.path}>Back to {readOnly.currentEvent.name}</Link>
+        </div>}
       </header>
       <main id="content" tabIndex={-1} className="pr-main pr-shell-main">{children}</main>
     </>
