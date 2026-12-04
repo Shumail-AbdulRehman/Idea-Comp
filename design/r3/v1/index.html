@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PitchRank r3 · Multi-event design review</title>
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@700,800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="events.css">
+</head>
+<body>
+  <nav class="review" data-review aria-label="Design review screens">
+    <b>PitchRank r3 review</b>
+    <a href="#events">Events</a><a href="#events?state=empty">No events</a><a href="#criteria">Criteria (setup)</a><a href="#criteria?state=live">Criteria (judging)</a><a href="#roster">Teams (live)</a><a href="#roster?state=blocked">Delete blocked</a><a href="#roster?state=delete">Delete team</a><a href="#archive">Past event</a><a href="#ended">Judge: event ended</a><span>|</span>
+    <a href="#signin">Sign in</a><a href="#signin?state=error">Sign-in error</a><span>|</span>
+    <a href="#desk">Judge desk</a><a href="#desk?state=clear">Stage clear</a><a href="#score">Scorecard</a><a href="#score?state=empty">Scorecard empty</a><a href="#score?state=submitted">Submitted</a><a href="#board">Leaderboard</a><a href="#teams">Teams</a><a href="#team">Team brief</a><span>|</span>
+    <a href="#control">Control room</a><a href="#control?state=ready">Ready to close</a><a href="#roster">Org teams</a><a href="#panel">Judges</a><a href="#results">Results</a>
+  </nav>
+  <div id="app"></div>
+  <script src="data.js"></script>
+  <script src="events.js"></script>
+  <script src="app.js"></script>
+  <script src="interact.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+/* v2 motion. Durations and curves from the animate skill tables. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --d-press: 120ms; --d-state: 180ms; --d-overlay: 220ms; --d-layout: 280ms;
+}
+
+/* feedback: buttons, tabs, score targets */
+.btn, .tabs a, .seg button, .ghost-icon, .cell { transition: background-color var(--d-state) ease, border-color var(--d-state) ease, color var(--d-state) ease, box-shadow var(--d-state) ease; }
+.pick label { transition: background-color var(--d-press) ease, border-color var(--d-press) ease, color var(--d-press) ease, transform var(--d-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .btn:active, .pick label:active { transform: scale(0.97); } }
+.btn:active { transition-duration: 100ms; }
+
+/* state: the total and the dock confirm each score */
+.total-n.bump, .score-dock b.bump { animation: bump var(--d-state) var(--ease-out); }
+@keyframes bump { from { transform: translateY(4px); opacity: .4; } }
+.crit { transition: background-color var(--d-state) ease, box-shadow var(--d-state) ease; }
+
+/* state: the live dot breathes only where it marks the stage */
+.stage-cue .onair, .state .onair { animation: onair 2.4s var(--ease-out) infinite; }
+@keyframes onair { 0% { box-shadow: 0 0 0 0 rgb(229 72 77 / .55); } 70%, 100% { box-shadow: 0 0 0 7px rgb(229 72 77 / 0); } }
+
+/* state: the pitch clock advances once a second and turns red past 7 minutes */
+.clock-fill { width: 100% !important; transform-origin: left; transform: scaleX(var(--progress, 0)); transition: transform 1s linear; }
+.clock-over .clock-fill { background: var(--live); }
+.clock-dark.clock-over .clock-time { color: #FF9EA1; }
+.clock:not(.clock-dark).clock-over .clock-time { color: var(--live-ink); }
+
+/* spatial: the run-of-show slice for the stage expands in place when the presenter changes */
+.run-strip li { transition: flex-grow var(--d-layout) var(--ease-in-out); }
+.run-strip a { transition: background-color var(--d-layout) ease, border-color var(--d-layout) ease, color var(--d-layout) ease; }
+
+/* preventing a jarring change: the stage name crossfades on presenter change */
+.swap { animation: swap var(--d-overlay) var(--ease-out); }
+@keyframes swap { from { opacity: 0; transform: translateY(6px); } }
+
+/* overlay: confirmation dialog */
+.dialog[open] { animation: pop var(--d-overlay) var(--ease-out); }
+.dialog[open]::backdrop { animation: fade var(--d-overlay) ease; }
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } }
+@keyframes fade { from { opacity: 0; } }
+
+/* feedback: toast after submit, leaves the way it came */
+.toast { position: fixed; z-index: 40; left: 50%; bottom: 24px; display: flex; gap: 10px; align-items: center; padding: 12px 18px; border-radius: 12px; background: var(--ink-950); color: var(--white); font-weight: 600; font-size: 14px; box-shadow: var(--shadow-pop); transform: translate(-50%, 0); transition: transform var(--d-overlay) var(--ease-out), opacity var(--d-overlay) ease; }
+.toast .i { color: #7BE0AE; }
+.toast[data-hidden] { transform: translate(-50%, 140%); opacity: 0; }
+@media (max-width: 640px) { .toast { bottom: 88px; width: calc(100% - 28px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-cue .onair, .state .onair { animation: none; }
+  .clock-fill, .run-strip li, .pick label { transition: none; }
+  .total-n.bump, .score-dock b.bump, .swap { animation: none; }
+  .dialog[open] { animation: fade var(--d-overlay) ease; }
+  .toast { transition: opacity var(--d-overlay) ease; transform: translate(-50%, 0) !important; }
+  .btn:active, .pick label:active { transform: none; }
+}
+
+/* r3 motion */
+/* state: a team row dims or returns when it is deactivated or activated */
+.roster-manage .roster-team, .roster-manage .num { transition: opacity var(--d-state) ease; }
+/* spatial: a criterion moved up or down settles into its new place */
+.cr-moved { animation: settle var(--d-layout) var(--ease-out); }
+@keyframes settle { from { transform: translateY(var(--from, 0)); } }
+/* state: the criteria totals line confirms a change in points */
+.cr-sum b.bump { animation: bump var(--d-state) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .roster-manage .roster-team, .roster-manage .num { transition: none; }
+  .cr-moved, .cr-sum b.bump { animation: none; }
+}
