@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronLeft, Lock } from 'lucide-react'
 import type { BallotData, BallotWrite } from '@pitchrank/contracts/ballot'
@@ -27,11 +28,14 @@ type EvaluationFormProps = {
 }
 
 export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }: EvaluationFormProps) {
-  const rubric = data.criteria
+  const rubric = data.criteria.map(criterion => ({ ...criterion, maxPoints: criterion.maxPoints ?? ratings.length }))
   const scope = { competitionId: data.competitionId, judgeId, teamId: data.team.id }
-  const [selection, setSelection] = useState<Record<string, number>>(() =>
-    data.ballot.status === 'SUBMITTED' ? {} : readUnsentScores(scope, rubric.map(({ id }) => id))?.picks ?? {},
-  )
+  const [selection, setSelection] = useState<Record<string, number>>(() => {
+    if (data.ballot.status === 'SUBMITTED') return {}
+
+    const maxima = new Map(rubric.map(({ id, maxPoints }) => [id, maxPoints]))
+    return readUnsentScores(scope, [...maxima.keys()], maxima)?.picks ?? {}
+  })
   const [activeId, setActiveId] = useState(() => rubric.find(({ id }) => selection[id] === undefined)?.id ?? rubric[0]?.id)
   const [remarks, setRemarks] = useState('')
   const [confirmation, setConfirmation] = useState<BallotData>()
@@ -53,7 +57,9 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
   const remaining = rubric.length - scores.length
   const complete = remaining === 0 && rubric.length > 0
   const total = scores.reduce((sum, score) => sum + score.points, 0)
-  const maximum = rubric.length * ratings.length
+  const maximum = rubric.reduce((sum, { maxPoints }) => sum + maxPoints, 0)
+  const allFivePointScales = rubric.every(({ maxPoints }) => maxPoints === ratings.length)
+  const activeCriterion = rubric.find(({ id }) => id === activeId)
   const next = closed ? undefined : nextOwedTeam
   const isLive = onStage && !locked
   const reason = closed ? 'Judging is closed.' : complete
@@ -87,13 +93,16 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
   }
 
   const scoreByKey = useEffectEvent((event: KeyboardEvent) => {
-    if (locked || busy || dialog.current?.open || !activeId || event.defaultPrevented ||
+    if (locked || busy || dialog.current?.open || !activeCriterion || event.defaultPrevented ||
       event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.repeat ||
-      !/^[1-5]$/.test(event.key)) return
+      !/^[0-9]$/.test(event.key)) return
     if (event.target instanceof Element && event.target.closest(typingTarget)) return
 
+    const points = event.key === '0' ? 10 : Number(event.key)
+    if (points > activeCriterion.maxPoints) return
+
     event.preventDefault()
-    pick(activeId, Number(event.key), true)
+    pick(activeCriterion.id, points, true)
   })
 
   useEffect(() => {
@@ -137,10 +146,11 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
         </p>
         <h1>{data.team.name}</h1>
         <p className="pr-evaluation-project">{data.team.project}</p>
-        <p className="pr-evaluation-total">
+        <p className="pr-evaluation-total" aria-hidden="true">
           <strong key={total} data-changed={!locked && scores.length > 0 || undefined}>{total}</strong>
           <span>/ {maximum}</span>
         </p>
+        <p className="sr-only">Total {total} <span>of {maximum}</span></p>
         <p className="pr-evaluation-progress">{scores.length} of {rubric.length} criteria scored</p>
         <nav className="pr-evaluation-map" aria-label="Jump to a criterion">
           {rubric.map(({ id, name }, index) => <button
@@ -187,10 +197,13 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
       <Panel className="pr-evaluation-rubric" padded={false} aria-labelledby="rubric-title">
         <header className="pr-evaluation-rubric-heading">
           <h2 id="rubric-title">{data.eventName} scorecard</h2>
-          <ol className="pr-evaluation-scale" aria-label="Rating scale">
+          {allFivePointScales ? <ol className="pr-evaluation-scale" aria-label="Rating scale">
             {ratings.map((label, index) => <li key={label}><strong>{index + 1}</strong> {label}</li>)}
-          </ol>
-          {!locked && <p className="pr-evaluation-keys">Keys <kbd>1</kbd>–<kbd>5</kbd> score the highlighted criterion and move on.</p>}
+          </ol> : <p className="pr-evaluation-scale">Score each criterion from 1 to its highest score.</p>}
+          {!locked && activeCriterion && <p className="pr-evaluation-keys">
+            Keys <kbd>1</kbd>–<kbd>{Math.min(activeCriterion.maxPoints, 9)}</kbd>
+            {activeCriterion.maxPoints === 10 && <> (or <kbd>0</kbd> for 10)</>} score the highlighted criterion and move on.
+          </p>}
         </header>
         {rubric.map((criterion, index) => <fieldset
           className="pr-criterion"
@@ -205,19 +218,26 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
           }}
         >
           <legend id={'legend-' + criterion.id} className="sr-only">{criterion.name}</legend>
-          <div className="pr-criterion-row">
+          <div className="pr-criterion-row" data-wide-scale={criterion.maxPoints > ratings.length || undefined}>
             <div className="pr-criterion-text">
               <span className="pr-criterion-number" aria-hidden="true">{index + 1}</span>
               <div>
                 <p className="pr-criterion-name" aria-hidden="true">{criterion.name}</p>
                 {criterion.description && <p className="pr-criterion-description" id={'guidance-' + criterion.id}>{criterion.description}</p>}
+                {submitted && <p className="pr-criterion-receipt-score">{marks[criterion.id]} / {criterion.maxPoints}</p>}
               </div>
             </div>
-            <div className="pr-score-buttons" role="radiogroup" aria-labelledby={'legend-' + criterion.id} aria-describedby={criterion.description ? 'guidance-' + criterion.id : undefined}>
-              {ratings.map((label, index) => {
+            <div className="pr-score-buttons" role="radiogroup" aria-labelledby={'legend-' + criterion.id} aria-describedby={criterion.description ? 'guidance-' + criterion.id : undefined}
+              style={{
+                '--score-columns': criterion.maxPoints,
+                '--phone-score-columns': criterion.maxPoints > 6 ? Math.ceil(criterion.maxPoints / 2) : criterion.maxPoints,
+              } as CSSProperties}
+            >
+              {Array.from({ length: criterion.maxPoints }, (_, index) => {
                 const points = index + 1
-                return <label key={label}>
-                  <input type="radio" aria-label={points + ' ' + label} name={criterion.id} value={points}
+                const label = criterion.maxPoints === ratings.length ? `${points} ${ratings[index]}` : String(points)
+                return <label key={points}>
+                  <input type="radio" aria-label={label} name={criterion.id} value={points}
                     checked={marks[criterion.id] === points} disabled={locked || busy}
                     onChange={() => pick(criterion.id, points)} />
                   <span aria-hidden="true">{points}</span>
@@ -241,7 +261,7 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
         <h2 id="evaluation-confirm-title">Submit ballot for {data.team.name}?</h2>
         <p>Total <strong>{total} / {maximum}</strong>. Submitting makes your scores final.</p>
         <ol className="pr-evaluation-review" aria-label="Scores to submit">
-          {rubric.map(({ id, name }) => <li key={id}><div><span>{name}</span><strong>{marks[id]}</strong></div></li>)}
+          {rubric.map(({ id, name, maxPoints }) => <li key={id}><div><span>{name}</span><strong>{marks[id]} / {maxPoints}</strong></div></li>)}
         </ol>
         <div className="pr-evaluation-dialog-actions">
           <Button type="button" ref={keepScoring} variant="quiet" onClick={() => dialog.current?.close()}>Keep scoring</Button>

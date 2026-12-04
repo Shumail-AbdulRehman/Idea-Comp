@@ -92,8 +92,24 @@ export async function requireJudgeAssignment(principal: Principal, storage: Pick
     where: { competitionId_judgeId: { competitionId, judgeId: principal.account.id } },
     include: { judge: { select: { active: true } } },
   })
-  if (!assignment?.judge.active) {
-    throw new HttpError(403, 'NOT_ASSIGNED', 'You are not assigned to this competition.')
+  if (assignment?.judge.active) return assignment
+
+  if (!assignment) {
+    const other = await storage.judgeAssignment.findFirst({
+      where: { judgeId: principal.account.id, competitionId: { not: competitionId }, judge: { active: true } },
+      orderBy: [{ competition: { createdAt: 'desc' } }, { competitionId: 'asc' }],
+      select: { competition: { select: { name: true, status: true } } },
+    })
+    if (other) {
+      const { name, status } = other.competition
+      const messages = {
+        SETUP: `${name} hasn't opened yet.`,
+        COMPLETED: `${name} has ended. Thank you for judging.`,
+        JUDGING: `${name} is no longer the current event.`,
+      }
+      throw new HttpError(403, 'EVENT_NOT_CURRENT', messages[status])
+    }
   }
-  return assignment
+
+  throw new HttpError(403, 'NOT_ASSIGNED', 'You are not assigned to this competition.')
 }

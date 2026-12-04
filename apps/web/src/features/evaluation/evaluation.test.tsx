@@ -29,6 +29,11 @@ const ballot: BallotData = {
   ballot: { status: 'NOT_STARTED', scores: [], remarks: '', submittedAt: null },
 }
 
+const mixedBallot: BallotData = {
+  ...ballot,
+  criteria: ballot.criteria.map((criterion, index) => ({ ...criterion, maxPoints: index === 1 ? 10 : 5 })),
+}
+
 const judgeId = 'judge'
 const nextTeam = { id: 'next', name: 'Kiln', pitchOrder: 3 }
 const storageScope = { competitionId: ballot.competitionId, judgeId, teamId: ballot.team.id }
@@ -81,6 +86,46 @@ it('shows the ten rubric rows, the remaining count, and no pitch clock', () => {
   expect(screen.getByText('1 criterion left to score.')).toBeDefined()
 })
 
+it('keeps all five labels and the rating legend for legacy ballots', () => {
+  show()
+  const labels = ['1 Poor', '2 Below average', '3 Average', '4 Good', '5 Excellent']
+  const legend = screen.getByRole('list', { name: 'Rating scale' })
+  expect(within(legend).getAllByRole('listitem').map(item => item.textContent)).toEqual(labels)
+  const group = within(criterionGroup(0))
+  expect(group.getAllByRole('radio')).toHaveLength(5)
+  labels.forEach(name => expect(group.getByRole('radio', { name })).toBeDefined())
+})
+
+it('shows only numbers for the ten-point criterion and totals the mixed maxima', () => {
+  show({ data: mixedBallot })
+  const group = within(criterionGroup(1))
+  expect(group.getAllByRole('radio')).toHaveLength(10)
+  for (let points = 1; points <= 10; points += 1) {
+    expect(group.getByRole('radio', { name: String(points) })).toBeDefined()
+  }
+  expect(within(criterionGroup(0)).getByRole('radio', { name: '5 Excellent' })).toBeDefined()
+  expect(screen.queryByRole('list', { name: 'Rating scale' })).toBeNull()
+  expect(screen.getByText('Score each criterion from 1 to its highest score.')).toBeDefined()
+  expect(screen.getByText('of 55')).toBeDefined()
+})
+
+it('ignores out-of-range keys, accepts 1–9 in range, and maps 0 to 10', () => {
+  show({ data: mixedBallot })
+  fireEvent.keyDown(document.body, { key: '7' })
+  fireEvent.keyDown(document.body, { key: '0' })
+  expect(screen.getByText('0 of 10 criteria scored')).toBeDefined()
+
+  const secondCriterion = screen.getByRole('button', { name: /^Criterion 2,/ })
+  fireEvent.click(secondCriterion)
+  fireEvent.keyDown(document.activeElement!, { key: '7' })
+  expect(within(criterionGroup(1)).getByRole<HTMLInputElement>('radio', { name: '7' }).checked).toBe(true)
+
+  fireEvent.click(secondCriterion)
+  fireEvent.keyDown(document.activeElement!, { key: '0' })
+  expect(within(criterionGroup(1)).getByRole<HTMLInputElement>('radio', { name: '10' }).checked).toBe(true)
+  expect(screen.getByText('1 of 10 criteria scored')).toBeDefined()
+})
+
 it('scores the active criterion by key, then focuses and scrolls to the next unscored row', () => {
   show()
   choose(criterionGroup(1))
@@ -116,23 +161,24 @@ it('ignores scoring shortcuts in private remarks and while the confirmation is o
 })
 
 it('restores device picks, confirms every criterion and total, and clears picks after submission', async () => {
-  const restored = Object.fromEntries(ids.map((id, index) => [id, index === 0 ? 4 : 5]))
+  const restored = Object.fromEntries(ids.map((id, index) => [id, index === 1 ? 10 : 4]))
   saveUnsentScores(storageScope, restored)
-  const submit = show({ nextOwedTeam: nextTeam })
+  const submit = show({ data: mixedBallot, nextOwedTeam: nextTeam })
   expect(within(criterionGroup(0)).getByRole<HTMLInputElement>('radio', { name: '4 Good' }).checked).toBe(true)
+  expect(within(criterionGroup(1)).getByRole<HTMLInputElement>('radio', { name: '10' }).checked).toBe(true)
   expect(screen.getByText('10 of 10 criteria scored')).toBeDefined()
 
   fireEvent.click(sendButton())
   const dialog = screen.getByRole('dialog', { name: 'Submit ballot for Team Nova?' })
-  expect(within(dialog).getByText('49 / 50')).toBeDefined()
+  expect(within(dialog).getByText('46 / 55')).toBeDefined()
   expect(within(dialog).getByText(/Submitting makes your scores final/)).toBeDefined()
   const review = within(dialog).getAllByRole('listitem')
   expect(review).toHaveLength(10)
   review.forEach((row, index) => {
-    const criterion = ballot.criteria[index]
+    const criterion = mixedBallot.criteria[index]
     assert(criterion)
     expect(within(row).getByText(criterion.name)).toBeDefined()
-    expect(within(row).getByText(String(restored[criterion.id]))).toBeDefined()
+    expect(within(row).getByText(`${restored[criterion.id]} / ${criterion.maxPoints}`)).toBeDefined()
   })
   expect(submit).not.toHaveBeenCalled()
 
@@ -145,7 +191,19 @@ it('restores device picks, confirms every criterion and total, and clears picks 
   })
   expect(readUnsentScores(storageScope, ids)).toBeNull()
   expect(screen.getAllByRole<HTMLInputElement>('radio').every(control => control.disabled)).toBe(true)
+  const scorecard = screen.getByRole('region', { name: 'RIXON 26 scorecard' })
+  expect(within(scorecard).getByText('10 / 10')).toBeDefined()
+  expect(within(scorecard).getAllByText('4 / 5')).toHaveLength(9)
   expect(screen.getByRole('link', { name: 'Next: score Kiln, pitch 03' }).getAttribute('href')).toBe('/judge/evaluate/next')
+})
+
+it('restores valid device picks and drops only scores above their criterion maximum', () => {
+  saveUnsentScores(storageScope, { 0: 6, 1: 9, 2: 3 })
+  show({ data: mixedBallot })
+  expect(screen.getByText('2 of 10 criteria scored')).toBeDefined()
+  expect(within(criterionGroup(1)).getByRole<HTMLInputElement>('radio', { name: '9' }).checked).toBe(true)
+  expect(within(criterionGroup(2)).getByRole<HTMLInputElement>('radio', { name: '3 Average' }).checked).toBe(true)
+  expect(within(criterionGroup(0)).queryByRole('radio', { checked: true })).toBeNull()
 })
 
 it('opens a previously submitted ballot read-only and routes back to the desk when nothing is owed', () => {

@@ -1,6 +1,6 @@
 # Spec 77 — Scorecard with each criterion's own scale
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 62
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -36,8 +36,14 @@ Judges score each criterion from 1 to its own highest score. A 1–5 criterion l
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/evaluation/evaluation.test.tsx` passes: a 1–5 criterion shows the five labels; a 1–10 criterion shows ten numbered radios and no labels. [unit]
-- [ ] The same file: pressing 0 on a 1–10 criterion picks 10; pressing 7 on a 1–5 criterion picks nothing; the total reads "of 55" for nine 1–5 criteria and one 1–10. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/evaluation/evaluation.test.tsx` passes: a 1–5 criterion shows the five labels; a 1–10 criterion shows ten numbered radios and no labels. [unit]
+- [x] The same file: pressing 0 on a 1–10 criterion picks 10; pressing 7 on a 1–5 criterion picks nothing; the total reads "of 55" for nine 1–5 criteria and one 1–10. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Focused evaluation tests passed (10). At 1440 × 900, 1024 × 768 and 390 × 844, five-point captures matched the earlier app pixel for pixel and matched the established prototype layout. Mixed-scale captures used the same app with a ten-point criterion supplied by a Playwright response override pending spec 64. The target row reflows under the criterion at 1024 px and splits into two rows at 390 px. All six captures fit the viewport in `output/multi-event/77-scorecard/verified/`. The prototype covers the five-point scale.
+
+- **2026-12-04** — The W2 gate passed with 226 unit tests, typecheck, lint and build.

@@ -1,6 +1,6 @@
 # Spec 63 — Current event resolution and the judge guard
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 60
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -37,10 +37,16 @@ One place finds "the current event" and "an event by id". The control room runs 
 
 ## Done when
 
-- [ ] `npm test -- apps/api/src/features/lifecycle/event-scope.test.ts` passes: no current event → 404 `COMPETITION_NOT_FOUND`; a malformed or unknown id → 404 `EVENT_NOT_FOUND`; a completed event fails the not-completed check with 409. [unit]
-- [ ] The same file proves the start rule: three judges, one team and one custom criterion (not the RIXON 26 rubric) start judging; zero criteria → 409 `SETUP_INCOMPLETE`. [unit]
-- [ ] The same file proves the judge guard: assigned to the current event → allowed; assigned only to a completed event → 403 `EVENT_NOT_CURRENT` naming it and "has ended"; assigned only to a Setup event → "hasn't opened yet"; no assignment → 403 `NOT_ASSIGNED`. [unit]
-- [ ] `grep -n COMPETITION_SLUG apps/api/src/features/lifecycle/routes.ts` prints nothing. [static]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/api/src/features/lifecycle/event-scope.test.ts` passes: no current event → 404 `COMPETITION_NOT_FOUND`; a malformed or unknown id → 404 `EVENT_NOT_FOUND`; a completed event fails the not-completed check with 409. [unit]
+- [x] The same file proves the start rule: three judges, one team and one custom criterion (not the RIXON 26 rubric) start judging; zero criteria → 409 `SETUP_INCOMPLETE`. [unit]
+- [x] The same file proves the judge guard: assigned to the current event → allowed; assigned only to a completed event → 403 `EVENT_NOT_CURRENT` naming it and "has ended"; assigned only to a Setup event → "hasn't opened yet"; no assignment → 403 `NOT_ASSIGNED`. [unit]
+- [x] `grep -n COMPETITION_SLUG apps/api/src/features/lifecycle/routes.ts` prints nothing. [static]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Focused event-scope tests passed (14), including custom-rubric start, missing and malformed event lookup, and allowed, past, not-open, unassigned and paused judges. The lifecycle routes contain no `COMPETITION_SLUG`. Legacy judges with several assignments get the message for their newest assignment.
+
+- **2026-12-04** — The W2 gate passed with 226 unit tests, typecheck, lint and build.

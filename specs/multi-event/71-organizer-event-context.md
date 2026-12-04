@@ -1,6 +1,6 @@
 # Spec 71 — Organizer event context
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 61, Spec 70
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -34,8 +34,16 @@ Every organizer page knows which event it is showing and renders the right bar f
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/organizer-event/event-api.test.tsx` passes: the hook returns the event named by the URL and the current event; create and make current send POST with the CSRF header and invalidate the list; the path helper builds all five page paths. [unit]
-- [ ] `npm test -- apps/web/src/features/presentation/organizer-frame.test.tsx` passes: a judging current event renders five tabs under `/organizer/events/<id>`; a completed non-current event renders the read-only banner with "Back to <current>" and no tabs; the identity reads "Admin". [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/organizer-event/event-api.test.tsx` passes: the hook returns the event named by the URL and the current event; create and make current send POST with the CSRF header and invalidate the list; the path helper builds all five page paths. [unit]
+- [x] `npm test -- apps/web/src/features/presentation/organizer-frame.test.tsx` passes: a judging current event renders five tabs under `/organizer/events/<id>`; a completed non-current event renders the read-only banner with "Back to <current>" and no tabs; the identity reads "Admin". [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Focused event API and organizer frame tests passed (11). The hooks expose event-scoped paths and invalidate the shared event queries on writes. Archived Results, Teams, Judges and Criteria can reuse the same linked navigation.
+
+- **2026-12-04** — The W2 gate passed with 226 unit tests, typecheck, lint and build.
+
+- **2026-12-04** — The shared archive tabs fit and supported keyboard and Back navigation at all three widths in Playwright fixture captures under `output/multi-event/71-context/`. The mobile row uses 48 px touch targets and is taller than the prototype.

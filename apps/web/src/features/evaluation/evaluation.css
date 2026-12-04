@@ -127,6 +127,8 @@
 .pr-evaluation-dock-count,
 .pr-evaluation-submit-short { display: none; }
 
+.pr-evaluation-rubric { container-type: inline-size; }
+
 .pr-evaluation-rubric-heading {
   display: flex;
   flex-wrap: wrap;
@@ -209,10 +211,26 @@
   font-size: 13.5px;
 }
 
+.pr-criterion-receipt-score {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+
 .pr-score-buttons {
   display: grid;
-  grid-template-columns: repeat(5, var(--target));
+  grid-template-columns: repeat(var(--score-columns), var(--target));
   gap: 6px;
+}
+
+@container (width < 790px) {
+  .pr-criterion-row[data-wide-scale] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .pr-criterion-row[data-wide-scale] .pr-score-buttons { justify-content: end; }
 }
 
 .pr-score-buttons label {
@@ -341,7 +359,7 @@
   .pr-criterion { padding: 16px; scroll-margin-block-end: 92px; }
   .pr-criterion-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .pr-criterion-name { letter-spacing: -.01em; }
-  .pr-score-buttons { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pr-score-buttons { grid-template-columns: repeat(var(--phone-score-columns), minmax(0, 1fr)); }
   .pr-evaluation-remarks { padding-inline: 16px; }
 
   .pr-evaluation-action {
