@@ -1,20 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
+import { Lock } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { NavLink, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import type { EventSummary } from '@pitchrank/contracts/events'
 import { currentSession, logout, sessionKey } from '../session/session-api'
 import { ReadingState } from '../session/judge-frame'
 import type { CurrentSession } from '@pitchrank/contracts/session'
-import { eventPaths, organizerEventsPath } from '../organizer-event/event-api'
+import { eventPaths, organizerEventsPath, useMakeCurrent } from '../organizer-event/event-api'
 import { AccountMenu, WorkspaceShell } from '../../shared/ui/shell'
-import type { ShellEvent } from '../../shared/ui/shell'
+import { Button } from '../../shared/ui/button'
 import { LoadingPage } from '../../shared/ui/loading'
 import type { LoadingLayout } from '../../shared/ui/loading'
 import '../../shared/ui/ui.css'
 
 interface OrganizerAccount {
   name: string
+  csrfToken: string
   signOut: () => void
   signOutPending: boolean
   signOutError: boolean
@@ -23,19 +25,13 @@ interface OrganizerAccount {
 // OrganizerFrame owns the session; each organizer page renders OrganizerShell, which reads it from here.
 const OrganizerAccountContext = createContext<OrganizerAccount | null>(null)
 
-type OrganizerShellProps = { children: ReactNode } & (ShellEvent | {
+type OrganizerShellProps = {
+  children: ReactNode
   event?: EventSummary | null
   currentEvent?: EventSummary | null
-  logoUrl?: string | null
-})
-
-const completedDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
-
-function isPastEvent(event: EventSummary) {
-  return event.status === 'COMPLETED' && !event.isCurrent
 }
 
-export function OrganizerShell(props: OrganizerShellProps) {
+export function OrganizerShell({ event, currentEvent, children }: OrganizerShellProps) {
   const account = useContext(OrganizerAccountContext)
   const identity = <AccountMenu
     name={account?.name ?? 'Organizer'}
@@ -45,49 +41,83 @@ export function OrganizerShell(props: OrganizerShellProps) {
     signOutError={account?.signOutError}
   />
 
-  if ('status' in props || 'state' in props) {
-    return <WorkspaceShell {...props} workspace="Organizer" basePath="/organizer" identity={identity} />
-  }
+  if (!event) return <WorkspaceShell workspace="Organizer" eventsPath={organizerEventsPath} identity={identity}>
+    {children}
+  </WorkspaceShell>
 
-  const { event, currentEvent, logoUrl, children } = props
-  const displayed = event ?? currentEvent
-  const readOnly = event && isPastEvent(event) && currentEvent ? {
-    completedDate: event.completedAt ? completedDate.format(new Date(event.completedAt)) : 'date unavailable',
-    currentEvent: { name: currentEvent.name, path: eventPaths(currentEvent.id).controlRoom },
-  } : undefined
+  const paths = eventPaths(event.id)
+  const tabs = [
+    ...(event.isCurrent ? [{ label: 'Control room', path: paths.controlRoom }] : []),
+    { label: 'Teams', path: paths.teams },
+    { label: 'Judges', path: paths.judges },
+    { label: 'Criteria', path: paths.criteria },
+    { label: 'Results', path: paths.results },
+  ]
+  const action = !event.isCurrent && event.status === 'SETUP'
+    ? <MakeCurrentAction key={event.id} target={event} currentEvent={currentEvent ?? undefined} csrfToken={account?.csrfToken ?? ''} />
+    : undefined
 
   return <WorkspaceShell
     workspace="Organizer"
-    basePath={displayed ? eventPaths(displayed.id).controlRoom : organizerEventsPath}
-    event={displayed?.name ?? 'No event'}
-    edition={displayed?.edition ?? undefined}
-    status={displayed?.status ?? 'SETUP'}
-    logoUrl={logoUrl}
-    eventSwitcherPath={organizerEventsPath}
-    hideTabs={!displayed || isPastEvent(displayed)}
-    readOnly={readOnly}
+    eventsPath={organizerEventsPath}
+    eventHeader={{ ...event, readOnly: !event.isCurrent && event.status === 'COMPLETED', tabs, action }}
     identity={identity}
   >{children}</WorkspaceShell>
 }
 
-export function PastEventTabs({ event }: { event: EventSummary }) {
-  if (!isPastEvent(event)) return null
-  const { results, teams, judges, criteria } = eventPaths(event.id)
-  const tabs = [
-    { label: 'Results', path: results },
-    { label: 'Teams', path: teams },
-    { label: 'Judges', path: judges },
-    { label: 'Criteria', path: criteria },
-  ]
+function MakeCurrentAction({ target, currentEvent, csrfToken }: {
+  target: EventSummary
+  currentEvent?: EventSummary
+  csrfToken: string
+}) {
+  const [open, setOpen] = useState(false)
+  return <>
+    <Button type="button" variant="secondary" onClick={() => setOpen(true)}>Make current</Button>
+    {open && <MakeCurrentDialog target={target} currentEvent={currentEvent} csrfToken={csrfToken} onClose={() => setOpen(false)} />}
+  </>
+}
 
-  return <nav className="pr-segmented w-full" aria-label="Past event">
-    {tabs.map(({ label, path }) => <NavLink
-      key={path}
-      to={path}
-      className="pr-segment inline-flex items-center"
-      style={({ isActive }) => isActive ? { background: 'var(--surface)', color: 'var(--text)' } : undefined}
-    >{label}</NavLink>)}
-  </nav>
+export function MakeCurrentDialog({ target, currentEvent, csrfToken, onClose }: {
+  target: EventSummary
+  currentEvent: EventSummary | undefined
+  csrfToken: string
+  onClose: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const cancel = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
+  const descriptionId = useId()
+  const reasonId = useId()
+  const makeCurrent = useMakeCurrent(csrfToken)
+  const locked = currentEvent?.status === 'JUDGING'
+
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal()
+    cancel.current?.focus()
+  }, [])
+
+  return <dialog ref={dialog} className="pr-dialog pr-make-current-dialog" aria-labelledby={titleId}
+    aria-describedby={locked ? `${descriptionId} ${reasonId}` : descriptionId} onClose={onClose}
+    onCancel={event => { if (makeCurrent.isPending) event.preventDefault() }}>
+    <h2 id={titleId}>Make {target.name} current?</h2>
+    <p id={descriptionId}>{locked
+      ? `${currentEvent.name} is still judging. Close judging before making ${target.name} current.`
+      : currentEvent
+        ? `Judges will sign in to ${target.name} once it replaces ${currentEvent.name} as the current event.`
+        : `Judges will sign in to ${target.name} when it becomes current.`}</p>
+    {locked && <p className="pr-make-current-lock" id={reasonId}>
+      <Lock size={14} aria-hidden="true" /> Available once {currentEvent.name} is completed.
+    </p>}
+    {makeCurrent.error && <p role="alert" className="pr-error">{makeCurrent.error.message}</p>}
+    <div className="pr-dialog-actions">
+      <Button ref={cancel} type="button" variant="secondary" disabled={makeCurrent.isPending}
+        onClick={() => dialog.current?.close()}>{currentEvent ? `Keep ${currentEvent.name}` : 'Cancel'}</Button>
+      <Button type="button" disabled={locked || makeCurrent.isPending} aria-describedby={locked ? reasonId : undefined}
+        onClick={() => makeCurrent.mutate(target.id, { onSuccess: () => dialog.current?.close() })}>
+        {makeCurrent.isPending ? 'Making current…' : 'Make current'}
+      </Button>
+    </div>
+  </dialog>
 }
 
 export function OrganizerFrame({ children, loading = 'control', loadingLabel = 'Loading' }: {
@@ -107,6 +137,7 @@ export function OrganizerFrame({ children, loading = 'control', loadingLabel = '
   if (query.data.user.role !== 'ORGANIZER') return <Navigate to="/judge" replace />
   const account: OrganizerAccount = {
     name: query.data.user.displayName,
+    csrfToken: query.data.csrfToken,
     signOut: () => revoke.mutate(),
     signOutPending: revoke.isPending,
     signOutError: revoke.isError,

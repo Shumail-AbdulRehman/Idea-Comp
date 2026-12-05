@@ -34,3 +34,7 @@ Never edit `.env*` secrets, `design/`, other spec sets, or migrations. No new np
 ## When finished
 
 Write `docs/planning/nav-redesign/codex-run-report.md`: spec statuses, test counts, the UX findings fixed and left, screenshot folders.
+
+## Resuming (2026-12-05)
+
+Spec 82 was implemented and then marked Blocked only because six page tests owned by specs 83 and 84 still expect the old navigation. The operator changed spec 82's whole-suite criterion: W1 passes when 82's own tests, typecheck, lint and build pass and the only whole-suite failures are in files owned by 83/84. Mark 82 Done, then run W2 (83 and 84 update their own tests), and apply the whole-suite gate at the end of W2. Continue through W4.

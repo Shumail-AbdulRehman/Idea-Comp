@@ -1,14 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
 import type { EventSummary } from '@pitchrank/contracts/events'
 import { presentationSchema } from '@pitchrank/contracts/lifecycle'
 import type { CurrentSession } from '@pitchrank/contracts/session'
 import { ApiError, jsonRequest, request } from '../../shared/http/client'
 import { eventRefresh } from '../../shared/http/refresh'
-import { Button } from '../../shared/ui/button'
 import { LoadingPage } from '../../shared/ui/loading'
-import { Panel } from '../../shared/ui/panel'
 import { eventPaths, eventSummaryKey, eventsListKey, organizerEventsPath, useEvents, useOrganizerEvent } from '../organizer-event/event-api'
 import { ReadingState } from '../session/judge-frame'
 import { OrganizerFrame, OrganizerShell } from './organizer-frame'
@@ -24,22 +22,14 @@ function OrganizerHome() {
 }
 
 function ControlRoom({ session }: { session: CurrentSession }) {
-  const { event, currentEvent, eventQuery } = useOrganizerEvent()
+  const { event, eventQuery } = useOrganizerEvent()
   if (eventQuery.isPending) return <LoadingPage withShell layout="control" label="Loading the control room" />
   if (!event || eventQuery.error instanceof ApiError && [401, 403, 404].includes(eventQuery.error.status)) {
     return <ReadingState title="Event unavailable" error={eventQuery.error} retry={() => void eventQuery.refetch()} />
   }
   if (event.isCurrent) return <PresentationResource key={event.id} session={session} event={event} />
-  return <OrganizerShell event={event} currentEvent={currentEvent}>
-    <h1 className="sr-only">Control room</h1>
-    <Panel className="pr-control-card pr-control-close" heading={event.name + ' is not the current event.'}>
-      {event.status === 'SETUP' && <>
-        <p>Make it current from Events to start judging.</p>
-        <Button asChild><Link to={organizerEventsPath}>Events</Link></Button>
-      </>}
-      {event.status === 'COMPLETED' && <Button asChild><Link to={eventPaths(event.id).results}>View Results</Link></Button>}
-    </Panel>
-  </OrganizerShell>
+  const paths = eventPaths(event.id)
+  return <Navigate replace to={event.status === 'COMPLETED' ? paths.results : paths.teams} />
 }
 
 function PresentationResource({ session, event }: { session: CurrentSession; event: EventSummary }) {
@@ -62,7 +52,7 @@ function PresentationResource({ session, event }: { session: CurrentSession; eve
   if (!data.data || data.error instanceof ApiError && [401, 403, 409].includes(data.error.status)) {
     return <ReadingState title="Presentation unavailable" error={data.error} retry={() => void data.refetch()} />
   }
-  return <OrganizerShell event={{ ...event, status: data.data.status }} logoUrl={data.data.logoUrl}>
+  return <OrganizerShell event={{ ...event, status: data.data.status }}>
     <PresentationPage view={data.data} send={async ({ type, command }) => {
       const updated = await request(path + '/' + type, presentationSchema, jsonRequest(type === 'presenter' ? 'PATCH' : 'POST', command, session.csrfToken))
       if (updated.competitionId !== event.id) {

@@ -77,12 +77,6 @@
   font-weight: 450;
 }
 .pr-shell-event small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pr-shell-event-switcher { min-height: var(--control); padding-inline-end: 10px; border-radius: var(--r-md); }
-.pr-shell-event-switcher svg { flex: none; color: var(--text-3); }
-@media (hover: hover) {
-  .pr-shell-event-switcher:hover { background: var(--sunken); }
-}
-
 .pr-shell-tabs {
   grid-area: tabs;
   display: flex;
@@ -109,23 +103,6 @@
 .pr-shell-tabs a[aria-current="page"] { background: var(--text); color: var(--white); }
 .pr-shell-row .pr-shell-status { grid-area: status; justify-self: end; }
 .pr-shell-identity { grid-area: identity; justify-self: end; min-width: 0; max-width: 100%; }
-
-.pr-shell-readonly {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 6px 28px;
-  border-bottom: 1px solid var(--line);
-  background: var(--warn-bg);
-  color: var(--warn-ink);
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.pr-shell-readonly > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pr-shell-readonly svg { flex: none; }
-.pr-shell-readonly a { display: flex; align-items: center; min-height: 28px; font-weight: 650; }
-.pr-shell-readonly a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .pr-shell-person {
   display: block;
@@ -186,9 +163,6 @@
 
 .pr-shell-main > * { min-width: 0; }
 .pr-shell-main, .pr-shell-main :where(:focus-visible, :target) { scroll-margin-block-start: 72px; }
-.pr-shell-bar:has(.pr-shell-readonly) + .pr-shell-main,
-.pr-shell-bar:has(.pr-shell-readonly) + .pr-shell-main :where(:focus-visible, :target) { scroll-margin-block-start: 120px; }
-
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .pr-shell-tabs a { transition-property: color, background-color, transform; }
   .pr-shell-tabs a:active { transform: scale(.97); transition-duration: 100ms; }
@@ -205,17 +179,10 @@
     gap: 12px;
     padding-inline: 16px;
   }
-  .pr-shell-row[data-event-switcher] {
-    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, max-content);
-    grid-template-areas: "brand event status identity" "tabs tabs tabs tabs";
-    gap: 0 12px;
-  }
-  .pr-shell-event:not(.pr-shell-event-switcher) { position: absolute; clip-path: inset(50%); }
+  .pr-shell-event { position: absolute; clip-path: inset(50%); }
   .pr-shell-tabs { margin-inline-start: 0; }
   .pr-shell-tabs a { padding-inline: 12px; }
   .pr-shell-person { max-width: 144px; }
-  .pr-shell-bar:has([data-event-switcher]) + .pr-shell-main,
-  .pr-shell-bar:has([data-event-switcher]) + .pr-shell-main :where(:focus-visible, :target) { scroll-margin-block-start: 112px; }
 }
 
 @media (max-width: 640px) {
@@ -225,10 +192,6 @@
     gap: 0 8px;
     padding: 0 16px 4px;
   }
-  .pr-shell-row[data-event-switcher] { gap: 0 8px; }
-  .pr-shell-row[data-event-switcher] .pr-shell-brand { min-width: 40px; }
-  .pr-shell-row[data-event-switcher] .pr-shell-brand-name { position: absolute; clip-path: inset(50%); }
-  .pr-shell-event-switcher { min-height: var(--target); gap: 4px; padding-inline: 8px; }
   .pr-shell-brand, .pr-shell-account summary { min-height: var(--target); }
   .pr-shell-tabs {
     margin-inline: -4px;
@@ -245,12 +208,83 @@
   .pr-shell-tabs a:focus-visible { outline-offset: -3px; }
   .pr-shell-person { max-width: 120px; font-size: 12px; }
   .pr-shell-person small { font-size: 11px; }
-  .pr-shell-row[data-event-switcher] .pr-shell-person { max-width: 80px; }
   .pr-shell-account summary { padding-inline: 4px; gap: 4px; }
-  .pr-shell-readonly { flex-direction: column; align-items: start; gap: 0; padding: 8px 16px 4px; }
-  .pr-shell-readonly a { min-height: 40px; margin-inline-start: 24px; }
   .pr-shell-main.pr-main { gap: 20px; padding: 16px 16px 48px; }
   .pr-shell-main, .pr-shell-main :where(:focus-visible, :target) { scroll-margin-block-start: 112px; }
-  .pr-shell-bar:has(.pr-shell-readonly) + .pr-shell-main,
-  .pr-shell-bar:has(.pr-shell-readonly) + .pr-shell-main :where(:focus-visible, :target) { scroll-margin-block-start: 156px; }
+}
+
+.pr-organizer-bar,
+.pr-event-header,
+.pr-event-tab-bar { background: var(--surface); }
+
+.pr-organizer-bar, .pr-event-tab-bar { border-bottom: 1px solid var(--line); }
+.pr-organizer-measure { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 28px; }
+
+.pr-organizer-row {
+  display: grid;
+  grid-template-columns: auto 1fr minmax(0, max-content);
+  grid-template-areas: "brand tabs identity";
+  align-items: center;
+  gap: 20px;
+  min-height: 59px;
+}
+
+.pr-organizer-tabs.pr-shell-tabs { margin-inline: 0; }
+.pr-event-header { padding-block: 12px 8px; }
+.pr-event-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pr-event-crumbs [aria-current] { color: var(--text); }
+.pr-event-crumbs a { display: inline-flex; align-items: center; min-height: 28px; }
+.pr-event-crumbs a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+.pr-event-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.pr-event-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; overflow-wrap: anywhere; }
+.pr-event-title strong { font: 800 34px/1.1 var(--font-display); letter-spacing: -.01em; }
+.pr-event-title span { color: var(--text-2); font-size: 15px; }
+.pr-event-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pr-event-tab-bar { position: sticky; top: 60px; z-index: 3; }
+.pr-event-tabs.pr-shell-tabs { gap: 4px; margin-inline: auto; padding-block: 4px 8px; }
+
+.pr-event-tab-bar + .pr-shell-main,
+.pr-event-tab-bar + .pr-shell-main :where(:focus-visible, :target) { scroll-margin-block-start: 122px; }
+
+.pr-dialog.pr-make-current-dialog { width: min(520px, calc(100% - 32px)); padding: 24px; border-radius: var(--r-lg); box-shadow: var(--shadow-pop); }
+.pr-make-current-dialog h2 { font: 800 24px/1.1 var(--font-display); overflow-wrap: anywhere; }
+.pr-make-current-dialog p { margin-top: 8px; color: var(--text-2); overflow-wrap: anywhere; }
+.pr-make-current-dialog p[role="alert"] { color: var(--live-ink); }
+.pr-make-current-dialog .pr-make-current-lock { display: flex; align-items: center; gap: 8px; }
+.pr-make-current-lock svg { flex: none; }
+.pr-make-current-dialog .pr-dialog-actions { margin-top: 24px; }
+
+@media (max-width: 640px) {
+  .pr-organizer-measure { padding-inline: 16px; }
+  .pr-organizer-row { gap: 8px; }
+  .pr-organizer-row .pr-shell-brand-name { font-size: 17px; }
+  .pr-organizer-tabs { padding-inline: 0; }
+  .pr-organizer-row .pr-shell-person { max-width: 112px; }
+  .pr-organizer-row .pr-shell-account-panel .pr-button,
+  .pr-event-state .pr-button,
+  .pr-make-current-dialog .pr-button { min-height: var(--target); }
+  .pr-event-header { padding-block: 0 8px; }
+  .pr-event-crumbs a { min-height: var(--target); }
+  .pr-event-title-row { align-items: start; flex-direction: column; }
+  .pr-event-title { flex-direction: column; }
+  .pr-event-title strong { font-size: 26px; }
+  .pr-event-tab-bar { position: static; }
+  .pr-event-tabs.pr-shell-tabs { gap: 4px; }
+  .pr-event-tabs.pr-shell-tabs a { padding-inline: 12px; }
+  .pr-organizer-bar + .pr-shell-main,
+  .pr-organizer-bar + .pr-shell-main :where(:focus-visible, :target),
+  .pr-event-tab-bar + .pr-shell-main,
+  .pr-event-tab-bar + .pr-shell-main :where(:focus-visible, :target) { scroll-margin-block-start: 72px; }
+}
+
+@media print {
+  .pr-organizer-bar, .pr-event-header, .pr-event-tab-bar { display: none; }
 }

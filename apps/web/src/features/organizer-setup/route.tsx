@@ -8,7 +8,7 @@ import { ApiError, request, jsonRequest } from '../../shared/http/client'
 import { eventRefresh } from '../../shared/http/refresh'
 import { LoadingPage } from '../../shared/ui/loading'
 import { eventPaths, eventSummaryKey, eventsListKey, organizerEventsPath, useEvents, useOrganizerEvent } from '../organizer-event/event-api'
-import { OrganizerFrame, OrganizerShell, PastEventTabs } from '../presentation/organizer-frame'
+import { OrganizerFrame, OrganizerShell } from '../presentation/organizer-frame'
 import { ReadingState } from '../session/judge-frame'
 import { OrganizerRosterPage } from './setup'
 import type { RosterSection } from './setup'
@@ -35,8 +35,7 @@ function RosterResource({ session, section }: { session: CurrentSession; section
     return <ReadingState title={title + ' unavailable'} error={resource.error} retry={() => void resource.refetch()} />
   }
   const displayedEvent = { ...event, status: resource.data.competition.status }
-  return <OrganizerShell event={displayedEvent} currentEvent={currentEvent} logoUrl={resource.data.competition.logoUrl}>
-    <PastEventTabs event={displayedEvent} />
+  return <OrganizerShell event={displayedEvent} currentEvent={currentEvent}>
     <OrganizerRosterPage key={event.id + ':' + section} data={resource.data} section={section} teamId={params.get('team') ?? undefined}
       update={async (suffix, method, data) => {
         const next = await request(path + suffix, setupSchema, jsonRequest(method, data, session.csrfToken))

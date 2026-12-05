@@ -18,63 +18,54 @@ function show(pathname: string, status: CompetitionStatus = 'JUDGING', signOut?:
 }
 
 describe('Organizer shell', () => {
-  it('links the event switcher and five tabs to the event pages', () => {
-    const basePath = '/organizer/events/health-tech'
-    render(<MemoryRouter initialEntries={[`${basePath}/criteria`]}>
-      <WorkspaceShell workspace="Organizer" basePath={basePath} event="Health-Tech Sprint" edition="Spring cohort"
-        status="SETUP" eventSwitcherPath="/organizer/events" identity="Organizer">
-        <h1>Judging criteria</h1>
+  const eventsPath = '/organizer/events'
+  const eventPath = eventsPath + '/health-tech'
+  const tabs = [
+    { label: 'Control room', path: eventPath },
+    { label: 'Teams', path: eventPath + '/teams' },
+    { label: 'Judges', path: eventPath + '/judges' },
+    { label: 'Criteria', path: eventPath + '/criteria' },
+    { label: 'Results', path: eventPath + '/results' },
+  ]
+
+  it('keeps Events in the global bar and renders the current event breadcrumb, status and five tabs below', () => {
+    render(<MemoryRouter initialEntries={[`${eventPath}/criteria`]}>
+      <WorkspaceShell workspace="Organizer" eventsPath={eventsPath} identity="Organizer"
+        eventHeader={{ name: 'Health-Tech Sprint', edition: 'Spring cohort', status: 'SETUP', isCurrent: true, readOnly: false, tabs }}>
+        <h1>Criteria</h1>
       </WorkspaceShell>
     </MemoryRouter>)
 
-    const nav = within(screen.getByRole('navigation', { name: 'Organizer workspace' }))
-    expect(nav.getAllByRole('link').map(link => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Control room', basePath],
-      ['Teams', `${basePath}/teams`],
-      ['Judges', `${basePath}/judges`],
-      ['Criteria', `${basePath}/criteria`],
-      ['Results', `${basePath}/results`],
-    ])
+    const bar = within(screen.getByRole('banner'))
+    const globalNav = within(bar.getByRole('navigation', { name: 'Organizer workspace' }))
+    expect(globalNav.getAllByRole('link').map(link => link.textContent)).toEqual(['Events'])
+    expect(globalNav.getByRole('link', { name: 'Events' }).hasAttribute('aria-current')).toBe(false)
+    expect(bar.getByRole('link', { name: 'PitchRank' }).getAttribute('href')).toBe(eventsPath)
+    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+    expect(crumbs.getByRole('link', { name: 'Events' }).getAttribute('href')).toBe(eventsPath)
+    expect(crumbs.getByText('Health-Tech Sprint').getAttribute('aria-current')).toBe('page')
+    const nav = within(screen.getByRole('navigation', { name: 'Event workspace' }))
+    expect(nav.getAllByRole('link').map(link => [link.textContent, link.getAttribute('href')])).toEqual(
+      tabs.map(tab => [tab.label, tab.path]),
+    )
     expect(nav.getByRole('link', { name: 'Criteria', current: 'page' })).toBeDefined()
-    const switcher = screen.getByRole('link', { name: 'Switch event, current: Health-Tech Sprint' })
-    expect(switcher.getAttribute('href')).toBe('/organizer/events')
-    expect(within(switcher).getByText('Spring cohort')).toBeDefined()
+    expect(screen.getByText('Spring cohort')).toBeDefined()
+    expect(screen.getByText('Current event')).toBeDefined()
     expect(screen.getByRole('status').textContent).toBe('Setup')
     expect(screen.getByRole('status').classList.contains('pr-badge-neutral')).toBe(true)
   })
 
-  it('uses the legacy completed status and shows a note without main tabs for archived events', () => {
-    const basePath = '/organizer/events/rixon-26'
-    render(<MemoryRouter initialEntries={[`${basePath}/results`]}>
-      <WorkspaceShell workspace="Organizer" basePath={basePath} event="RIXON 26" state="Judging completed"
-        eventSwitcherPath="/organizer/events" identity="Organizer"
-        readOnly={{ completedDate: '3 Dec 2026', currentEvent: { name: 'RIXON 27', path: '/organizer/events/rixon-27' } }}>
-        <h1>Final results</h1>
-      </WorkspaceShell>
-    </MemoryRouter>)
-
-    expect(screen.queryByRole('navigation', { name: 'Organizer workspace' })).toBeNull()
-    expect(screen.queryByText('Software entry')).toBeNull()
-    expect(screen.getByRole('status').textContent).toBe('Judging closed')
-    const note = screen.getByRole('note')
-    expect(within(note).getByText('RIXON 26').tagName).toBe('STRONG')
-    expect(note.textContent).toContain('Completed 3 Dec 2026 · Read only')
-    expect(within(note).getByRole('link', { name: 'Back to RIXON 27' }).getAttribute('href')).toBe('/organizer/events/rixon-27')
-    expect(screen.getByRole('banner').lastElementChild).toBe(note)
-  })
-
-  it('can omit tabs on the events index while leaving the switcher in the bar', () => {
-    render(<MemoryRouter initialEntries={['/organizer/events']}>
-      <WorkspaceShell workspace="Organizer" basePath="/organizer/events/health-tech" event="Health-Tech Sprint"
-        state="Setting up" eventSwitcherPath="/organizer/events" hideTabs identity="Organizer">
+  it('marks Events active and omits the event header on the Events index', () => {
+    render(<MemoryRouter initialEntries={[eventsPath]}>
+      <WorkspaceShell workspace="Organizer" eventsPath={eventsPath} identity="Organizer">
         <h1>Events</h1>
       </WorkspaceShell>
     </MemoryRouter>)
 
-    expect(screen.getByRole('status').textContent).toBe('Setup')
-    expect(screen.getByRole('link', { name: 'Switch event, current: Health-Tech Sprint' })).toBeDefined()
-    expect(screen.queryByRole('navigation', { name: 'Organizer workspace' })).toBeNull()
-    expect(screen.queryByRole('note')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Events', current: 'page' })).toBeDefined()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Event workspace' })).toBeNull()
   })
 })
 

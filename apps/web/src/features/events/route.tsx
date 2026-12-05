@@ -8,15 +8,15 @@ import { EventsPage } from './events'
 function EventsResource({ csrfToken }: { csrfToken: string }) {
   const events = useEvents()
 
-  if (events.isPending) return <LoadingPage layout="roster" label="Loading events" />
+  if (events.isPending) return <OrganizerShell><LoadingPage layout="roster" label="Loading events" /></OrganizerShell>
   if (events.isError) {
-    return <OrganizerShell currentEvent={events.data?.find(event => event.isCurrent)}>
+    return <OrganizerShell>
       <ReadingState title="Could not load events" error={events.error} retry={() => void events.refetch()} />
     </OrganizerShell>
   }
 
   const currentEvent = events.data.find(event => event.isCurrent)
-  return <OrganizerShell currentEvent={currentEvent}>
+  return <OrganizerShell>
     <EventsPage events={events.data} currentEvent={currentEvent} csrfToken={csrfToken} />
   </OrganizerShell>
 }
