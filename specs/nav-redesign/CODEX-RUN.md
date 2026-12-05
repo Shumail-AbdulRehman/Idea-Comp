@@ -38,3 +38,7 @@ Write `docs/planning/nav-redesign/codex-run-report.md`: spec statuses, test coun
 ## Resuming (2026-12-05)
 
 Spec 82 was implemented and then marked Blocked only because six page tests owned by specs 83 and 84 still expect the old navigation. The operator changed spec 82's whole-suite criterion: W1 passes when 82's own tests, typecheck, lint and build pass and the only whole-suite failures are in files owned by 83/84. Mark 82 Done, then run W2 (83 and 84 update their own tests), and apply the whole-suite gate at the end of W2. Continue through W4.
+
+## Keep the computer responsive (user's rule, 2026-12-05)
+
+The user's PC hung under load. Run one thing at a time: no sub-agents, at most one browser open, and close it when done. Unit tests: `npm test -- --maxWorkers=2`. Browser suite: `npm run test:e2e -- --workers=1`. Do not run builds, unit tests and the browser suite at the same time.
