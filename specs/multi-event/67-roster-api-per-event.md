@@ -1,6 +1,6 @@
 # Spec 67 — Teams and judges API per event, with live team changes
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 63
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -41,10 +41,17 @@ The organizer sets up any event's teams and judges by event id, and can change t
 
 ## Done when
 
-- [ ] `npm test -- apps/api/src/features/configuration/configuration.test.ts` passes: while judging, adding a team, changing its pitch number, deactivating and re-activating it succeed. [unit]
-- [ ] The same file: deleting a team with one submitted ballot gives 409 `TEAM_HAS_SCORES` and the team still exists; deleting one with none succeeds while judging. [unit]
-- [ ] The same file: deactivating the team on stage clears the stage; every write on a completed event gives 409 `EVENT_COMPLETED`; CSV import and judge add while judging give 409 `CONFIGURATION_LOCKED`; two events can each have a team with pitch number 1; the setup view reports each team's submitted ballots. [unit]
-- [ ] `grep -n COMPETITION_SLUG apps/api/src/features/configuration/routes.ts apps/api/src/features/configuration/service.ts` prints nothing. [static]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/api/src/features/configuration/configuration.test.ts` passes: while judging, adding a team, changing its pitch number, deactivating and re-activating it succeed. [unit]
+- [x] The same file: deleting a team with one submitted ballot gives 409 `TEAM_HAS_SCORES` and the team still exists; deleting one with none succeeds while judging. [unit]
+- [x] The same file: deactivating the team on stage clears the stage; every write on a completed event gives 409 `EVENT_COMPLETED`; CSV import and judge add while judging give 409 `CONFIGURATION_LOCKED`; two events can each have a team with pitch number 1; the setup view reports each team's submitted ballots. [unit]
+- [x] `grep -n COMPETITION_SLUG apps/api/src/features/configuration/routes.ts apps/api/src/features/configuration/service.ts` prints nothing. [static]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Started in W3.
+- **2026-12-05** — The roster focused suite passed 14 tests in 1 file against disposable PostgreSQL, including 9 HTTP integration tests. The roster routes and service have no COMPETITION_SLUG references.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

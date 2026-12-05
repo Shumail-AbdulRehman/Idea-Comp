@@ -1,6 +1,6 @@
 # Spec 65 — Events API
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 61, Spec 63
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -38,9 +38,16 @@ A new feature at `/organizer/events`, organizer only, `no-store`, every write in
 
 ## Done when
 
-- [ ] `npm test -- apps/api/src/features/events/events.test.ts` passes: list puts the current event first and reports active/total teams and ballots; a judge gets 403 and no session 401. [unit]
-- [ ] The same file: create with "copy from" copies four active criteria with their highest scores and no teams or judges; create with "none" makes zero; two events named "Demo Day" get distinct slugs; the first event ever created is current. [unit]
-- [ ] The same file: make current succeeds for a Setup event when the current one is completed; refuses with `CURRENT_EVENT_JUDGING` while the current one judges; refuses a completed target with `EVENT_NOT_IN_SETUP`; afterwards exactly one event is current. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/api/src/features/events/events.test.ts` passes: list puts the current event first and reports active/total teams and ballots; a judge gets 403 and no session 401. [unit]
+- [x] The same file: create with "copy from" copies four active criteria with their highest scores and no teams or judges; create with "none" makes zero; two events named "Demo Day" get distinct slugs; the first event ever created is current. [unit]
+- [x] The same file: make current succeeds for a Setup event when the current one is completed; refuses with `CURRENT_EVENT_JUDGING` while the current one judges; refuses a completed target with `EVENT_NOT_IN_SETUP`; afterwards exactly one event is current. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Started in W3.
+- **2026-12-05** — The Events API focused suite passed 14 tests in 1 file, covering organizer access, event counts, tied winners, event creation with copied or empty criteria, slug conflicts and switching the current event.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

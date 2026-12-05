@@ -1,6 +1,6 @@
 # Spec 72 — Events screen
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 71
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -39,9 +39,16 @@ At `/organizer/events` the organizer sees the current event, every other event, 
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/events/events.test.tsx` passes: the current event is shown first with its ballot count; a completed row links to its results and a Setup row offers Set up and Make current. [unit]
-- [ ] The same file: New event posts the name, edition and "copy from" id, then navigates to the new event's Criteria page; an empty name keeps the dialog open with an error. [unit]
-- [ ] The same file: Make current is disabled with the lock reason while the current event is judging, and posts when it is not; with no events the empty state and its New event button render. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/events/events.test.tsx` passes: the current event is shown first with its ballot count; a completed row links to its results and a Setup row offers Set up and Make current. [unit]
+- [x] The same file: New event posts the name, edition and "copy from" id, then navigates to the new event's Criteria page; an empty name keeps the dialog open with an error. [unit]
+- [x] The same file: Make current is disabled with the lock reason while the current event is judging, and posts when it is not; with no events the empty state and its New event button render. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Started in W3.
+- **2026-12-05** — The Events screen focused suite passed 7 tests. Playwright captured the list, empty state, New event and locked Make current at 1440 × 900, 1024 × 768 and 390 × 844 with no page or dialog overflow. Empty-list data was intercepted in the real app for capture. App rows use taller mobile controls, show recorded dates and seeded winners, and omit unusable event tabs when the list is empty. The shared switcher truncates long labels at narrower widths. App and reference captures are in `output/multi-event/72-events-*.png`.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

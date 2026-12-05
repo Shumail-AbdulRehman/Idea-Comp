@@ -1,6 +1,6 @@
 # Spec 66 — Criteria API
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 61, Spec 63
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -41,9 +41,16 @@ A new feature at `/organizer/criteria`, organizer only, `no-store`, writes in `r
 
 ## Done when
 
-- [ ] `npm test -- apps/api/src/features/criteria/criteria.test.ts` passes: in Setup add, edit (incl. highest score), reorder and delete each work and return the new order and sum. [unit]
-- [ ] The same file: while judging, a name edit works but highest score, add, reorder and delete give 409 `CRITERIA_LOCKED`; on a completed event every write gives 409 `EVENT_COMPLETED`. [unit]
-- [ ] The same file: a reorder list with a missing or foreign id gives 400; a judge gets 403; an unknown event 404. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/api/src/features/criteria/criteria.test.ts` passes: in Setup add, edit (incl. highest score), reorder and delete each work and return the new order and sum. [unit]
+- [x] The same file: while judging, a name edit works but highest score, add, reorder and delete give 409 `CRITERIA_LOCKED`; on a completed event every write gives 409 `EVENT_COMPLETED`. [unit]
+- [x] The same file: a reorder list with a missing or foreign id gives 400; a judge gets 403; an unknown event 404. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Started in W3.
+- **2026-12-05** — The Criteria API focused suite passed 23 tests in 1 file, covering setup writes, recalculated maxima, wording-only edits, completed-event locks, reorder validation and access guards.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

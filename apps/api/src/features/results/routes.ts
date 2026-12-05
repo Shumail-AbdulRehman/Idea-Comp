@@ -1,21 +1,22 @@
 import { rankResults } from '@pitchrank/contracts/ranking'
 import { resultsSchema, type Results } from '@pitchrank/contracts/results'
 import { HttpError, type FeatureRegistration } from '../../app/host.js'
-import { currentCompetition, retrySerializable } from '../lifecycle/service.js'
+import { requireEventById } from '../lifecycle/event-scope.js'
+import { retrySerializable } from '../lifecycle/service.js'
 import { requireRole } from '../session/boundary.js'
 
 export const feature: FeatureRegistration = {
   path: '/results',
-  register(router, { config, storage, requireSession }) {
+  register(router, { storage, requireSession }) {
     router.use((_request, response, next) => {
       response.setHeader('Cache-Control', 'no-store')
       next()
     })
-    router.get('/', requireSession, requireRole('ORGANIZER'), async (_request, response) => {
+    router.get('/:eventId', requireSession, requireRole('ORGANIZER'), async (request, response) => {
       if (!storage) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Competition data is unavailable.')
 
       const result = await retrySerializable(storage.serializable, async (db): Promise<Results> => {
-        const event = await currentCompetition(db, config.COMPETITION_SLUG)
+        const event = await requireEventById(db, request.params.eventId)
         if (event.status !== 'COMPLETED') {
           throw new HttpError(409, 'RESULTS_NOT_READY', 'Final results are available once judging closes.')
         }
@@ -25,7 +26,11 @@ export const feature: FeatureRegistration = {
           orderBy: { seat: 'asc' },
           select: { judgeId: true, seat: true, judge: { select: { displayName: true } } },
         })
-        const criterionCount = await db.criterion.count({ where: { competitionId: event.id, active: true } })
+        const criteria = await db.criterion.findMany({
+          where: { competitionId: event.id, active: true },
+          select: { maxPoints: true },
+        })
+        const rubricMaximum = criteria.reduce((maximum, criterion) => maximum + criterion.maxPoints, 0)
         const teams = await db.team.findMany({
           where: { competitionId: event.id, active: true },
           select: {
@@ -44,7 +49,7 @@ export const feature: FeatureRegistration = {
           ballots: ballots.map(ballot => ({
             judgeId: ballot.judgeId, submitted: true, scores: ballot.scores.map(score => score.points),
           })),
-        })), panel.map(judge => judge.id), criterionCount)
+        })), panel.map(judge => judge.id), criteria.length, rubricMaximum)
         if (ranked.length !== teams.length) throw new Error('Completed competition has missing submissions')
 
         const details = new Map(teams.map(({ id, name, project, pitchOrder }) => [id, { id, name, project, pitchOrder }]))

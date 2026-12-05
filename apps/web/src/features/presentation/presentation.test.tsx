@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import type { EventSummary } from '@pitchrank/contracts/events'
 import type { Presentation } from '@pitchrank/contracts/lifecycle'
+import { ApiError } from '../../shared/http/client'
+import { eventPaths } from '../organizer-event/event-api'
 import { PresentationPage } from './presentation'
+import { routes } from './route'
 
 const judges = [
   { id: 'j1', name: 'Amira', seat: 1 },
@@ -44,7 +49,10 @@ beforeAll(() => {
     } },
   })
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 it('brings the next team on stage and reports the updated presenter to the organizer', async () => {
   const send = vi.fn(async () => ({ ...view, currentTeamId: 'd' }))
@@ -154,10 +162,90 @@ it('retains the start action in setup and links to results after closing', async
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
   rerender(<MemoryRouter><PresentationPage view={{ ...ready, status: 'COMPLETED' }} send={send} /></MemoryRouter>)
-  expect(screen.getByRole('link', { name: 'View Results' }).getAttribute('href')).toBe('/organizer/results')
+  expect(screen.getByRole('link', { name: 'View Results' }).getAttribute('href')).toBe('/organizer/events/event/results')
   fireEvent.click(screen.getByRole('button', { name: 'Reopen judging' }))
   const reopen = screen.getByRole('dialog', { name: 'Reopen judging' })
   fireEvent.click(within(reopen).getByRole('button', { name: 'Reopen judging' }))
   expect(send).toHaveBeenLastCalledWith({ type: 'lifecycle', command: { action: 'reopen' } })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+const date = '2026-12-04T12:00:00.000Z'
+const current: EventSummary = {
+  id: '9e9ff8f0-8b52-4b54-81e5-9db4a17b70d3', name: 'City Startup Final', edition: '2026', status: 'JUDGING',
+  isCurrent: true, createdAt: date, startedAt: date, completedAt: null,
+  teamCount: 5, activeTeamCount: 4, judgeCount: 3, activeCriterionCount: 2, submittedBallots: 6,
+  requiredBallots: 12, winnerTeamName: null,
+}
+const upcoming: EventSummary = {
+  ...current, id: 'b2b7c518-4974-40b7-835d-6989e065fd78', name: 'Regional Final', status: 'SETUP',
+  isCurrent: false, startedAt: null, teamCount: 0, activeTeamCount: 0, requiredBallots: 0, submittedBallots: 0,
+}
+
+function renderControlRoom(path: string, events: EventSummary[]) {
+  const lastTeamId = 'c1332334-c0a1-4086-8143-527fb82eb7da'
+  const liveView: Presentation = {
+    ...view, competitionId: current.id, name: current.name, currentTeamId: lastTeamId,
+    judges: judges.map((judge, i) => ({ ...judge, id: `ae3ab862-7a40-407f-8b6f-a1702596700${i}` })),
+    teams: view.teams.map((team, i) => ({
+      ...team,
+      id: team.id === view.currentTeamId ? lastTeamId : `867ab728-4bef-4754-b27c-e99f5868fb8${i}`,
+      ballots: team.ballots.map((ballot, j) => ({ ...ballot, judgeId: `ae3ab862-7a40-407f-8b6f-a1702596700${j}` })),
+    })),
+  }
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url === '/api/session') return Response.json({
+      user: { id: '2675dd85-c907-4904-9219-2236f061227a', displayName: 'Organizer', role: 'ORGANIZER' },
+      csrfToken: 'test-organizer-csrf-token-32-chars', expiresAt: date,
+    })
+    if (url === '/api/organizer/events') return Response.json(events)
+    const event = events.find(item => url === '/api' + eventPaths(item.id).controlRoom)
+    if (event) return Response.json(event)
+    if (url === '/api/organizer/presentation') return Response.json(liveView)
+    throw new Error('Unexpected request to ' + url)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const router = createMemoryRouter([...routes, { path: '/organizer/events', element: <h1>Events</h1> }], {
+    initialEntries: [path],
+  })
+  render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>)
+  return { router, fetchMock }
+}
+
+it('redirects the organizer entry to the current event and renders the stage and close panel', async () => {
+  const { router } = renderControlRoom('/organizer', [current, upcoming])
+  expect(await screen.findByRole('heading', { name: 'Gamma' })).toBeDefined()
+  expect(screen.getByRole('region', { name: 'Close judging' })).toBeDefined()
+  expect(router.state.location.pathname).toBe(eventPaths(current.id).controlRoom)
+})
+
+it('redirects the organizer entry to Events when no event exists', async () => {
+  const { router } = renderControlRoom('/organizer', [])
+  expect(await screen.findByRole('heading', { name: 'Events' })).toBeDefined()
+  expect(router.state.location.pathname).toBe('/organizer/events')
+})
+
+it('shows the Setup event notice without requesting presentation data', async () => {
+  const { fetchMock } = renderControlRoom(eventPaths(upcoming.id).controlRoom, [current, upcoming])
+  expect(await screen.findByRole('heading', { name: upcoming.name + ' is not the current event.' })).toBeDefined()
+  expect(screen.getByText('Make it current from Events to start judging.')).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Events' }).getAttribute('href')).toBe('/organizer/events')
+  expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/organizer/presentation')
+})
+
+it('links a completed past event to its results without requesting presentation data', async () => {
+  const past = { ...upcoming, status: 'COMPLETED' as const, startedAt: date, completedAt: date }
+  const { fetchMock } = renderControlRoom(eventPaths(past.id).controlRoom, [current, past])
+  expect(await screen.findByRole('link', { name: 'View Results' })).toHaveProperty('href', window.location.origin + eventPaths(past.id).results)
+  expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/organizer/presentation')
+})
+
+it('shows the API message when judging cannot start', async () => {
+  const message = 'Add at least one active criterion before starting judging.'
+  const send = vi.fn(async () => { throw new ApiError(409, 'SETUP_INCOMPLETE', message) })
+  render(<PresentationPage view={{ ...view, status: 'SETUP' }} send={send} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Start judging' }))
+  const dialog = screen.getByRole('dialog', { name: 'Start judging' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Start judging' }))
+  expect((await within(dialog).findByRole('alert')).textContent).toBe(message)
 })

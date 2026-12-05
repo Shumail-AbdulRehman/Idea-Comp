@@ -165,6 +165,24 @@
   text-align: center;
 }
 
+.pr-event-closed .pr-signin-mark i:last-child { background: var(--live); }
+
+.pr-event-closed .pr-event-closed-name {
+  margin: 0;
+  color: var(--white);
+  font: 800 clamp(64px, 9vw, 120px)/.9 var(--font-display);
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+
+.pr-event-closed h1 {
+  font: 800 34px/1 var(--font-display);
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+
+.pr-event-closed .pr-signin-intro { overflow-wrap: anywhere; }
+
 @media (width < 900px) {
   .pr-signin {
     grid-template-columns: minmax(0, 1fr);
@@ -183,4 +201,6 @@
 
   .pr-signin-field input { min-height: 44px; }
   .pr-signin-reveal { width: 44px; }
+
+  .pr-event-closed .pr-signin-event { min-height: 50svh; }
 }

@@ -1,6 +1,6 @@
 # Spec 73 — Criteria screen
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 71
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -36,9 +36,16 @@ At `/organizer/events/:eventId/criteria` the organizer manages that event's crit
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/criteria/criteria.test.tsx` passes: in Setup, the totals read "out of 55" for nine 5s and one 10; moving the second criterion up sends the swapped id order; the first row's Move up is disabled. [unit]
-- [ ] The same file: editing sets the highest score to 10 and sends it; removing asks first and then sends DELETE. [unit]
-- [ ] The same file: while judging only "Edit wording" buttons exist, the form has no highest-score field, and "Points locked" shows; a completed event shows no action buttons. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/criteria/criteria.test.tsx` passes: in Setup, the totals read "out of 55" for nine 5s and one 10; moving the second criterion up sends the swapped id order; the first row's Move up is disabled. [unit]
+- [x] The same file: editing sets the highest score to 10 and sends it; removing asks first and then sends DELETE. [unit]
+- [x] The same file: while judging only "Edit wording" buttons exist, the form has no highest-score field, and "Points locked" shows; a completed event shows no action buttons. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Started in W3.
+- **2026-12-05** — The Criteria screen focused suite passed 7 tests. Authenticated Playwright checks at 1440 × 900, 1024 × 768 and 390 × 844 found no page overflow in Setup, Judging, Completed or the inline editor. Desktop spacing matched after excluding the review strip. The phone layout uses shared 16 px gutters and 44 px controls. Refined the mobile add button, lock text and scorefield wrapping. App and prototype captures are in `output/multi-event/73-criteria/`.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

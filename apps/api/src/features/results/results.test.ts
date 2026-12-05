@@ -9,31 +9,61 @@ import type { Storage } from '../../storage/client'
 import type { Principal } from '../session/service'
 import { feature } from './routes'
 
-const config = readConfig({ NODE_ENV: 'test', COMPETITION_SLUG: 'demo-finals' })
+const config = readConfig({ NODE_ENV: 'test' })
 const id = (number: number) => '00000000-0000-4000-8000-' + String(number).padStart(12, '0')
-const panel = ['Mira', 'Jonah', 'Anika'].map((name, index) => ({
-  judgeId: id(index + 1), seat: index + 1, judge: { displayName: name },
-}))
+const currentEventId = id(0)
+const pastEventId = id(9)
 
-function team(number: number, pitchOrder: number, name: string, project: string, points: number[]) {
+function judges(first: number, names: string[]) {
+  return names.map((name, index) => ({
+    judgeId: id(first + index), seat: index + 1, judge: { displayName: name },
+  }))
+}
+
+const panel = judges(1, ['Mira', 'Jonah', 'Anika'])
+const pastPanel = judges(10, ['Sana', 'Dario', 'Tariq'])
+
+function team(
+  number: number, pitchOrder: number, name: string, project: string, points: number[],
+  assignments = panel, finalCriterionPoints = points,
+) {
   return {
     id: id(number), name, project, pitchOrder,
-    ballots: panel.map(({ judgeId }, index) => ({
-      judgeId, scores: Array.from({ length: 10 }, () => ({ points: points[index]! })),
+    ballots: assignments.map(({ judgeId }, index) => ({
+      judgeId,
+      scores: Array.from({ length: 10 }, (_, criterion) => ({
+        points: criterion === 9 ? finalCriterionPoints[index]! : points[index]!,
+      })),
     })),
   }
 }
 
 function fixture(status: 'SETUP' | 'JUDGING' | 'COMPLETED' = 'COMPLETED') {
+  const events = new Map([
+    [currentEventId, {
+      event: { id: currentEventId, name: 'Demo Finals', status, isCurrent: true },
+      panel,
+      maxima: Array<number>(10).fill(5),
+      teams: [
+        team(6, 3, 'Northstar', 'Operations maps', [5, 5, 4]),
+        team(5, 2, 'Lumen', 'Heat loss model', [5, 4, 5]),
+        team(4, 1, 'Basin', 'Water audit', [4, 4, 4]),
+      ],
+    }],
+    [pastEventId, {
+      event: { id: pastEventId, name: 'Spring Finals', status: 'COMPLETED', isCurrent: false },
+      panel: pastPanel,
+      maxima: [...Array<number>(9).fill(5), 10],
+      teams: [team(13, 1, 'Cedar', 'Irrigation planner', [5, 4, 3], pastPanel, [10, 8, 6])],
+    }],
+  ])
   const db = {
-    competition: { findUnique: vi.fn(async () => ({ id: id(0), name: 'Demo Finals', status })) },
-    judgeAssignment: { findMany: vi.fn(async () => panel) },
-    criterion: { count: vi.fn(async () => 10) },
-    team: { findMany: vi.fn(async () => [
-      team(6, 3, 'Northstar', 'Operations maps', [5, 5, 4]),
-      team(5, 2, 'Lumen', 'Heat loss model', [5, 4, 5]),
-      team(4, 1, 'Basin', 'Water audit', [4, 4, 4]),
-    ]) },
+    competition: { findUnique: vi.fn(async ({ where }: { where: { id: string } }) => events.get(where.id)?.event ?? null) },
+    judgeAssignment: { findMany: vi.fn(async ({ where }: { where: { competitionId: string } }) => events.get(where.competitionId)?.panel ?? []) },
+    criterion: { findMany: vi.fn(async ({ where }: { where: { competitionId: string } }) => (
+      events.get(where.competitionId)?.maxima.map(maxPoints => ({ maxPoints })) ?? []
+    )) },
+    team: { findMany: vi.fn(async ({ where }: { where: { competitionId: string } }) => events.get(where.competitionId)?.teams ?? []) },
   }
   const serializable = vi.fn(async (work: (transaction: typeof db) => Promise<unknown>) => work(db))
   return { db, serializable, storage: { serializable } as unknown as Storage }
@@ -42,6 +72,7 @@ function fixture(status: 'SETUP' | 'JUDGING' | 'COMPLETED' = 'COMPLETED') {
 async function withResults(
   storage: Storage,
   role: Principal['account']['role'] | undefined,
+  eventId: string | null,
   check: (response: Response) => Promise<void>,
 ) {
   const app = createApp({
@@ -59,7 +90,8 @@ async function withResults(
   await once(server, 'listening')
   try {
     const { port } = server.address() as AddressInfo
-    await check(await fetch('http://127.0.0.1:' + port + '/api/results'))
+    const path = eventId === null ? '/api/results' : '/api/results/' + eventId
+    await check(await fetch('http://127.0.0.1:' + port + path))
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
   }
@@ -68,7 +100,7 @@ async function withResults(
 describe('organizer results route', () => {
   it.each(['SETUP', 'JUDGING'] as const)('returns 409 while the event is %s', async status => {
     const { db, storage } = fixture(status)
-    await withResults(storage, 'ORGANIZER', async response => {
+    await withResults(storage, 'ORGANIZER', currentEventId, async response => {
       expect(response.status).toBe(409)
       expect(response.headers.get('cache-control')).toBe('no-store')
       expect(await response.json()).toEqual({
@@ -78,12 +110,30 @@ describe('organizer results route', () => {
     expect(db.team.findMany).not.toHaveBeenCalled()
   })
 
+  it.each([id(99), 'invalid-id'])('returns 404 for unavailable event %s', async eventId => {
+    const { db, storage } = fixture()
+    await withResults(storage, 'ORGANIZER', eventId, async response => {
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual({ error: { code: 'EVENT_NOT_FOUND', message: 'Event not found.' } })
+    })
+    expect(db.team.findMany).not.toHaveBeenCalled()
+  })
+
+  it('no longer serves results without an event id', async () => {
+    const { storage, serializable } = fixture()
+    await withResults(storage, 'ORGANIZER', null, async response => {
+      expect(response.status).toBe(404)
+      expect(await response.json()).toMatchObject({ error: { code: 'NOT_FOUND' } })
+    })
+    expect(serializable).not.toHaveBeenCalled()
+  })
+
   it.each([
     { role: 'JUDGE', status: 403 },
     { role: undefined, status: 401 },
   ] as const)('returns $status for a session with role $role', async ({ role, status }) => {
     const { storage, serializable } = fixture()
-    await withResults(storage, role, async response => {
+    await withResults(storage, role, currentEventId, async response => {
       expect(response.status).toBe(status)
       expect(response.headers.get('cache-control')).toBe('no-store')
       await response.json()
@@ -94,14 +144,14 @@ describe('organizer results route', () => {
   it('returns the final dense ranks and complete judge totals in a private response', async () => {
     const { db, storage, serializable } = fixture()
     serializable.mockRejectedValueOnce(Object.assign(new Error('Write conflict'), { code: 'P2034' }))
-    await withResults(storage, 'ORGANIZER', async response => {
+    await withResults(storage, 'ORGANIZER', currentEventId, async response => {
       expect(response.status).toBe(200)
       expect(response.headers.get('cache-control')).toBe('no-store')
       const body = await response.json()
       const results = resultsSchema.parse(body)
       expect(body).toEqual(results)
       expect(results).toEqual({
-        competitionId: id(0), name: 'Demo Finals', status: 'COMPLETED',
+        competitionId: currentEventId, name: 'Demo Finals', status: 'COMPLETED',
         panel: panel.map(({ judgeId, seat, judge }) => ({ id: judgeId, name: judge.displayName, seat })),
         maximumPerJudge: 50,
         maximum: 150,
@@ -125,6 +175,36 @@ describe('organizer results route', () => {
       })
     })
     expect(serializable).toHaveBeenCalledTimes(2)
-    expect(db.competition.findUnique).toHaveBeenCalledWith({ where: { slug: 'demo-finals' } })
+    expect(db.competition.findUnique).toHaveBeenCalledWith({ where: { id: currentEventId } })
+  })
+
+  it('keeps two completed events separate and uses each event’s rubric maximum', async () => {
+    const { db, storage } = fixture()
+    await withResults(storage, 'ORGANIZER', pastEventId, async response => {
+      expect(response.status).toBe(200)
+      const results = resultsSchema.parse(await response.json())
+      expect(results).toEqual({
+        competitionId: pastEventId, name: 'Spring Finals', status: 'COMPLETED',
+        panel: pastPanel.map(({ judgeId, seat, judge }) => ({ id: judgeId, name: judge.displayName, seat })),
+        maximumPerJudge: 55,
+        maximum: 165,
+        teams: [{
+          id: id(13), name: 'Cedar', project: 'Irrigation planner', pitchOrder: 1, rank: 1, tied: false,
+          total: 132, percentage: 80,
+          judgeTotals: [{ judgeId: id(10), total: 55 }, { judgeId: id(11), total: 44 }, { judgeId: id(12), total: 33 }],
+        }],
+      })
+    })
+    await withResults(storage, 'ORGANIZER', currentEventId, async response => {
+      expect(response.status).toBe(200)
+      const results = resultsSchema.parse(await response.json())
+      expect(results).toMatchObject({ competitionId: currentEventId, maximumPerJudge: 50, maximum: 150 })
+      expect(results.teams.map(({ id, total }) => ({ id, total }))).toEqual([
+        { id: id(5), total: 140 }, { id: id(6), total: 140 }, { id: id(4), total: 120 },
+      ])
+    })
+    expect(db.criterion.findMany.mock.calls).toEqual([pastEventId, currentEventId].map(competitionId => [{
+      where: { competitionId, active: true }, select: { maxPoints: true },
+    }]))
   })
 })

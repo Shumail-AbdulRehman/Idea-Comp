@@ -1,6 +1,6 @@
 # Spec 68 — Results API per event
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 62, Spec 63
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -35,8 +35,15 @@ The organizer can read the final results of any completed event, current or past
 
 ## Done when
 
-- [ ] `npm test -- apps/api/src/features/results/results.test.ts` passes: two completed events return their own teams and totals; a Setup event gives 409 `RESULTS_NOT_READY`; an unknown id 404; a judge 403. [unit]
-- [ ] The same file: with criteria of highest 5 × 9 and 10 × 1 the body reports a per-judge maximum of 55 and a total maximum of 165. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/api/src/features/results/results.test.ts` passes: two completed events return their own teams and totals; a Setup event gives 409 `RESULTS_NOT_READY`; an unknown id 404; a judge 403. [unit]
+- [x] The same file: with criteria of highest 5 × 9 and 10 × 1 the body reports a per-judge maximum of 55 and a total maximum of 165. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Started in W3.
+- **2026-12-05** — The Results API focused suite passed 9 tests in 1 file, covering event isolation, organizer access and mixed-rubric totals of 55 per judge and 165 per team.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

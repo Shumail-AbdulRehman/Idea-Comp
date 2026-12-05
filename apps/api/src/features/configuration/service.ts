@@ -1,12 +1,11 @@
 import { parse } from 'csv-parse/sync'
 import { teamInput, teamMemberRecord } from '@pitchrank/contracts/configuration'
 import type { TeamInput } from '@pitchrank/contracts/configuration'
-import type { Prisma } from '../../generated/prisma/client.js'
+import type { Competition, Prisma } from '../../generated/prisma/client.js'
 import { HttpError } from '../../app/host.js'
-import { currentCompetition } from '../lifecycle/service.js'
 
-export function assertSetup(state: string) {
-  if (state !== 'SETUP') throw new HttpError(409, 'CONFIGURATION_LOCKED', 'Roster, order, and judge assignments are locked after judging starts.')
+export function assertSetup(state: Competition['status'], action: string) {
+  if (state !== 'SETUP') throw new HttpError(409, 'CONFIGURATION_LOCKED', `${action} is locked after judging starts.`)
 }
 
 export function reviewCsv(csv: string) {
@@ -55,24 +54,25 @@ export function reviewCsv(csv: string) {
   return { rows, errors }
 }
 
-export async function readSetup(db: Prisma.TransactionClient, slug: string) {
-  const event = await currentCompetition(db, slug)
+export async function readSetup(db: Prisma.TransactionClient, event: Pick<Competition, 'id' | 'name' | 'logoUrl' | 'slug' | 'status'>) {
   const [teams, assignments, rubric] = await Promise.all([
     db.team.findMany({ where: { competitionId: event.id }, orderBy: { pitchOrder: 'asc' }, select: {
       id: true, name: true, project: true, pitchOrder: true, description: true,
       teamLead: true, organization: true, members: true, active: true,
       registrationEntryId: true, registration: true, businessModel: true, legacyMemberNotes: true,
+      _count: { select: { ballots: { where: { status: 'SUBMITTED' } } } },
     } }),
     db.judgeAssignment.findMany({ where: { competitionId: event.id }, orderBy: { seat: 'asc' },
       include: { judge: { select: { id: true, displayName: true, loginId: true, active: true } } } }),
     db.criterion.findMany({ where: { competitionId: event.id, active: true }, orderBy: { displayOrder: 'asc' },
       select: { id: true, name: true, description: true, displayOrder: true } }),
   ])
-  const { id, name, logoUrl, status } = event
+  const { id, name, logoUrl, slug, status } = event
   return {
     competition: { id, name, logoUrl, slug, status },
-    teams: teams.map(({ description, teamLead, organization, members, ...team }) => ({
+    teams: teams.map(({ description, teamLead, organization, members, _count, ...team }) => ({
       ...team, description: description ?? '', teamLead: teamLead ?? '', organization: organization ?? '', members: teamMemberRecord.array().parse(members),
+      submittedBallots: _count.ballots,
     })),
     judges: assignments.map(({ seat, judge }) => ({ ...judge, seat })),
     rubric,

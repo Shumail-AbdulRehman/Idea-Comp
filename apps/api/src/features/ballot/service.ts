@@ -1,16 +1,23 @@
 import { HttpError } from '../../app/host.js'
 import type { BallotWrite } from '@pitchrank/contracts/ballot'
 
-export function validateBallotWrite(command: BallotWrite, criterionIds: readonly string[], alreadySubmitted: boolean) {
+export function invalidScore() {
+  return new HttpError(400, 'INVALID_SCORE', "Each score must be a whole number from 1 to the criterion's highest score.")
+}
+
+export function validateBallotWrite(command: BallotWrite, criteria: readonly { id: string; maxPoints: number }[], alreadySubmitted: boolean) {
   if (alreadySubmitted) throw new HttpError(409, 'BALLOT_LOCKED', 'This evaluation has been submitted and is final.')
+  const maxima = new Map(criteria.map(criterion => [criterion.id, criterion.maxPoints]))
   const seen = new Set<string>()
   for (const score of command.scores) {
-    if (!criterionIds.includes(score.criterionId) || seen.has(score.criterionId) || score.points < 1 || score.points > 5 || !Number.isInteger(score.points)) {
-      throw new HttpError(400, 'INVALID_SCORE', 'Each score must match a unique active criterion and be between 1 and 5.')
+    const maximum = maxima.get(score.criterionId)
+    if (maximum === undefined || seen.has(score.criterionId)) {
+      throw new HttpError(400, 'INVALID_SCORE', 'Each score must match a unique active criterion.')
     }
+    if (!Number.isInteger(score.points) || score.points < 1 || score.points > maximum) throw invalidScore()
     seen.add(score.criterionId)
   }
-  if (!criterionIds.length || seen.size !== criterionIds.length) {
+  if (!criteria.length || seen.size !== criteria.length) {
     throw new HttpError(400, 'INCOMPLETE_BALLOT', 'Score every criterion before submitting.')
   }
 }

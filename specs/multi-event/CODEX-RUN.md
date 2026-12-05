@@ -64,3 +64,7 @@ For each screen spec (70, 72–78) and in spec 80, run the app and capture Playw
 ## When finished
 
 Write a summary to `docs/planning/multi-event/codex-run-report.md` covering each spec's status, test counts for the unit and browser suites, what did not match the design, anything Blocked, and the waves completed.
+
+## Resuming
+
+The run was paused by the user on 2026-12-04 at 23:35 during W3. W1 and W2 are committed (`4b0e09e`, `a599326`). W3 specs (64, 65, 66, 67, 68, 72, 73, 74, 78) have partial, uncommitted edits in the working tree. Check `git status` and each W3 spec's Status and Log, keep the partial work that is sound, and finish W3 before starting W4. Do not revert committed work.

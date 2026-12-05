@@ -76,6 +76,7 @@ export const setupSchema = z.object({
     registration: registrationSchema.nullish(),
     businessModel: businessModelSchema.nullish(),
     legacyMemberNotes: z.string().nullish(),
+    submittedBallots: z.number().int().nonnegative().optional(),
   })),
   judges: z.array(z.object({ id: z.uuid(), displayName: z.string(), loginId: judgeLoginId.nullable(), seat: z.number().int(), active: z.boolean() })),
   rubric: z.array(z.object({ id: z.uuid(), name: z.string(), description: z.string().nullable(), displayOrder: z.number().int() })),

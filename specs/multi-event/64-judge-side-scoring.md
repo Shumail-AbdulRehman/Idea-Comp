@@ -1,6 +1,6 @@
 # Spec 64 — Judge reads, ballots and standings on the current event
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 62, Spec 63
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -37,9 +37,16 @@ Everything a judge reads or writes comes from the current event, and every score
 
 ## Done when
 
-- [ ] `npm test -- apps/api/src/features/ballot/ballot.test.ts` passes: a criterion with highest score 10 accepts 10 and refuses 11; a 1–5 criterion refuses 6; the response carries each criterion's highest score; a submit for an inactive team is refused. [unit]
-- [ ] `npm test -- apps/api/src/features/judge-read/judge-read.test.ts` passes: with criteria of highest 5, 5 and 10 the dashboard `maxScore` is 20; a judge of a completed non-current event gets 403 `EVENT_NOT_CURRENT`. [unit]
-- [ ] `grep -rn "COMPETITION_SLUG\|\* 5" apps/api/src/features/ballot apps/api/src/features/judge-read apps/api/src/features/standings` prints nothing outside tests. [static]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/api/src/features/ballot/ballot.test.ts` passes: a criterion with highest score 10 accepts 10 and refuses 11; a 1–5 criterion refuses 6; the response carries each criterion's highest score; a submit for an inactive team is refused. [unit]
+- [x] `npm test -- apps/api/src/features/judge-read/judge-read.test.ts` passes: with criteria of highest 5, 5 and 10 the dashboard `maxScore` is 20; a judge of a completed non-current event gets 403 `EVENT_NOT_CURRENT`. [unit]
+- [x] `grep -rn "COMPETITION_SLUG\|\* 5" apps/api/src/features/ballot apps/api/src/features/judge-read apps/api/src/features/standings` prints nothing outside tests. [static]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Started in W3.
+- **2026-12-05** — Ballot and judge-read focused suites passed 21 tests across 2 files (10 ballot, 11 judge-read), including mixed maxima, inactive teams, standings and the non-current judge guard. The production slug and fixed-scale scan found no matches.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

@@ -8,6 +8,7 @@ import { Button } from '../../shared/ui/button'
 import { Panel } from '../../shared/ui/panel'
 import { Segmented } from '../../shared/ui/segmented'
 import { Toast } from '../../shared/ui/toast'
+import { eventPaths } from '../organizer-event/event-api'
 
 type Command =
   | { type: 'presenter'; command: PresenterCommand }
@@ -20,7 +21,7 @@ type Dialog = LifecycleCommand['action'] | 'jump'
 const judgeCount = 3
 const actionLabel = { start: 'Start judging', close: 'Close judging', reopen: 'Reopen judging', jump: 'Jump to a team' }
 const actionDescription = {
-  start: 'The team roster, presentation order, judges, and official rubric will be locked.',
+  start: 'Judges can begin scoring. The judge panel and criterion order and point values will be locked.',
   close: 'All ballots are submitted. Closing judging makes the standings final and opens Results.',
   reopen: 'Presentation controls will be available again. Submitted evaluations stay final.',
 }
@@ -110,9 +111,9 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
   const previous = view.teams[currentIndex - 1]
   const next = view.teams[currentIndex + 1]
   const outstanding = view.required - view.submitted
-  const canStart = view.judges.length === judgeCount && view.teams.length > 0
-  const canClose = open && canStart && view.required > 0 && outstanding === 0
-  const canConfirm = { start: setup && canStart, close: canClose, reopen: view.status === 'COMPLETED' }
+  const hasPanelAndTeams = view.judges.length === judgeCount && view.teams.length > 0
+  const canClose = open && hasPanelAndTeams && view.required > 0 && outstanding === 0
+  const canConfirm = { start: setup, close: canClose, reopen: view.status === 'COMPLETED' }
   const rows: BallotRow[] = view.teams.map((team, index) => ({
     team,
     submittedBy: new Set(team.ballots.filter(ballot => ballot.status === 'SUBMITTED').map(ballot => ballot.judgeId)),
@@ -189,8 +190,8 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
     <div className="pr-control-overview">
       <JudgeProgress judges={view.judges} rows={rows} submitted={view.submitted} required={view.required} />
       {setup ? <Panel className="pr-control-card pr-control-close" heading="Judging session">
-        <p id={lockReasonId}>Assign three judges and add teams before starting.</p>
-        <Button size="large" disabled={busy || !canStart} aria-describedby={canStart ? undefined : lockReasonId}
+        <p>Open scorecards for this event’s judges.</p>
+        <Button size="large" disabled={busy}
           onClick={() => showDialog('start')}>Start judging</Button>
       </Panel> : open ? <Panel className="pr-control-card pr-control-close" heading="Close judging">
         {canClose ? <p>All {view.required} ballots are in. Closing makes the standings final and opens Results.</p> :
@@ -198,13 +199,13 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
         <Button size="large" disabled={busy || !canClose} aria-describedby={canClose ? undefined : lockReasonId}
           onClick={() => showDialog('close')}>Close judging</Button>
         {!canClose && <p className="pr-control-lock-reason" id={lockReasonId}><LockKeyhole size={14} aria-hidden="true" />
-          {!canStart ? 'Closing requires three judges and at least one team.' : current && waitingToPitch > 0
+          {!hasPanelAndTeams ? 'Closing requires three judges and at least one team.' : current && waitingToPitch > 0
             ? waitingToPitch + (waitingToPitch === 1 ? ' team hasn’t' : ' teams haven’t') + ' finished pitching.'
             : 'Waiting for the remaining ballots.'}
         </p>}
       </Panel> : <Panel className="pr-control-card pr-control-close" heading="Judging closed">
         <p>All {view.submitted} ballots are in. The final standings are available in Results.</p>
-        <Button size="large" asChild><Link to="/organizer/results">View Results <ArrowRight size={16} aria-hidden="true" /></Link></Button>
+        <Button size="large" asChild><Link to={eventPaths(view.competitionId).results}>View Results <ArrowRight size={16} aria-hidden="true" /></Link></Button>
         <Button variant="secondary" disabled={busy} onClick={() => showDialog('reopen')}>Reopen judging</Button>
       </Panel>}
     </div>

@@ -1,6 +1,6 @@
 # Spec 78 — Judge screen for an event that is not current
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 63
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -33,8 +33,15 @@ A judge whose event is no longer (or not yet) current sees a clear, calm screen 
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/session/event-closed.test.tsx` passes: an `EVENT_NOT_CURRENT` "RIXON 26 has ended…" error shows "This event has ended" and the message; a "hasn't opened yet" message shows that headline; "Back to sign in" calls logout. [unit]
-- [ ] The same file: a 403 `NOT_ASSIGNED` still shows "Competition unavailable". [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/session/event-closed.test.tsx` passes: an `EVENT_NOT_CURRENT` "RIXON 26 has ended…" error shows "This event has ended" and the message; a "hasn't opened yet" message shows that headline; "Back to sign in" calls logout. [unit]
+- [x] The same file: a 403 `NOT_ASSIGNED` still shows "Competition unavailable". [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — Resumed W3 implementation.
+- **2026-12-05** — Focused judge closure and sign-in suites passed 12 tests across 2 files (6 each). The test covers the real `/judge` desk, which shares the dashboard error state with JudgeFrame, plus the closed/unopened states, logout and the unrelated 403 fallback. Authenticated Playwright verified both states at 1440 × 900, 1024 × 768 and 390 × 844 with keyboard access to sign-in and no page overflow. The API supplies the event name and status message. The edition and completion date in the reference are unavailable to this screen. Captures are in `output/multi-event/78-judge-event-closed/`.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

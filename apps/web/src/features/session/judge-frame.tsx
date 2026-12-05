@@ -10,9 +10,13 @@ import { currentSession, logout, sessionKey } from './session-api'
 import type { CurrentSession } from '@pitchrank/contracts/session'
 import { LoadingPage } from '../../shared/ui/loading'
 import type { LoadingLayout } from '../../shared/ui/loading'
+import { EventClosed } from './event-closed'
 
 export function ReadingState({ title, error, retry }: { title: string; error?: Error | null; retry?: () => void }) {
   if (error instanceof ApiError && error.status === 401) return <Navigate to="/sign-in" replace />
+  if (title === 'Competition unavailable' && error instanceof ApiError && error.status === 403 && error.code === 'EVENT_NOT_CURRENT') {
+    return <ClosedEventReadingState message={error.message} />
+  }
   const reload = error instanceof ApiError && error.code === 'RESPONSE_MISMATCH'
   return <section className="pr-panel pr-state-note" aria-live="polite">
     <h2>{title}</h2>
@@ -22,6 +26,27 @@ export function ReadingState({ title, error, retry }: { title: string; error?: E
   </section>
 }
 
+function useJudgeSignOut(session: CurrentSession | undefined) {
+  const navigate = useNavigate()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => session ? logout(session.csrfToken) : Promise.reject(new Error('Session unavailable')),
+    onSuccess: () => {
+      client.clear()
+      void navigate('/sign-in', { replace: true })
+    },
+  })
+}
+
+function ClosedEventReadingState({ message }: { message: string }) {
+  const client = useQueryClient()
+  const session = client.getQueryData<CurrentSession>(sessionKey)
+  const signOut = useJudgeSignOut(session)
+  if (!session) return <Navigate to="/sign-in" replace />
+  return <EventClosed message={message} signOut={() => signOut.mutate()}
+    signOutPending={signOut.isPending} signOutError={signOut.isError} />
+}
+
 export const eventLabels = { SETUP: 'Setting up', JUDGING: 'Judging in progress', COMPLETED: 'Judging completed' }
 
 export function JudgeFrame({ children, loading = 'list', loadingLabel = 'Loading' }: {
@@ -29,21 +54,13 @@ export function JudgeFrame({ children, loading = 'list', loadingLabel = 'Loading
   loading?: LoadingLayout
   loadingLabel?: string
 }) {
-  const navigate = useNavigate()
-  const client = useQueryClient()
   const session = useQuery({ queryKey: sessionKey, queryFn: currentSession, retry: false })
   const user = session.data?.user
   const dashboard = useQuery({
     enabled: user?.role === 'JUDGE', queryKey: ['judge-dashboard', user?.id],
     queryFn: ({ signal }) => request('/judge/dashboard', dashboardSchema, { signal }), retry: false, ...eventRefresh,
   })
-  const signOut = useMutation({
-    mutationFn: () => logout(session.data!.csrfToken),
-    onSuccess: () => {
-      client.clear()
-      void navigate('/sign-in', { replace: true })
-    },
-  })
+  const signOut = useJudgeSignOut(session.data)
   if (session.isPending) return <LoadingPage withShell layout={loading} label={loadingLabel} />
   if (!session.data || session.error instanceof ApiError && [401, 403].includes(session.error.status)) return <ReadingState title="Could not check your session" error={session.error} retry={() => void session.refetch()} />
   if (session.data.user.role !== 'JUDGE') return <Navigate to="/organizer" replace />

@@ -1,0 +1,251 @@
+.pr-criteria-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.pr-criteria-head h1 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font: 800 38px/1.05 var(--font-display);
+  letter-spacing: -.02em;
+}
+
+.pr-criteria-head p {
+  color: var(--text-2);
+}
+
+.pr-criteria-head .pr-button { flex: none; }
+
+.pr-criteria-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  padding: 12px 18px;
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  color: var(--text-2);
+  font-size: 14px;
+}
+
+.pr-criteria-totals strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-criteria-totals [data-score-total] {
+  display: inline-block;
+}
+
+.pr-criteria-totals .pr-badge {
+  min-height: 25px;
+  margin-inline-start: auto;
+  background: var(--surface);
+}
+
+.pr-criteria-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.pr-criteria-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 80px auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+}
+
+.pr-criteria-row + .pr-criteria-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.pr-criteria-number {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  padding-inline: 6px;
+  border-radius: var(--r-sm);
+  background: var(--sunken);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-criteria-text {
+  overflow-wrap: anywhere;
+}
+
+.pr-criteria-text strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.pr-criteria-text p {
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.pr-criteria-points {
+  grid-column: 3;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.pr-criteria-points span {
+  display: block;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.pr-criteria-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.pr-criteria-actions .pr-button.pr-button-default {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+}
+
+.pr-criteria-actions .pr-button.pr-button-default:disabled {
+  background: transparent;
+  opacity: .35;
+}
+
+.pr-criteria-actions .pr-button.pr-criteria-remove {
+  color: var(--live-ink);
+}
+
+.pr-criteria-actions .pr-button.pr-criteria-remove:enabled:hover {
+  background: var(--live-bg);
+}
+
+.pr-criteria-row.pr-criteria-editing {
+  align-items: start;
+  background: var(--canvas);
+  box-shadow: inset 3px 0 0 var(--ink-950);
+}
+
+.pr-criteria-editing .pr-criteria-number {
+  margin-block-start: 30px;
+}
+
+.pr-criteria-form {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pr-criteria-form .pr-field :is(input, textarea, select) {
+  border-color: var(--line-strong);
+}
+
+.pr-criteria-form .pr-criteria-score-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pr-criteria-form textarea {
+  resize: vertical;
+}
+
+.pr-criteria-form select {
+  width: 96px;
+}
+
+.pr-criteria-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 18px;
+}
+
+.pr-criteria-form-footer p {
+  color: var(--text-2);
+  font-size: 13px;
+  padding-block-end: 10px;
+}
+
+.pr-criteria-form-actions {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.pr-criteria-empty {
+  padding: 20px;
+  color: var(--text-2);
+}
+
+.pr-criteria-dialog.pr-dialog {
+  width: min(520px, calc(100vw - 32px));
+  box-shadow: var(--shadow-pop);
+}
+
+.pr-criteria-dialog.pr-dialog h2 {
+  margin-block-end: 8px;
+  overflow-wrap: anywhere;
+  font: 800 24px/1.12 var(--font-display);
+}
+
+.pr-criteria-dialog p + p {
+  margin-block-start: 8px;
+}
+
+.pr-criteria-dialog .pr-dialog-actions {
+  margin-block-start: 22px;
+}
+
+@media (max-width: 640px) {
+  .pr-criteria-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .pr-criteria-head h1 {
+    font-size: 30px;
+  }
+
+  .pr-criteria-head .pr-button {
+    width: 100%;
+  }
+
+  .pr-criteria-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .pr-criteria-actions {
+    grid-column: 2 / -1;
+    gap: 4px;
+  }
+
+  .pr-criteria-actions .pr-button.pr-button-default {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .pr-criteria-totals .pr-badge, .pr-criteria-form-actions {
+    margin-inline-start: 0;
+  }
+
+  .pr-criteria-form-footer p {
+    flex-basis: 100%;
+    padding-block-end: 0;
+  }
+}

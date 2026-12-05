@@ -1,6 +1,6 @@
 # Spec 74 — Control room on the event's own page
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 71
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -35,9 +35,16 @@ The control room lives at `/organizer/events/:eventId`. It runs the current even
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/presentation/presentation.test.tsx` passes: `/organizer` redirects to `/organizer/events/<current id>`, and to `/organizer/events` when the list is empty. [unit]
-- [ ] The same file: the current event renders the stage and the "Close judging" panel; a Setup event that is not current renders the not-current panel with a link to Events and makes no `/organizer/presentation` request. [unit]
-- [ ] `grep -n "RIXON 26 rubric\|official RIXON" apps/web/src/features/presentation/presentation.tsx` prints nothing. [static]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/presentation/presentation.test.tsx` passes: `/organizer` redirects to `/organizer/events/<current id>`, and to `/organizer/events` when the list is empty. [unit]
+- [x] The same file: the current event renders the stage and the "Close judging" panel; a Setup event that is not current renders the not-current panel with a link to Events and makes no `/organizer/presentation` request. [unit]
+- [x] `grep -n "RIXON 26 rubric\|official RIXON" apps/web/src/features/presentation/presentation.tsx` prints nothing. [static]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-04** — Started in W3.
+- **2026-12-05** — The control room focused suite passed 11 tests and the frontend rubric-copy scan found no matches. Playwright confirmed the three required layouts and zero page overflow. The non-current Setup page made zero presentation requests. At 390 px the matrix scrolls inside its panel and the shared switcher and account label truncate sooner than the reference. The app shows its active-team ballot denominator and keeps the total visible on phones. Captures are in `output/multi-event/74-control-room/`.
+
+- **2026-12-05** — The W3 gate passed with 317 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

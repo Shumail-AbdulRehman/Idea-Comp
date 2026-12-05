@@ -2,7 +2,7 @@ import type { DashboardData, BallotStatus } from '@pitchrank/contracts/dashboard
 import type { JudgeTeams } from '@pitchrank/contracts/teams'
 
 type Team = DashboardData['upcoming'][number]
-type Event = DashboardData['event'] & { currentTeamId: string | null }
+type Event = DashboardData['event'] & { currentTeamId: string | null; maxScore: number }
 
 export interface OwnedBallot {
   teamId: string
@@ -23,7 +23,7 @@ function state(ballot: OwnedBallot | undefined): BallotStatus {
 }
 
 export function buildDashboard({ viewer, event, teams, ownedBallots }: JudgeViewInput): DashboardData {
-  const { currentTeamId, ...publicEvent } = event
+  const { currentTeamId, maxScore, ...publicEvent } = event
   const ordered = [...teams].sort((a, b) => a.pitchOrder - b.pitchOrder)
   const own = new Map(ownedBallots.map(ballot => [ballot.teamId, ballot]))
   const current = ordered.find(team => team.id === currentTeamId)
@@ -35,7 +35,7 @@ export function buildDashboard({ viewer, event, teams, ownedBallots }: JudgeView
       team,
       submittedAt: ballot.submittedAt.toISOString(),
       score: ballot.scores.reduce((sum, points) => sum + points, 0),
-      maxScore: event.criterionCount * 5,
+      maxScore,
     }]
   }).sort((a, b) => {
     return b.submittedAt.localeCompare(a.submittedAt) || a.team.pitchOrder - b.team.pitchOrder
