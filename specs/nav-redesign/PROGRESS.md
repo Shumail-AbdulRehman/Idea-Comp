@@ -7,7 +7,7 @@
 | 83 | [Events and Criteria screens: UX pass](83-events-criteria-ux.md) | Done | Spec 82 | Heavy | — |
 | 84 | [Control room, Teams, Judges and Results: UX pass](84-event-pages-ux.md) | Done | Spec 82 | Heavy | — |
 | 85 | [Browser suite for the new navigation](85-e2e-suite.md) | Done | Spec 83, Spec 84 | Heavy | — |
-| 86 | [Verification pass](86-verification-pass.md) | In progress | 81-85 | Heavy | — |
+| 86 | [Verification pass](86-verification-pass.md) | Done | 81-85 | Heavy | — |
 
 ## Status legend
 
