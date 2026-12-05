@@ -1,0 +1,3 @@
+# Inventory — judge panels + UX fixes
+
+Everything in [`../multi-event/INVENTORY.md`](../multi-event/INVENTORY.md) and [`../nav-redesign/INVENTORY.md`](../nav-redesign/INVENTORY.md) still applies. Key pieces: `WorkspaceShell`, `AccountMenu` (`apps/web/src/shared/ui/shell.tsx`), `OrganizerShell` (`apps/web/src/features/presentation/organizer-frame.tsx`), `Button`, `Badge`, `Panel`, `Segmented`, `rankResults`/`rankStandings` (`packages/contracts/src/ranking.ts`), `assertSetup` and `readSetup` (`apps/api/src/features/configuration/service.ts`), event scope helpers (`apps/api/src/features/lifecycle/event-scope.ts`). Specs add fragments in [`inventory/`](inventory/); spec 98 folds them in.
