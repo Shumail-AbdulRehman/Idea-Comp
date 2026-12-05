@@ -7,23 +7,25 @@
 }
 
 .pr-events-head {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title action" "description action";
   align-items: end;
-  justify-content: space-between;
-  gap: 24px;
+  gap: 6px 16px;
 }
 
-.pr-events-head h1 {
-  margin-bottom: 6px;
-  font: 800 38px/1.05 var(--font-display);
+.pr-events-head > h1 {
+  grid-area: title;
+  font: 800 34px/1.1 var(--font-display);
   letter-spacing: -.02em;
 }
 
-.pr-events-head p,
+.pr-events-head > p { grid-area: description; }
+.pr-events-head > .pr-events-new-trigger { grid-area: action; }
+
+.pr-events-head > p,
 .pr-events-readonly,
 .pr-events-empty p { color: var(--text-2); }
-
-.pr-events-new-trigger { flex-shrink: 0; }
 
 .pr-events-current {
   display: grid;
@@ -39,7 +41,8 @@
 .pr-events-current-cue {
   display: flex;
   align-items: center;
-  gap: 9px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   color: var(--stage-text);
   font-size: 13px;
   font-weight: 650;
@@ -47,12 +50,9 @@
   line-height: 22px;
 }
 
-.pr-events-current-cue:has(.pr-events-air) { color: color-mix(in srgb, var(--live) 40%, var(--white)); }
-.pr-events-air.pr-badge { padding: 0; background: transparent; }
-
 .pr-events-current h2 {
-  margin-top: 6px;
-  font: 800 34px/1.05 var(--font-display);
+  margin-top: 8px;
+  font: 800 34px/1.1 var(--font-display);
   letter-spacing: -.02em;
   overflow-wrap: anywhere;
 }
@@ -84,6 +84,7 @@
 }
 
 .pr-events-control.pr-button:hover { background: var(--sunken); }
+.pr-events-control.pr-button:focus-visible { outline-color: var(--stage-text); }
 
 .pr-events-other .pr-panel-header {
   align-items: baseline;
@@ -101,7 +102,7 @@
 
 .pr-events-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) 130px repeat(2, 64px) minmax(0, 1fr) 230px;
+  grid-template-columns: minmax(0, 1.7fr) 120px repeat(2, 64px) minmax(0, 1fr) 180px;
   align-items: center;
   gap: 16px;
   padding: 14px 24px;
@@ -111,16 +112,34 @@
 .pr-events-row-name,
 .pr-events-row-winner { overflow-wrap: anywhere; }
 .pr-events-row-name strong { display: block; font-size: 15px; }
+.pr-events-row-name a {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--text);
+}
+.pr-events-row-name a strong { text-decoration: underline; text-underline-offset: 3px; }
+.pr-events-row-name a svg { flex: none; color: var(--text-2); }
+.pr-events-row-name a:hover { color: var(--ink-700); }
 .pr-events-row-winner strong { font-size: 14px; }
 .pr-events-list small { display: block; color: var(--text-2); font-size: 12.5px; }
 .pr-events-row-count strong { font-size: 17px; font-variant-numeric: tabular-nums; }
 
-.pr-events-row-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+.pr-events-row-actions { display: grid; justify-items: end; gap: 4px; }
 .pr-events-row-actions .pr-button {
   min-height: 34px;
   padding: 0 12px;
   font-size: 13px;
 }
+.pr-events-row-actions .pr-events-switch-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pr-events-switch-hint svg { flex: none; }
 
 .pr-events-empty {
   display: grid;
@@ -218,32 +237,36 @@
   text-overflow: ellipsis;
 }
 
-.pr-events-dialog .pr-events-lock {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  font-size: 13px;
-}
-
-.pr-events-lock svg { flex: none; }
-
 @media (max-width: 1100px) {
-  .pr-events-list li { grid-template-columns: minmax(0, 1fr) 130px 230px; }
+  .pr-events-list li { grid-template-columns: minmax(0, 1fr) 120px 180px; }
   .pr-events-row-count, .pr-events-row-winner { display: none; }
 }
 
 @media (max-width: 640px) {
-  .pr-events { gap: 18px; }
-  .pr-events-head { flex-direction: column; align-items: stretch; gap: 14px; }
-  .pr-events-head h1 { font-size: 30px; }
-  .pr-events-current { grid-template-columns: minmax(0, 1fr); padding: 22px; }
+  .pr-events { gap: 20px; }
+  .pr-events-head {
+    grid-template-areas: "title action" "description description";
+    align-items: center;
+  }
+  .pr-events-head > h1 { font-size: 30px; }
+  .pr-events-current { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px; }
   .pr-events-current h2 { font-size: 28px; }
+  .pr-events-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+    margin-top: 12px;
+  }
+  .pr-events-facts dd { font-size: 20px; }
   .pr-events-other .pr-panel-header { padding: 18px 18px 14px; }
-  .pr-events-readonly { display: none; }
-  .pr-events-list li { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 18px; }
-  .pr-events-row-actions { grid-column: 1 / -1; justify-content: start; }
+  .pr-events-readonly { font-size: 12px; text-align: end; }
+  .pr-events-list li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 18px; }
+  .pr-events-row-actions:empty { display: none; }
+  .pr-events-row-actions { grid-column: 1 / -1; justify-items: start; }
   .pr-events-row-actions .pr-button { min-height: var(--target); }
+  .pr-events-dialog .pr-field input,
+  .pr-events-choice select { min-height: var(--target); }
+  .pr-events-choice select { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

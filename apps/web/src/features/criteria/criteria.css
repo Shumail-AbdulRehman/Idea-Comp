@@ -1,22 +1,25 @@
 .pr-criteria-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title action" "description action";
+  align-items: end;
+  gap: 6px 16px;
 }
 
 .pr-criteria-head h1 {
-  margin: 0 0 6px;
+  grid-area: title;
   color: var(--text);
-  font: 800 38px/1.05 var(--font-display);
+  font: 800 34px/1.1 var(--font-display);
   letter-spacing: -.02em;
 }
 
 .pr-criteria-head p {
+  grid-area: description;
   color: var(--text-2);
 }
 
-.pr-criteria-head .pr-button { flex: none; }
+.pr-criteria-head .pr-criteria-add { grid-area: action; }
+.pr-criteria-head:not(:has(p)) { row-gap: 0; }
 
 .pr-criteria-totals {
   display: flex;
@@ -88,6 +91,7 @@
 }
 
 .pr-criteria-text p {
+  margin-top: 2px;
   color: var(--text-2);
   font-size: 13px;
 }
@@ -100,13 +104,24 @@
 
 .pr-criteria-points span {
   display: block;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 12px;
 }
 
 .pr-criteria-actions {
+  display: grid;
+  gap: 0;
+}
+
+.pr-criteria-action-buttons {
   display: flex;
-  gap: 2px;
+  gap: 4px;
+}
+
+.pr-criteria-actions small {
+  padding-inline: 6px;
+  color: var(--text-2);
+  font-size: 12px;
 }
 
 .pr-criteria-actions .pr-button.pr-button-default {
@@ -122,18 +137,14 @@
   opacity: .35;
 }
 
-.pr-criteria-actions .pr-button.pr-criteria-remove {
-  color: var(--live-ink);
-}
-
-.pr-criteria-actions .pr-button.pr-criteria-remove:enabled:hover {
-  background: var(--live-bg);
+.pr-criteria-actions .pr-button.pr-criteria-wording {
+  width: auto;
+  padding-inline: 10px;
 }
 
 .pr-criteria-row.pr-criteria-editing {
   align-items: start;
-  background: var(--canvas);
-  box-shadow: inset 3px 0 0 var(--ink-950);
+  background: var(--sunken);
 }
 
 .pr-criteria-editing .pr-criteria-number {
@@ -186,9 +197,34 @@
 }
 
 .pr-criteria-empty {
-  padding: 20px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.pr-criteria-empty-icon {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  background: var(--sunken);
   color: var(--text-2);
 }
+
+.pr-criteria-empty h2 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.pr-criteria-empty p {
+  color: var(--text-2);
+}
+
+.pr-criteria-empty .pr-criteria-add { margin-top: 8px; }
 
 .pr-criteria-dialog.pr-dialog {
   width: min(520px, calc(100vw - 32px));
@@ -211,34 +247,39 @@
 
 @media (max-width: 640px) {
   .pr-criteria-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
+    grid-template-areas: "title action" "description description";
+    align-items: center;
   }
 
   .pr-criteria-head h1 {
     font-size: 30px;
   }
 
-  .pr-criteria-head .pr-button {
-    width: 100%;
-  }
-
   .pr-criteria-row {
     grid-template-columns: 32px minmax(0, 1fr) auto;
-    gap: 10px;
+    align-items: start;
+    gap: 8px 10px;
     padding: 12px 14px;
   }
 
   .pr-criteria-actions {
     grid-column: 2 / -1;
-    gap: 4px;
+  }
+
+  .pr-criteria-action-buttons {
+    gap: 8px;
+  }
+
+  .pr-criteria-actions:has(.pr-criteria-wording) {
+    justify-self: end;
   }
 
   .pr-criteria-actions .pr-button.pr-button-default {
-    width: 44px;
+    min-width: 44px;
     min-height: 44px;
   }
+
+  .pr-criteria-empty { padding-block: 36px; }
 
   .pr-criteria-totals .pr-badge, .pr-criteria-form-actions {
     margin-inline-start: 0;

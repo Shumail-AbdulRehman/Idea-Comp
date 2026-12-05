@@ -1,11 +1,16 @@
+.pr-control-heading { display: grid; gap: 8px; }
+.pr-control-heading h1 { font: 800 34px/1.1 var(--font-display); letter-spacing: -.01em; }
+.pr-control-heading p { color: var(--text-2); }
+
 .pr-panel.pr-control-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr);
+  grid-template-columns: minmax(0, 1fr);
   border: 0;
   background: var(--stage);
   color: var(--white);
   overflow: hidden;
 }
+.pr-panel.pr-control-stage[data-open] { grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr); }
 
 .pr-control-stage-now, .pr-control-stage-next {
   display: grid;
@@ -14,8 +19,8 @@
   overflow-wrap: anywhere;
 }
 
-.pr-control-stage-now { padding: 28px 32px 32px; gap: 12px; }
-.pr-control-stage-next { padding: 28px 28px 32px; gap: 14px; background: var(--stage-2); }
+.pr-control-stage-now { padding: 24px 32px; gap: 12px; }
+.pr-control-stage-next { padding: 24px; gap: 12px; background: var(--stage-2); }
 
 .pr-control-stage-cue {
   display: flex;
@@ -60,6 +65,7 @@
   background: var(--sunken);
   color: var(--text-2);
   font: 650 13px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
 }
 
 .pr-control-stage-team .pr-control-pitch {
@@ -69,6 +75,8 @@
 }
 
 .pr-control-stage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pr-control-stage-actions p { margin-block-start: 4px; color: var(--stage-text); font-size: 12px; }
+.pr-control-stage-actions .pr-button { padding-inline: 12px; }
 
 .pr-control-stage-actions .pr-button-ghost-on-dark:enabled { border-color: color-mix(in srgb, var(--stage-2) 75%, var(--stage-text)); }
 
@@ -83,7 +91,7 @@
   gap: 24px;
 }
 
-.pr-control-card { min-width: 0; padding: 20px 24px 22px; }
+.pr-control-card { min-width: 0; padding: 20px 24px; }
 .pr-control-card .pr-panel-header { margin-block-end: 12px; }
 .pr-control-muted { color: var(--text-2); }
 
@@ -97,7 +105,7 @@
 
 .pr-control-judge + .pr-control-judge { border-top: 1px solid var(--line); }
 .pr-control-judge-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.pr-control-judge-name small, .pr-control-judge-total { color: var(--text-3); font-size: 13px; }
+.pr-control-judge-name small, .pr-control-judge-total { color: var(--text-2); font-size: 13px; }
 .pr-control-judge-total strong { color: var(--text); font-size: 15px; }
 .pr-control-judge-flag.pr-badge { justify-self: start; max-width: 144px; white-space: normal; }
 
@@ -121,8 +129,11 @@
 .pr-control-lock-reason { display: flex; align-items: flex-start; gap: 6px; color: var(--text-2); font-size: 13px; }
 .pr-control-lock-reason svg { flex: none; margin-top: 2px; }
 
-.pr-control-matrix-scroll { position: relative; max-width: 100%; overflow-x: auto; }
-.pr-control-matrix table { width: 100%; min-width: 544px; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+.pr-control-matrix-key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-2); font-size: 12px; }
+.pr-control-matrix-key li { display: flex; align-items: center; gap: 6px; }
+.pr-control-matrix-key .pr-control-ballot { width: 16px; height: 16px; }
+.pr-control-matrix-scroll { max-width: 100%; overflow-x: auto; }
+.pr-control-matrix table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
 
 .pr-control-matrix th, .pr-control-matrix td {
   height: 44px;
@@ -138,6 +149,7 @@
 .pr-control-matrix th:last-child { width: 10%; }
 .pr-control-matrix th:last-child, .pr-control-matrix td:last-child { text-align: end; }
 .pr-control-matrix-team { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 650; overflow-wrap: anywhere; }
+.pr-control-matrix-seat { display: none; }
 
 .pr-control-ballot {
   display: inline-grid;
@@ -187,25 +199,33 @@
 }
 
 @media (max-width: 900px) {
-  .pr-panel.pr-control-stage, .pr-control-overview { grid-template-columns: minmax(0, 1fr); }
+  .pr-panel.pr-control-stage[data-open], .pr-control-overview { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
-  .pr-control-stage-now, .pr-control-stage-next { padding: 24px 28px; }
+  .pr-control-heading h1 { font-size: 28px; }
+  .pr-control-stage-now, .pr-control-stage-next { padding: 20px; }
   .pr-control-stage-presenter h2 { font-size: 40px; }
-  .pr-control-card { padding: 16px 18px; }
+  .pr-control-stage-actions .pr-button { padding-inline: 10px; }
+  .pr-control-card { padding: 16px; }
   .pr-control-overview { gap: 20px; }
 
   .pr-control-judge {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'name total' 'meter meter' 'flag flag';
+    grid-template-areas: 'name flag' 'meter total';
+    gap: 8px 12px;
   }
 
   .pr-control-judge-name { grid-area: name; }
-  .pr-control-judge-total { grid-area: total; }
+  .pr-control-judge-total { grid-area: total; justify-self: end; }
   .pr-control-meter { grid-area: meter; }
-  .pr-control-judge-flag.pr-badge { grid-area: flag; max-width: 100%; }
+  .pr-control-judge-flag.pr-badge { grid-area: flag; justify-self: end; max-width: 18ch; }
   .pr-control-matrix .pr-panel-action { margin-inline-start: 0; }
+  .pr-control-matrix th, .pr-control-matrix td { padding-inline: 4px; }
+  .pr-control-matrix th:first-child { width: 43%; }
+  .pr-control-matrix th:last-child { width: 12%; }
+  .pr-control-matrix-judge { display: none; }
+  .pr-control-matrix-seat { display: inline; }
+  .pr-control-matrix-team { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 6px; }
+  .pr-control-matrix-team .pr-badge { grid-column: 2; justify-self: start; }
 }
-
-/* The organizer frame renders this control alongside its shell. */

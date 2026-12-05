@@ -65,33 +65,41 @@ function BallotMatrix({ judges, rows }: { judges: Presentation['judges']; rows: 
   const visibleRows = filter === 'missing' ? rows.filter(row => row.submittedBy.size < judgeCount) : rows
   return <Panel className="pr-control-card pr-control-matrix" heading="Ballot matrix"
     action={<Segmented label="Filter ballot matrix" options={matrixFilters} value={filter} onChange={setFilter} />}>
-    {visibleRows.length ? <div className="pr-control-matrix-scroll" role="region" aria-label="Ballot matrix table" tabIndex={0}>
-      <table>
-        <thead><tr>
-          <th scope="col">Pitch</th>
-          {judges.map(judge => <th scope="col" key={judge.id} aria-label={judge.name} title={judge.name}>
-            {judge.name.split(/\s+/).find(part => part && !part.endsWith('.')) ?? judge.name}
-          </th>)}
-          <th scope="col" aria-label="Ballots in">In</th>
-        </tr></thead>
-        <tbody>{visibleRows.map(({ team, submittedBy, onStage, pitched }) => <tr key={team.id} data-on-stage={onStage || undefined}>
-          <th scope="row"><div className="pr-control-matrix-team">
-            <PitchNumber team={team} />{team.name}{onStage && <Badge tone="live" dot>On stage</Badge>}
-          </div></th>
-          {judges.map(judge => {
-            const received = submittedBy.has(judge.id)
-            const status = received ? 'submitted' : pitched ? 'owed' : 'not-yet'
-            return <td key={judge.id}>
-              <span className="pr-control-ballot" data-status={status}>
-                {received && <Check size={14} aria-hidden="true" />}
-                <span className="sr-only">{received ? 'Submitted' : pitched ? 'Owed' : 'Not yet'}</span>
-              </span>
-            </td>
-          })}
-          <td className={submittedBy.size === judgeCount ? 'pr-control-ballot-complete' : undefined}>{submittedBy.size}/{judgeCount}</td>
-        </tr>)}</tbody>
-      </table>
-    </div> : <p className="pr-control-muted">{filter === 'missing' ? 'No teams are missing ballots.' : 'Add teams to see their ballots here.'}</p>}
+    {visibleRows.length ? <>
+      <ul className="pr-control-matrix-key" aria-label="Ballot status key">
+        <li><span className="pr-control-ballot" data-status="submitted" aria-hidden="true"><Check size={12} /></span>Submitted</li>
+        <li><span className="pr-control-ballot" data-status="owed" aria-hidden="true" />Owed</li>
+        <li><span className="pr-control-ballot" data-status="not-yet" aria-hidden="true" />Not yet</li>
+      </ul>
+      <div className="pr-control-matrix-scroll" role="region" aria-label="Ballot matrix table" tabIndex={0}>
+        <table>
+          <thead><tr>
+            <th scope="col">Pitch</th>
+            {judges.map(judge => <th scope="col" key={judge.id} aria-label={judge.name} title={judge.name}>
+              <span className="pr-control-matrix-judge" aria-hidden="true">{judge.name.split(/\s+/).find(part => part && !part.endsWith('.')) ?? judge.name}</span>
+              <span className="pr-control-matrix-seat" aria-hidden="true">Seat {judge.seat}</span>
+            </th>)}
+            <th scope="col" aria-label="Ballots in">In</th>
+          </tr></thead>
+          <tbody>{visibleRows.map(({ team, submittedBy, onStage, pitched }) => <tr key={team.id} data-on-stage={onStage || undefined}>
+            <th scope="row"><div className="pr-control-matrix-team">
+              <PitchNumber team={team} /><span>{team.name}</span>{onStage && <Badge tone="live" dot>On stage</Badge>}
+            </div></th>
+            {judges.map(judge => {
+              const received = submittedBy.has(judge.id)
+              const status = received ? 'submitted' : pitched ? 'owed' : 'not-yet'
+              return <td key={judge.id}>
+                <span className="pr-control-ballot" data-status={status}>
+                  {received && <Check size={14} aria-hidden="true" />}
+                  <span className="sr-only">{received ? 'Submitted' : pitched ? 'Owed' : 'Not yet'}</span>
+                </span>
+              </td>
+            })}
+            <td className={submittedBy.size === judgeCount ? 'pr-control-ballot-complete' : undefined}>{submittedBy.size}/{judgeCount}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+    </> : <p className="pr-control-muted">{filter === 'missing' ? 'No teams are missing ballots.' : 'Add teams to see their ballots here.'}</p>}
   </Panel>
 }
 
@@ -102,6 +110,9 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
   const [toast, setToast] = useState<string | null>(null)
   const modal = useRef<HTMLDialogElement>(null)
   const lockReasonId = useId()
+  const previousHintId = useId()
+  const clearHintId = useId()
+  const jumpHintId = useId()
   const dialogTitleId = useId()
   const dialogDescriptionId = useId()
   const open = view.status === 'JUDGING'
@@ -159,8 +170,11 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
   }
 
   return <>
-    <h1 className="sr-only">Control room</h1>
-    <Panel className="pr-control-stage" padded={false} aria-label="Stage console">
+    <header className="pr-control-heading">
+      <h1>Control room</h1>
+      <p>Run the stage and track submitted ballots.</p>
+    </header>
+    <Panel className="pr-control-stage" data-open={open || undefined} padded={false} aria-label="Stage console">
       <div className="pr-control-stage-now">
         {current && <p className="pr-control-stage-cue"><span aria-hidden="true" />On stage · Pitch {formatPitch(current.pitchOrder)} of {view.teams.length}</p>}
         <div key={current?.id} className="pr-control-stage-presenter">
@@ -172,18 +186,29 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
         <p className="pr-control-stage-label">Next up</p>
         {next ? <>
           <p className="pr-control-stage-team"><PitchNumber team={next} />{next.name}</p>
-          <Button variant="live" size="large" disabled={busy}
+          <Button variant={canClose ? 'ghost-on-dark' : 'live'} size="large" disabled={busy}
             onClick={() => void moveStage({ action: 'next' }, next)}>
             Bring {next.name} on stage <ArrowRight size={16} aria-hidden="true" />
           </Button>
         </> : <p>{current ? 'This is the final pitch.' : 'There are no teams in the pitch order.'}</p>}
         <div className="pr-control-stage-actions">
-          <Button variant="ghost-on-dark" disabled={busy || !previous} title={previous ? undefined : 'There is no previous team.'}
-            onClick={() => void moveStage({ action: 'previous' }, previous)}><ChevronLeft size={16} aria-hidden="true" />Previous</Button>
-          <Button variant="ghost-on-dark" disabled={busy || !current} title={current ? undefined : 'The stage is already clear.'}
-            onClick={() => void moveStage({ action: 'select', teamId: null })}>Clear stage</Button>
-          <Button variant="ghost-on-dark" disabled={busy || !view.teams.length} onClick={() => showDialog('jump')}>Jump to…</Button>
+          <div>
+            <Button variant="ghost-on-dark" disabled={busy || !previous} aria-describedby={previous ? undefined : previousHintId}
+              onClick={() => void moveStage({ action: 'previous' }, previous)}><ChevronLeft size={16} aria-hidden="true" />Previous</Button>
+            {!previous && <p id={previousHintId}>No previous pitch.</p>}
+          </div>
+          <div>
+            <Button variant="ghost-on-dark" disabled={busy || !current} aria-describedby={current ? undefined : clearHintId}
+              onClick={() => void moveStage({ action: 'select', teamId: null })}>Clear stage</Button>
+            {!current && <p id={clearHintId}>Stage already clear.</p>}
+          </div>
+          <div>
+            <Button variant="ghost-on-dark" disabled={busy || !view.teams.length} aria-describedby={view.teams.length ? undefined : jumpHintId}
+              onClick={() => showDialog('jump')}>Jump to…</Button>
+            {!view.teams.length && <p id={jumpHintId}>No teams in the order.</p>}
+          </div>
         </div>
+        {busy && !dialog && <p role="status" className="pr-control-stage-label">Updating the stage…</p>}
       </div>}
     </Panel>
     {error && !dialog && <p role="alert" className="pr-control-error">{error}</p>}
@@ -196,7 +221,7 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
       </Panel> : open ? <Panel className="pr-control-card pr-control-close" heading="Close judging">
         {canClose ? <p>All {view.required} ballots are in. Closing makes the standings final and opens Results.</p> :
           <p><strong>{outstanding} {outstanding === 1 ? 'ballot' : 'ballots'}</strong> {outstanding === 1 ? 'is' : 'are'} still missing. Closing unlocks when every team has three.</p>}
-        <Button size="large" disabled={busy || !canClose} aria-describedby={canClose ? undefined : lockReasonId}
+        <Button variant={canClose ? 'primary' : 'secondary'} size="large" disabled={busy || !canClose} aria-describedby={canClose ? undefined : lockReasonId}
           onClick={() => showDialog('close')}>Close judging</Button>
         {!canClose && <p className="pr-control-lock-reason" id={lockReasonId}><LockKeyhole size={14} aria-hidden="true" />
           {!hasPanelAndTeams ? 'Closing requires three judges and at least one team.' : current && waitingToPitch > 0
@@ -226,9 +251,12 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
           </li>)}
         </ul> : dialog && <p id={dialogDescriptionId}>{actionDescription[dialog]}</p>}
         {error && dialog && <p className="pr-control-error" role="alert">{error}</p>}
+        {dialog === 'jump' && !open && <p>Open judging to use the stage controls.</p>}
+        {dialog && dialog !== 'jump' && !canConfirm[dialog] && <p>This action is unavailable because the judging status or ballot count changed.</p>}
         <div className="pr-control-dialog-actions">
-          <Button variant="quiet" type="button" disabled={busy} onClick={() => modal.current?.close()}>Cancel</Button>
-          {dialog && dialog !== 'jump' && <Button type="submit" disabled={busy || !canConfirm[dialog]}>{actionLabel[dialog]}</Button>}
+          {busy && dialog === 'jump' && <p role="status">Updating the stage…</p>}
+          <Button variant="quiet" type="button" disabled={busy} autoFocus onClick={() => modal.current?.close()}>Cancel</Button>
+          {dialog && dialog !== 'jump' && <Button type="submit" disabled={busy || !canConfirm[dialog]}>{busy ? 'Working…' : actionLabel[dialog]}</Button>}
         </div>
       </form>
     </dialog>

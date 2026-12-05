@@ -1,7 +1,7 @@
 .pr-setup-page { display: grid; gap: 24px; min-width: 0; }
 .pr-setup-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
-.pr-setup-title { display: grid; gap: 6px; min-width: 0; }
-.pr-setup-title h1 { font: 800 38px/1.05 var(--font-display); letter-spacing: -.02em; }
+.pr-setup-title { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.pr-setup-title h1 { font: 800 34px/1.1 var(--font-display); letter-spacing: -.01em; }
 .pr-setup-title p { color: var(--text-2); }
 .pr-setup-lock { display: flex; align-items: baseline; gap: 8px; color: var(--text-2); font-size: 14px; }
 .pr-setup-lock svg { flex: none; align-self: start; margin-top: 3px; }
@@ -16,6 +16,9 @@
   min-width: 0;
 }
 .pr-setup-head-actions { flex: none; }
+.pr-setup-action-slot { display: contents; }
+.pr-setup-locked-action { display: grid; justify-items: end; gap: 4px; }
+.pr-setup-locked-action p { color: var(--text-2); font-size: 13px; text-align: end; }
 .pr-team-roster-toolbar { justify-content: space-between; gap: 12px; }
 .pr-team-search { position: relative; width: min(280px, 100%); }
 .pr-team-search svg {
@@ -55,14 +58,17 @@
   font-weight: 650;
 }
 .pr-roster-team { min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 700; text-align: start; }
-.pr-roster-team a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pr-roster-team a { display: grid; justify-items: start; align-content: center; }
+.pr-roster-team a:hover > span { text-decoration: underline; text-underline-offset: 3px; }
 .pr-roster-team small { display: block; color: var(--text-2); font-size: 13px; font-weight: 400; }
 .pr-roster-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .pr-roster-badges .pr-badge { white-space: normal; }
 .pr-roster-status > div { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
 .pr-roster-ballots { min-width: 34px; text-align: end; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pr-roster-team > a, .pr-roster-team > small, .pr-roster-pitch { transition: opacity 180ms ease; }
-.pr-team-roster-row[data-inactive] :is(.pr-roster-team > a, .pr-roster-team > small, .pr-roster-pitch) { opacity: .55; }
+.pr-roster-ballot-label { display: none; }
+.pr-roster-team > a, .pr-roster-pitch { transition: color 180ms ease; }
+.pr-team-roster-row[data-inactive] .pr-roster-team > a { color: var(--text-2); }
+.pr-team-roster-row[data-inactive] .pr-roster-pitch { background: var(--canvas); }
 .pr-roster-actions, .pr-judge-seat-actions { display: flex; align-items: center; }
 .pr-roster-actions { gap: 4px; }
 .pr-judge-seat-actions { flex-wrap: wrap; gap: 8px; }
@@ -72,11 +78,21 @@
   font-size: 13px;
 }
 .pr-roster-actions > .pr-roster-toggle { width: 118px; flex: none; }
-.pr-roster-actions > .pr-setup-icon.pr-roster-delete { color: var(--live-ink); }
 .pr-roster-action-error { max-width: 24ch; margin-block-start: 4px; font-size: 13px; overflow-wrap: anywhere; }
-.pr-team-roster-empty { padding: 24px; }
-.pr-team-roster-empty h2 { font-size: 18px; font-weight: 650; }
-.pr-team-roster-empty p { margin: 4px 0 12px; color: var(--text-2); }
+.pr-team-roster-empty, .pr-roster-empty { display: grid; justify-items: center; gap: 8px; padding: 40px 24px; text-align: center; }
+.pr-team-roster-empty h2, .pr-roster-empty h2 { font: 800 24px/1.15 var(--font-display); }
+.pr-team-roster-empty p, .pr-roster-empty p { color: var(--text-2); }
+.pr-roster-empty .pr-button, .pr-team-roster-empty .pr-button { margin-block-start: 8px; }
+.pr-roster-empty-icon {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  margin-block-end: 4px;
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--text-2);
+}
 
 .pr-judge-seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .pr-judge-seat { display: grid; align-content: start; gap: 12px; padding: 24px; overflow-wrap: anywhere; }
@@ -87,6 +103,8 @@
   letter-spacing: -.01em;
 }
 .pr-judge-seat-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.pr-judge-seat[data-unassigned] { background: var(--canvas); border-style: dashed; }
+.pr-judge-seat[data-unassigned] h2 { color: var(--text-2); }
 .pr-setup-icon.pr-button-default, .pr-copy-id.pr-button-default {
   flex: none;
   min-width: 36px;
@@ -109,8 +127,6 @@
 .pr-judge-login-id span, .pr-judge-login-id small { color: var(--text-2); font-size: 12px; }
 .pr-judge-login-id strong { font-size: 14px; user-select: all; }
 .pr-judge-login-id small { flex-basis: 100%; }
-.pr-setup-danger.pr-button-secondary:enabled { color: var(--live-ink); }
-
 .pr-setup-dialog.pr-dialog, .pr-setup-confirm.pr-dialog {
   width: min(480px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
@@ -142,7 +158,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pr-team-delete-dialog[open] { animation-name: pr-team-dialog-fade; }
-  .pr-roster-team > a, .pr-roster-team > small, .pr-roster-pitch { transition: none; }
+  .pr-roster-team > a, .pr-roster-pitch { transition: none; }
 }
 
 .pr-setup-dialog-heading {
@@ -227,6 +243,8 @@
 .pr-member-remove { justify-self: end; }
 .pr-csv-preview h3 { font-weight: 650; }
 .pr-csv-preview ul { max-height: 215px; overflow-y: auto; padding: 8px 0; }
+.pr-csv-preview-action { display: grid; justify-items: start; gap: 4px; }
+.pr-csv-preview-action p { color: var(--text-2); font-size: 13px; }
 
 @media (min-width: 641px) {
   .pr-setup-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -243,10 +261,13 @@
 }
 
 @media (max-width: 640px) {
-  .pr-setup-page { gap: 16px; }
+  .pr-setup-page { gap: 20px; }
   .pr-setup-heading { flex-direction: column; align-items: stretch; gap: 16px; }
-  .pr-setup-title h1 { font-size: 30px; }
-  .pr-setup-head-actions > .pr-button { flex: 1; }
+  .pr-setup-title h1 { font-size: 28px; }
+  .pr-setup-head-actions > .pr-button,
+  .pr-setup-head-actions > .pr-setup-action-slot > .pr-button { flex: 1; }
+  .pr-setup-locked-action { justify-items: start; }
+  .pr-setup-locked-action p { text-align: start; }
   .pr-team-search { width: 100%; }
   .pr-team-search input[type='search'], .pr-setup-head-actions > .pr-button { min-height: var(--target); }
   .pr-team-roster-table, .pr-team-roster-table tbody { display: block; }
@@ -260,13 +281,24 @@
   }
   .pr-team-roster-table .pr-team-roster-row > :is(th, td) { width: auto; padding: 0; }
   .pr-roster-pitch { min-width: 36px; }
+  .pr-roster-team a { min-height: var(--target); }
   .pr-roster-status > div { flex-direction: column-reverse; align-items: end; gap: 4px; }
+  .pr-roster-ballot-label { display: block; font-size: 12px; }
   .pr-roster-action-cell { grid-column: 2 / -1; }
+  .pr-roster-actions { gap: 8px; }
   .pr-roster-actions > .pr-button-default, .pr-judge-seat-actions > .pr-button-default,
   .pr-setup-icon.pr-button-default, .pr-copy-id.pr-button-default { min-height: var(--target); }
   .pr-setup-icon.pr-button-default, .pr-copy-id.pr-button-default { min-width: var(--target); }
   .pr-judge-seat { gap: 8px; padding: 16px; }
+  .pr-judge-seats[data-all-unassigned] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pr-judge-seats[data-all-unassigned] .pr-judge-seat { padding: 12px 8px; text-align: center; }
+  .pr-judge-seats[data-all-unassigned] .pr-judge-seat h2 { font: 650 13px/1.2 var(--font-ui); }
   .pr-judge-login-id { padding-block: 0; }
   .pr-setup-dialog-heading { padding-inline: 16px; }
   .pr-setup-dialog-body, .pr-setup-confirm.pr-dialog { padding: 16px; }
+  .pr-setup-dialog .pr-field :is(input:not([type='checkbox']), textarea),
+  .pr-setup-dialog :is(.pr-project-fields, .pr-team-form-notes) summary { min-height: var(--target); }
+  .pr-setup-dialog .pr-setup-check { min-height: var(--target); }
+  .pr-setup-back { min-width: var(--target); }
+  .pr-setup-back + .pr-team-profile .pr-team-profile-contact { min-height: var(--target); }
 }

@@ -66,7 +66,7 @@ it('brings the next team on stage and reports the updated presenter to the organ
   fireEvent.click(screen.getByRole('button', { name: 'Bring Delta on stage' }))
 
   expect(send).toHaveBeenCalledWith({ type: 'presenter', command: { action: 'next' } })
-  expect((await screen.findByRole('status')).textContent).toBe('Delta is on stage. Judges see it within 4 seconds.')
+  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Delta is on stage. Judges see it within 4 seconds.'))
 })
 
 it('offers previous, clear and an explicit team jump', async () => {
@@ -88,6 +88,17 @@ it('offers previous, clear and an explicit team jump', async () => {
 
   expect(send).toHaveBeenLastCalledWith({ type: 'presenter', command: { action: 'select', teamId: 'a' } })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+it('shows a visible reason beside stage controls that cannot be used', () => {
+  render(<PresentationPage view={{ ...view, currentTeamId: null, teams: [] }} send={vi.fn()} />)
+  for (const [name, reason] of [
+    ['Previous', 'No previous pitch.'], ['Clear stage', 'Stage already clear.'], ['Jump to…', 'No teams in the order.'],
+  ] as const) {
+    const action = screen.getByRole<HTMLButtonElement>('button', { name })
+    expect(action.disabled).toBe(true)
+    expect(document.getElementById(action.getAttribute('aria-describedby') ?? '')).toBe(screen.getByText(reason))
+  }
 })
 
 it('shows the failure inline and leaves the toast hidden when bringing a team on stage fails', async () => {
@@ -205,7 +216,12 @@ function renderControlRoom(path: string, events: EventSummary[]) {
     throw new Error('Unexpected request to ' + url)
   })
   vi.stubGlobal('fetch', fetchMock)
-  const router = createMemoryRouter([...routes, { path: '/organizer/events', element: <h1>Events</h1> }], {
+  const router = createMemoryRouter([
+    ...routes,
+    { path: '/organizer/events', element: <h1>Events</h1> },
+    { path: '/organizer/events/:eventId/teams', element: <h1>Teams</h1> },
+    { path: '/organizer/events/:eventId/results', element: <h1>Results</h1> },
+  ], {
     initialEntries: [path],
   })
   render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>)
@@ -215,6 +231,7 @@ function renderControlRoom(path: string, events: EventSummary[]) {
 it('redirects the organizer entry to the current event and renders the stage and close panel', async () => {
   const { router } = renderControlRoom('/organizer', [current, upcoming])
   expect(await screen.findByRole('heading', { name: 'Gamma' })).toBeDefined()
+  expect(screen.getByRole('heading', { level: 1, name: 'Control room' })).toBeDefined()
   expect(screen.getByRole('region', { name: 'Close judging' })).toBeDefined()
   expect(router.state.location.pathname).toBe(eventPaths(current.id).controlRoom)
 })
@@ -225,18 +242,18 @@ it('redirects the organizer entry to Events when no event exists', async () => {
   expect(router.state.location.pathname).toBe('/organizer/events')
 })
 
-it('shows the Setup event notice without requesting presentation data', async () => {
-  const { fetchMock } = renderControlRoom(eventPaths(upcoming.id).controlRoom, [current, upcoming])
-  expect(await screen.findByRole('heading', { name: upcoming.name + ' is not the current event.' })).toBeDefined()
-  expect(screen.getByText('Make it current from Events to start judging.')).toBeDefined()
-  expect(screen.getByRole('link', { name: 'Events' }).getAttribute('href')).toBe('/organizer/events')
+it('opens Teams for a non-current Setup event without requesting presentation data', async () => {
+  const { router, fetchMock } = renderControlRoom(eventPaths(upcoming.id).controlRoom, [current, upcoming])
+  expect(await screen.findByRole('heading', { name: 'Teams' })).toBeDefined()
+  expect(router.state.location.pathname).toBe(eventPaths(upcoming.id).teams)
   expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/organizer/presentation')
 })
 
-it('links a completed past event to its results without requesting presentation data', async () => {
+it('opens Results for a completed past event without requesting presentation data', async () => {
   const past = { ...upcoming, status: 'COMPLETED' as const, startedAt: date, completedAt: date }
-  const { fetchMock } = renderControlRoom(eventPaths(past.id).controlRoom, [current, past])
-  expect(await screen.findByRole('link', { name: 'View Results' })).toHaveProperty('href', window.location.origin + eventPaths(past.id).results)
+  const { router, fetchMock } = renderControlRoom(eventPaths(past.id).controlRoom, [current, past])
+  expect(await screen.findByRole('heading', { name: 'Results' })).toBeDefined()
+  expect(router.state.location.pathname).toBe(eventPaths(past.id).results)
   expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/organizer/presentation')
 })
 

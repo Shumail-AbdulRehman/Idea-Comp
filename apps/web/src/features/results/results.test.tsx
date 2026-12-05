@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { EventSummary } from '@pitchrank/contracts/events'
 import type { Results } from '@pitchrank/contracts/results'
 import { MemoryRouter, useLocation, useRoutes } from 'react-router-dom'
@@ -99,14 +99,21 @@ describe('Organizer results', () => {
     'shows the control room link and %s event status after a 409',
     async (status, label) => {
       const fetcher = openResults(status)
+      expect(await screen.findByRole('heading', { level: 1, name: 'Results' })).toBeDefined()
       expect(await screen.findByRole('heading', { name: 'Results appear when judging closes' })).toBeDefined()
       expect(screen.getByRole('link', { name: 'Go to the control room' }).getAttribute('href')).toBe(eventPaths(competitionId).controlRoom)
-      expect(within(screen.getByRole('banner')).getByRole('status').textContent).toBe(label)
-      await waitFor(() => expect(screen.getByRole('banner').querySelector('img')?.src).toBe('https://example.test/launchpad.png'))
+      expect(screen.getAllByRole('status').some(element => element.textContent === label)).toBe(true)
+      expect(screen.getByRole('link', { name: 'PitchRank' }).getAttribute('href')).toBe('/organizer/events')
       expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull()
       expect(fetcher).toHaveBeenCalledWith(`/api/results/${competitionId}`, expect.any(Object))
     },
   )
+
+  it('explains how to run judging for a non-current Setup event', async () => {
+    openResults('SETUP', { isPast: true })
+    expect(await screen.findByText('Make this event current from the event header to run judging.')).toBeDefined()
+    expect(screen.queryByRole('link', { name: 'Go to the control room' })).toBeNull()
+  })
 
   it('opens the requested past event and links to its read-only records', async () => {
     const fetcher = openResults('COMPLETED', { isPast: true })
@@ -114,22 +121,22 @@ describe('Organizer results', () => {
     expect(fetcher).toHaveBeenCalledWith(`/api/results/${competitionId}`, expect.any(Object))
     expect(fetcher).not.toHaveBeenCalledWith('/api/organizer/presentation', expect.any(Object))
 
-    const archiveTabs = within(screen.getByRole('navigation', { name: 'Past event' }))
+    const eventTabs = screen.getByRole('navigation', { name: 'Event workspace' })
     const paths = eventPaths(competitionId)
     for (const [name, path] of [
       ['Results', paths.results], ['Teams', paths.teams], ['Judges', paths.judges], ['Criteria', paths.criteria],
     ] as const) {
-      expect(archiveTabs.getByRole('link', { name }).getAttribute('href')).toBe(path)
+      expect(within(eventTabs).getByRole('link', { name }).getAttribute('href')).toBe(path)
     }
-    expect(archiveTabs.getByRole('link', { name: 'Results' }).getAttribute('aria-current')).toBe('page')
-    const banner = within(await screen.findByRole('note'))
-    expect(banner.getByRole('link', { name: 'Back to Launchpad 27' }).getAttribute('href'))
-      .toBe(eventPaths(currentEventId).controlRoom)
+    expect(within(eventTabs).getByRole('link', { name: 'Results' }).getAttribute('aria-current')).toBe('page')
+    expect(within(eventTabs).queryByRole('link', { name: 'Control room' })).toBeNull()
+    expect(screen.getByText('Read only')).toBeDefined()
+    expect(within(screen.getByRole('main')).queryByRole('navigation')).toBeNull()
   })
 
   it('redirects legacy results to the current event without archive navigation', async () => {
     const fetcher = openResults('COMPLETED', { legacy: true })
-    expect(await screen.findByRole('heading', { name: 'Final results' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: 'Results' })).toBeDefined()
     expect(screen.getByLabelText('Current path').textContent).toBe(eventPaths(competitionId).results)
     expect(fetcher).toHaveBeenCalledWith(`/api/results/${competitionId}`, expect.any(Object))
     expect(screen.queryByRole('navigation', { name: 'Past event' })).toBeNull()
@@ -138,7 +145,7 @@ describe('Organizer results', () => {
 
   it('puts every team placed 1st to 3rd on the podium, ties included, and lists full standings in order', async () => {
     openResults('COMPLETED')
-    expect(await screen.findByRole('heading', { name: 'Final results' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: 'Results' })).toBeDefined()
     expect(screen.getByText('All 12 ballots counted. Ties share a rank.')).toBeDefined()
     const podium = within(screen.getByRole('list', { name: 'Podium' }))
     expect(podium.getAllByRole('heading').map(element => element.textContent)).toEqual([

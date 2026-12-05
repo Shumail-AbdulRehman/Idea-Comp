@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Archive, ArrowRight, Check, CircleAlert, Lock, Plus } from 'lucide-react'
+import { Archive, ArrowRight, Check, ChevronRight, CircleAlert, Lock, Plus } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createEventInput, type EventSummary } from '@pitchrank/contracts/events'
 import { Badge } from '../../shared/ui/badge'
 import { Button } from '../../shared/ui/button'
 import { Panel } from '../../shared/ui/panel'
-import { eventPaths, useCreateEvent, useMakeCurrent } from '../organizer-event/event-api'
+import { eventPaths, useCreateEvent } from '../organizer-event/event-api'
+import { MakeCurrentDialog } from '../presentation/organizer-frame'
 import './events.css'
 
 const eventDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
@@ -21,10 +22,10 @@ function CurrentEvent({ event }: { event: EventSummary }) {
   const titleId = useId()
   return <section className="pr-events-current" aria-labelledby={titleId}>
     <div>
-      <p className="pr-events-current-cue">
-        {event.status === 'JUDGING' && <Badge className="pr-events-air" tone="live" dot aria-hidden="true" />}
-        Current event
-      </p>
+      <div className="pr-events-current-cue">
+        <span>Current event</span>
+        <EventStatus status={event.status} />
+      </div>
       <h2 id={titleId}>{event.name}</h2>
       {event.edition && <p className="pr-events-edition">{event.edition}</p>}
       <dl className="pr-events-facts">
@@ -46,14 +47,28 @@ function EventStatus({ status }: { status: EventSummary['status'] }) {
   return <Badge>Setup</Badge>
 }
 
-function OtherEvents({ events, onMakeCurrent }: { events: EventSummary[]; onMakeCurrent: (event: EventSummary) => void }) {
+function OtherEvents({ events, switchLocked, onMakeCurrent }: {
+  events: EventSummary[]
+  switchLocked: boolean
+  onMakeCurrent: (event: EventSummary) => void
+}) {
   return <Panel className="pr-events-other" padded={false} heading="Other events"
     action={<p className="pr-events-readonly">Completed events are read-only</p>}>
     <ul className="pr-events-list" role="list">
       {events.map(event => {
-        const paths = eventPaths(event.id)
+        const nameId = 'pr-event-name-' + event.id
+        const detailsId = 'pr-event-details-' + event.id
+        const switchHintId = 'pr-event-switch-' + event.id
         return <li key={event.id}>
-          <div className="pr-events-row-name"><strong>{event.name}</strong><small>{eventDetails(event)}</small></div>
+          <div className="pr-events-row-name">
+            <Link to={eventPaths(event.id).controlRoom} aria-labelledby={nameId} aria-describedby={detailsId}>
+              <span>
+                <strong id={nameId}>{event.name}</strong>
+                <small id={detailsId}>{eventDetails(event)}</small>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
           <div><EventStatus status={event.status} /></div>
           <div className="pr-events-row-count"><strong>{event.activeTeamCount}</strong><small>teams</small></div>
           <div className="pr-events-row-count"><strong>{event.activeCriterionCount}</strong><small>criteria</small></div>
@@ -62,10 +77,12 @@ function OtherEvents({ events, onMakeCurrent }: { events: EventSummary[]; onMake
               : <small>{event.status === 'COMPLETED' ? 'No winner' : 'Not judged yet'}</small>}
           </div>
           <div className="pr-events-row-actions">
-            {event.status === 'COMPLETED' && <Button asChild variant="secondary"><Link to={paths.results}>View results</Link></Button>}
             {event.status === 'SETUP' && <>
-              <Button asChild variant="secondary"><Link to={paths.criteria}>Set up</Link></Button>
-              <Button type="button" variant="secondary" onClick={() => onMakeCurrent(event)}>Make current</Button>
+              <Button type="button" variant="secondary" aria-describedby={switchLocked ? switchHintId : undefined}
+                onClick={() => onMakeCurrent(event)}>Make current</Button>
+              {switchLocked && <small id={switchHintId} className="pr-events-switch-hint">
+                <Lock size={12} aria-hidden="true" /> After judging closes
+              </small>}
             </>}
           </div>
         </li>
@@ -81,7 +98,11 @@ function copySourceLabel(event: EventSummary) {
   return `${event.name} · ${count} ${criteria}${range}`
 }
 
-function NewEvent({ events, csrfToken }: { events: EventSummary[]; csrfToken: string }) {
+function NewEvent({ events, csrfToken, onClose }: {
+  events: EventSummary[]
+  csrfToken: string
+  onClose: () => void
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
   const nameField = useRef<HTMLInputElement>(null)
@@ -91,22 +112,17 @@ function NewEvent({ events, csrfToken }: { events: EventSummary[]; csrfToken: st
   const nameErrorId = useId()
   const copyId = useId()
   const noneId = useId()
-  const [source, setSource] = useState<'copy' | 'none'>('none')
-  const [copyEventId, setCopyEventId] = useState('')
+  const firstSource = events.find(event => event.status === 'COMPLETED') ?? events[0]
+  const [source, setSource] = useState<'copy' | 'none'>(firstSource ? 'copy' : 'none')
+  const [copyEventId, setCopyEventId] = useState(firstSource?.id ?? '')
   const [nameError, setNameError] = useState('')
   const create = useCreateEvent(csrfToken)
   const navigate = useNavigate()
 
-  function open() {
-    const firstSource = events.find(event => event.status === 'COMPLETED') ?? events[0]
-    create.reset()
-    setNameError('')
-    setSource(firstSource ? 'copy' : 'none')
-    setCopyEventId(firstSource?.id ?? '')
-    dialog.current?.querySelector('form')?.reset()
-    dialog.current?.showModal()
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal()
     cancel.current?.focus()
-  }
+  }, [])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -128,15 +144,15 @@ function NewEvent({ events, csrfToken }: { events: EventSummary[]; csrfToken: st
     } })
   }
 
-  return <>
-    <Button type="button" className="pr-events-new-trigger" onClick={open}>
-      <Plus size={16} aria-hidden="true" /> New event
-    </Button>
-    <dialog ref={dialog} className="pr-dialog pr-events-dialog pr-events-create" aria-labelledby={titleId} aria-describedby={descriptionId}
+  return (
+    <dialog ref={dialog} className="pr-dialog pr-events-dialog pr-events-create" aria-labelledby={titleId}
+      aria-describedby={descriptionId} onClose={onClose}
       onCancel={event => { if (create.isPending) event.preventDefault() }}>
       <form onSubmit={submit} noValidate>
-        <h2 id={titleId}>New event</h2>
-        <p id={descriptionId}>New events start in Setup. Add judges and teams inside the event.</p>
+        <header>
+          <h2 id={titleId}>New event</h2>
+          <p id={descriptionId}>New events start in Setup. Add judges and teams inside the event.</p>
+        </header>
         <div className="pr-field">
           <label htmlFor={nameId}>Event name</label>
           <input id={nameId} ref={nameField} name="name" maxLength={120} required autoComplete="off" disabled={create.isPending}
@@ -169,56 +185,14 @@ function NewEvent({ events, csrfToken }: { events: EventSummary[]; csrfToken: st
           </div>
         </fieldset>
         {create.error && <p role="alert" className="pr-error">{create.error.message}</p>}
+        {create.isPending && <p role="status">Creating your event…</p>}
         <div className="pr-dialog-actions">
           <Button ref={cancel} type="button" variant="secondary" disabled={create.isPending} onClick={() => dialog.current?.close()}>Cancel</Button>
           <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Creating event…' : 'Create event'}</Button>
         </div>
       </form>
     </dialog>
-  </>
-}
-
-function MakeCurrent({ target, currentEvent, csrfToken, onClose }: {
-  target: EventSummary
-  currentEvent: EventSummary | undefined
-  csrfToken: string
-  onClose: () => void
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const cancel = useRef<HTMLButtonElement>(null)
-  const titleId = useId()
-  const descriptionId = useId()
-  const reasonId = useId()
-  const makeCurrent = useMakeCurrent(csrfToken)
-  const locked = currentEvent?.status === 'JUDGING'
-
-  useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal()
-    cancel.current?.focus()
-  }, [])
-
-  return <dialog ref={dialog} className="pr-dialog pr-events-dialog" aria-labelledby={titleId}
-    aria-describedby={locked ? `${descriptionId} ${reasonId}` : descriptionId} onClose={onClose}
-    onCancel={event => { if (makeCurrent.isPending) event.preventDefault() }}>
-    <h2 id={titleId}>Make {target.name} current?</h2>
-    <p id={descriptionId}>{locked
-      ? `${currentEvent.name} is still judging. Close judging before making ${target.name} current.`
-      : currentEvent
-        ? `Judges will sign in to ${target.name} once it replaces ${currentEvent.name} as the current event.`
-        : `Judges will sign in to ${target.name} when it becomes current.`}</p>
-    {locked && <p className="pr-events-lock" id={reasonId}>
-      <Lock size={14} aria-hidden="true" /> Available once {currentEvent.name} is completed.
-    </p>}
-    {makeCurrent.error && <p role="alert" className="pr-error">{makeCurrent.error.message}</p>}
-    <div className="pr-dialog-actions">
-      <Button ref={cancel} type="button" variant="secondary" disabled={makeCurrent.isPending}
-        onClick={() => dialog.current?.close()}>{currentEvent ? `Keep ${currentEvent.name}` : 'Cancel'}</Button>
-      <Button type="button" disabled={locked || makeCurrent.isPending} aria-describedby={locked ? reasonId : undefined}
-        onClick={() => makeCurrent.mutate(target.id, { onSuccess: () => dialog.current?.close() })}>
-        {makeCurrent.isPending ? 'Making current…' : 'Make current'}
-      </Button>
-    </div>
-  </dialog>
+  )
 }
 
 export function EventsPage({ events, currentEvent, csrfToken }: {
@@ -227,24 +201,30 @@ export function EventsPage({ events, currentEvent, csrfToken }: {
   csrfToken: string
 }) {
   const [target, setTarget] = useState<EventSummary>()
+  const [creating, setCreating] = useState(false)
   const otherEvents = events.filter(event => !event.isCurrent)
   const hasEvents = events.length > 0
+  const newEventTrigger = <Button type="button" className="pr-events-new-trigger" onClick={() => setCreating(true)}>
+    <Plus size={16} aria-hidden="true" /> New event
+  </Button>
 
   return <div className="pr-events">
     <header className="pr-events-head">
-      <div><h1>Events</h1>
-        {hasEvents && <p>One event is current at a time. Judges always sign in to the current event.</p>}
-      </div>
-      {hasEvents && <NewEvent events={events} csrfToken={csrfToken} />}
+      <h1>Events</h1>
+      {hasEvents && <p>Judges sign in to the current event.</p>}
+      {hasEvents && newEventTrigger}
     </header>
     {currentEvent && <CurrentEvent event={currentEvent} />}
-    {otherEvents.length > 0 && <OtherEvents events={otherEvents} onMakeCurrent={setTarget} />}
+    {otherEvents.length > 0 && <OtherEvents events={otherEvents} switchLocked={currentEvent?.status === 'JUDGING'}
+      onMakeCurrent={setTarget} />}
     {!hasEvents && <Panel className="pr-events-empty" padded={false} aria-label="No events yet">
       <span className="pr-events-empty-icon"><Archive size={22} aria-hidden="true" /></span>
       <h2>No events yet</h2>
       <p>Create your first event, then add its judges, teams and criteria.</p>
-      <NewEvent events={events} csrfToken={csrfToken} />
+      {newEventTrigger}
     </Panel>}
-    {target && <MakeCurrent target={target} currentEvent={currentEvent} csrfToken={csrfToken} onClose={() => setTarget(undefined)} />}
+    {creating && <NewEvent events={events} csrfToken={csrfToken} onClose={() => setCreating(false)} />}
+    {target && <MakeCurrentDialog target={target} currentEvent={currentEvent} csrfToken={csrfToken}
+      onClose={() => setTarget(undefined)} />}
   </div>
 }

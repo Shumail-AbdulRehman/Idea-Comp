@@ -12,7 +12,10 @@ import type { Update } from './setup'
 beforeAll(() => {
   Object.defineProperties(HTMLDialogElement.prototype, {
     showModal: { configurable: true, value(this: HTMLDialogElement) { this.setAttribute('open', '') } },
-    close: { configurable: true, value(this: HTMLDialogElement) { this.removeAttribute('open') } },
+    close: { configurable: true, value(this: HTMLDialogElement) {
+      this.removeAttribute('open')
+      this.dispatchEvent(new Event('close'))
+    } },
   })
 })
 
@@ -40,18 +43,19 @@ const sampleTeam = {
 
 const sampleJudge = { id: 'judge-cove', displayName: 'Alex Rivera', loginId: 'PR-0123456789AB', seat: 1, active: true }
 
-function renderSetup(section: 'teams' | 'judges', { teamId, judging = false, completed = false, team = sampleTeam, teams }: {
+function renderSetup(section: 'teams' | 'judges', { teamId, judging = false, completed = false, team = sampleTeam, teams, judges = [sampleJudge] }: {
   teamId?: string
   judging?: boolean
   completed?: boolean
   team?: Setup['teams'][number]
   teams?: Setup['teams']
+  judges?: Setup['judges']
 } = {}) {
   const update = vi.fn<Update>(async () => {})
   render(<MemoryRouter><OrganizerRosterPage section={section} teamId={teamId} update={update}
     preview={async () => ({ rows: [], errors: [] })} data={{
       competition: { id: 'event', name: 'RIXON 26', slug: 'rixon-26', status: completed ? 'COMPLETED' : judging ? 'JUDGING' : 'SETUP', logoUrl: null },
-      teams: teams ?? [team], judges: [sampleJudge], rubric: [],
+      teams: teams ?? [team], judges, rubric: [],
     }} /></MemoryRouter>)
   return update
 }
@@ -201,6 +205,44 @@ it('adds a named judge with a password', async () => {
   expect(update).toHaveBeenCalledExactlyOnceWith('/judges', 'POST', { displayName: 'Daniel Jones', password: 'fixture-pass-1234' })
 })
 
+it('names the event and offers one Add judge action when all three seats are empty', () => {
+  renderSetup('judges', { judges: [] })
+  expect(screen.getByRole('heading', { level: 1, name: 'Judges for RIXON 26' })).toBeDefined()
+  expect(screen.getByText("Each event has its own judges. Judge IDs from other events don't work here.")).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'No judges yet' })).toBeDefined()
+  expect(screen.getAllByRole('heading', { name: 'Unassigned' })).toHaveLength(3)
+  fireEvent.click(screen.getByRole('button', { name: 'Add judge' }))
+  expect(screen.getByRole('dialog', { name: 'Add judge' })).toBeDefined()
+})
+
+it('keeps the Add judge dialog open through the first roster update and returns focus to the moved action', async () => {
+  const update = vi.fn<Update>(async () => rerender(view([sampleJudge])))
+  const view = (judges: Setup['judges']) => <MemoryRouter><OrganizerRosterPage section="judges" update={update}
+    preview={async () => ({ rows: [], errors: [] })} data={{
+      competition: { id: 'event', name: 'RIXON 26', slug: 'rixon-26', status: 'SETUP', logoUrl: null },
+      teams: [], judges, rubric: [],
+    }} /></MemoryRouter>
+  const { rerender } = render(view([]))
+  fireEvent.click(screen.getByRole('button', { name: 'Add judge' }))
+  const dialog = screen.getByRole('dialog', { name: 'Add judge' })
+  fireEvent.change(within(dialog).getByLabelText(/^Judge name/), { target: { value: sampleJudge.displayName } })
+  fireEvent.change(within(dialog).getByLabelText(/^Password/), { target: { value: 'fixture-pass-1234' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Add judge' }))
+  expect(await within(dialog).findByText('Judge added.')).toBeDefined()
+  expect(screen.queryByRole('heading', { name: 'No judges yet' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Add judge' })).toBe(dialog)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add judge' }))
+})
+
+it('offers Add team in the empty roster and omits its filters', () => {
+  renderSetup('teams', { teams: [] })
+  expect(screen.getByRole('heading', { name: 'No teams yet' })).toBeDefined()
+  expect(screen.queryByRole('searchbox', { name: 'Search teams' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Add team' }))
+  expect(screen.getByRole('dialog', { name: 'Add team' })).toBeDefined()
+})
+
 it('allows disabling sign-in after judging starts while the assigned judge remains fixed', async () => {
   const update = renderSetup('judges', { judging: true })
   const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add judge' })
@@ -275,7 +317,7 @@ it.each([
   ['judges', ['Add judge', 'Edit judge details', 'Pause access', 'Reset password', 'Copy judge ID']],
 ] as const)('keeps the completed %s list read-only', (section, actions) => {
   const update = renderSetup(section, { completed: true })
-  expect(screen.getByRole('heading', { name: section === 'teams' ? 'Teams' : 'Judges' })).toBeDefined()
+  expect(screen.getByRole('heading', { name: section === 'teams' ? 'Teams' : 'Judges for RIXON 26' })).toBeDefined()
   for (const action of actions) expect(screen.queryByRole('button', { name: action })).toBeNull()
   expect(update).not.toHaveBeenCalled()
 })
@@ -365,7 +407,7 @@ it('redirects legacy teams and sends live activation changes to the current even
 
 it('redirects legacy setup judge links to the current event', async () => {
   const { router } = renderRosterRoute('/organizer/setup?section=judges')
-  expect(await screen.findByRole('heading', { name: 'Judges' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Judges for RIXON 26' })).toBeDefined()
   expect(router.state.location.pathname).toBe('/organizer/events/' + eventId + '/judges')
 })
 

@@ -1,6 +1,6 @@
 # Spec 85 — Browser suite for the new navigation
 
-**Status:** Not started
+**Status:** In progress
 **Depends on:** Spec 83, Spec 84
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -38,3 +38,7 @@ The whole browser suite passes on the new navigation, with new tests for it.
 - [ ] `npm test` (whole unit suite) passes with 0 failures. [unit]
 - [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
 - [ ] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — Started Wave 3 after the screen changes and the Wave 2 verification passed.

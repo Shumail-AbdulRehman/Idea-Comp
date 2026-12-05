@@ -78,7 +78,9 @@ describe('criteria editor', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Each judge scores out of 55')
     expect(screen.getByRole('status')).toHaveTextContent('A team can reach 165 with 3 judges')
     expect(screen.getByRole('button', { name: 'Move Problem and market up' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Move Problem and market up' })).toHaveAccessibleDescription('First criterion')
     expect(screen.getByRole('button', { name: 'Move Q&A down' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Move Q&A down' })).toHaveAccessibleDescription('Last criterion')
 
     fireEvent.click(screen.getByRole('button', { name: 'Move Buyer profile up' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Move Problem and market up' })).toBeEnabled())
@@ -125,6 +127,22 @@ describe('criteria editor', () => {
     expectWrite(endpoint, 'POST', { name: added.name, description: null, maxPoints: 5 })
   })
 
+  it('offers one Add criterion action in the empty Setup scorecard', async () => {
+    respond(view([]))
+    await openPage()
+
+    expect(screen.getAllByRole('heading', { level: 1 }).map(heading => heading.textContent)).toEqual(['Criteria'])
+    const empty = screen.getByRole('region', { name: 'No criteria yet' })
+    const add = within(empty).getByRole('button', { name: 'Add criterion' })
+    expect(screen.getAllByRole('button', { name: 'Add criterion' })).toEqual([add])
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    fireEvent.click(add)
+    expect(screen.getByRole('form', { name: 'New criterion' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('button', { name: 'Add criterion' })).toHaveFocus()
+  })
+
   it('asks for confirmation before deleting a named criterion', async () => {
     respond(view(), view(fixture.slice(1)))
     await openPage()
@@ -165,7 +183,7 @@ describe('criteria editor', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('shows a write error above the list and preserves the draft', async () => {
+  it('shows a write error beside the editor and preserves the draft', async () => {
     http.mockImplementation(async (_path, options) => options?.method
       ? Response.json({ error: { code: 'CONCURRENT_UPDATE', message: 'Reload and try again.' } }, { status: 409 })
       : Response.json(view()))
@@ -175,9 +193,8 @@ describe('criteria editor', () => {
     fireEvent.change(name, { target: { value: 'Unsaved change' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    const alert = await screen.findByRole('alert')
+    const alert = await within(screen.getByRole('form')).findByRole('alert')
     expect(alert).toHaveTextContent('Reload and try again.')
-    expect(alert.nextElementSibling).toBe(screen.getByRole('list'))
     expect(name).toHaveValue('Unsaved change')
   })
 })

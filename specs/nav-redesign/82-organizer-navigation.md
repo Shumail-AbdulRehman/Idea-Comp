@@ -1,6 +1,6 @@
 # Spec 82 — Global top bar, event header and event tabs
 
-**Status:** In progress
+**Status:** Done
 **Depends on:** Spec 81
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -38,7 +38,7 @@ Build rules 1, 2, 3, 5 and 6 of spec 81 in the shared shell and wire every organ
 - [x] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes: the organizer bar has one nav link "Events" and no Control room/Teams/Judges/Criteria/Results links; the event header shows "Events / <name>", the status chip and five tabs for the current event. [unit]
 - [x] `npm test -- apps/web/src/features/presentation/organizer-frame.test.tsx` passes: a non-current Setup event shows four tabs (no Control room) and a Make current button; a completed non-current event shows "Read only" and no banner; the Events page shows no event header. [unit]
 - [x] `grep -rn "PastEventTabs\|pr-shell-readonly" apps/web/src` prints nothing. [static]
-- [ ] `npm test` (whole unit suite) runs; failures only in test files owned by specs 83 and 84 (they update them in W2, where the whole-suite gate applies); count in the Log. [unit]
+- [x] `npm test` (whole unit suite) runs; failures only in test files owned by specs 83 and 84 (they update them in W2, where the whole-suite gate applies); count in the Log. [unit]
 - [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
 - [x] `npm run build` passes. [static]
 
@@ -47,3 +47,4 @@ Build rules 1, 2, 3, 5 and 6 of spec 81 in the shared shell and wire every organ
 - **2026-12-05** — Implemented the approved global Events bar, event breadcrumb and header, event tabs, the guarded Make current dialog, and both non-current root redirects. The two focused suites passed 14 tests. Typecheck, lint, build and the removed-symbol search passed. Chrome verified both redirects, the locked dialog and focus restoration, sticky desktop tabs, and mobile tab scrolling.
 - **2026-12-05** — Reviewed 18 Chrome captures in `output/nav-redesign/82/` across the six organizer pages at 1440×900, 1024×768 and 390×844. All six fit the mobile viewport. Reduced the mobile tab padding to give more visibility to the next destination while retaining 48 px targets. Judges page copy, small team-name links and the remaining page-content findings belong to specs 83 and 84.
 - **2026-12-05** — Blocked at the Wave 1 unit gate. With `pitchrank_test`, the full suite ran 329 tests: 323 passed, six failed, and two router errors came from the test routes missing redirect destinations. `events.test.tsx` (spec 83) still expects the old event switcher. `results.test.tsx` (spec 84) still expects status and branding in the top bar and the archived-page banner and tabs. `presentation.test.tsx` (spec 84) still expects notices at the two non-current event roots and registers neither redirect destination. The inherited agent guide requires stopping if an edit outside this spec's ownership is needed. Wave 1 cannot pass until those assertions are aligned with spec 81.
+- **2026-12-05** — Resumed under the revised Wave 1 gate in `CODEX-RUN.md`. Both focused files passed (14 tests). The full suite reproduced 323 passes and the same six failures in the three files owned by specs 83 and 84, including the two router errors in the presentation test fixture. Typecheck, lint, build and the removed-symbol search passed. Wave 1 is Done under the resume rule.

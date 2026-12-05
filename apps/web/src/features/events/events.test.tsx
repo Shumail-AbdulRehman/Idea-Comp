@@ -95,8 +95,9 @@ function renderEvents(events = [live, setup, past], mutate?: (url: string, init:
     if (init?.method === 'POST') {
       if (mutate) return mutate(url, init)
       if (url === listPath) {
-        list = [live, created, setup, past]
-        return Response.json(created, { status: 201 })
+        const newEvent = list.length ? created : { ...created, isCurrent: true }
+        list = [...list, newEvent]
+        return Response.json(newEvent, { status: 201 })
       }
       if (url === listPath + '/' + setup.id + '/current') {
         const current = { ...setup, isCurrent: true }
@@ -114,11 +115,12 @@ function renderEvents(events = [live, setup, past], mutate?: (url: string, init:
   return fetchMock
 }
 
-it('shows the current event before the list and links to available event actions', async () => {
+it('shows the current event first and links each other event name to its event page', async () => {
   renderEvents()
   const currentPanel = await screen.findByRole('region', { name: 'RIXON 27' })
   const otherEvents = screen.getByRole('region', { name: 'Other events' })
   expect(currentPanel.compareDocumentPosition(otherEvents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(currentPanel).getByText('Judging open')).toBeDefined()
   expect(within(currentPanel).getByText('Ballots').nextElementSibling?.textContent).toBe('33 of 57')
   expect(within(currentPanel).getByRole('link', { name: 'Open control room' }).getAttribute('href'))
     .toBe('/organizer/events/' + live.id)
@@ -126,11 +128,13 @@ it('shows the current event before the list and links to available event actions
   const setupRow = within(otherEvents).getByText('Health-Tech Sprint').closest('li')
   const pastRow = within(otherEvents).getByText('RIXON 26').closest('li')
   if (!setupRow || !pastRow) throw new Error('Expected both events in the list')
+  expect(within(setupRow).getByText('Setup')).toBeDefined()
+  expect(within(pastRow).getByText('Completed')).toBeDefined()
   expect(within(setupRow).getByRole('button', { name: 'Make current' })).toBeDefined()
-  expect(within(setupRow).getByRole('link', { name: 'Set up' }).getAttribute('href'))
-    .toBe('/organizer/events/' + setup.id + '/criteria')
-  expect(within(pastRow).getByRole('link', { name: 'View results' }).getAttribute('href'))
-    .toBe('/organizer/events/' + past.id + '/results')
+  expect(within(setupRow).getByRole('link', { name: setup.name }).getAttribute('href'))
+    .toBe('/organizer/events/' + setup.id)
+  expect(within(pastRow).getByRole('link', { name: past.name }).getAttribute('href'))
+    .toBe('/organizer/events/' + past.id)
 })
 
 it('creates an event using the selected criteria source and opens its Criteria page', async () => {
@@ -170,11 +174,13 @@ it('keeps New event open with an inline error when the name is empty', async () 
 
 it('explains why Make current is disabled while the current event is judging', async () => {
   const fetchMock = renderEvents()
-  fireEvent.click(await screen.findByRole('button', { name: 'Make current' }))
+  const trigger = await screen.findByRole('button', { name: 'Make current' })
+  expect(screen.getByText('After judging closes').id).toBe(trigger.getAttribute('aria-describedby'))
+  fireEvent.click(trigger)
   const dialog = within(screen.getByRole('dialog', { name: 'Make Health-Tech Sprint current?' }))
   const confirm = dialog.getByRole<HTMLButtonElement>('button', { name: 'Make current' })
   expect(confirm.disabled).toBe(true)
-  expect(dialog.getByText('Available once RIXON 27 is completed.')).toBeDefined()
+  expect(dialog.getByText('Available once RIXON 27 is completed.').id).toBe(confirm.getAttribute('aria-describedby'))
   expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Keep RIXON 27' }))
   fireEvent.click(confirm)
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
@@ -205,12 +211,21 @@ it('keeps Make current open and shows the server refusal', async () => {
   expect((await dialog.findByRole('alert')).textContent).toBe('Another event is now judging.')
 })
 
-it('offers to create the first event from the empty state', async () => {
-  renderEvents([])
+it('opens Criteria when the first event is created from the empty state', async () => {
+  const fetchMock = renderEvents([])
   const empty = within(await screen.findByRole('region', { name: 'No events yet' }))
-  expect(screen.getByRole('link', { name: /No event/ })).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Events' }).getAttribute('aria-current')).toBe('page')
+  expect(screen.getAllByRole('button', { name: 'New event' })).toHaveLength(1)
   fireEvent.click(empty.getByRole('button', { name: 'New event' }))
   const dialog = within(screen.getByRole('dialog', { name: 'New event' }))
   expect(dialog.getByRole<HTMLInputElement>('radio', { name: /Start with none/ }).checked).toBe(true)
   expect(dialog.queryByRole('combobox')).toBeNull()
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Event name' }), { target: { value: created.name } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Create event' }))
+
+  expect(await screen.findByRole('heading', { name: 'Event criteria' })).toBeDefined()
+  expect(fetchMock).toHaveBeenCalledWith(listPath, expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify({ name: created.name, criteriaSource: { type: 'none' } }),
+  }))
 })

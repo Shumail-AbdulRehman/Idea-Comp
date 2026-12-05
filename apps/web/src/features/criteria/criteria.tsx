@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, ClipboardList, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import {
   addCriterionInput, criteriaViewSchema, MAX_CRITERION_MAX_POINTS, MIN_CRITERION_MAX_POINTS,
@@ -10,6 +10,7 @@ import { eventRefresh } from '../../shared/http/refresh'
 import { Badge } from '../../shared/ui/badge'
 import { Button } from '../../shared/ui/button'
 import { LoadingPage } from '../../shared/ui/loading'
+import { Panel } from '../../shared/ui/panel'
 import { eventSummaryKey, eventsListKey } from '../organizer-event/event-api'
 import { ReadingState } from '../session/judge-frame'
 import './criteria.css'
@@ -37,11 +38,12 @@ function CriterionNumber({ number }: { number: number }) {
   return <span className="pr-criteria-number" aria-hidden="true">{String(number).padStart(2, '0')}</span>
 }
 
-function CriterionForm({ criterion, number, mode, pending, onCancel, onSave }: {
+function CriterionForm({ criterion, number, mode, pending, error, onCancel, onSave }: {
   criterion?: Criterion
   number: number
   mode: CriteriaEditMode
   pending: boolean
+  error: Error | null
   onCancel: () => void
   onSave: (change: CriterionWrite) => void
 }) {
@@ -89,6 +91,8 @@ function CriterionForm({ criterion, number, mode, pending, onCancel, onSave }: {
         <textarea name="description" rows={2} maxLength={400} defaultValue={criterion?.description ?? ''}
           disabled={pending} />
       </label>
+      {error && <p role="alert" className="pr-error">{error.message}</p>}
+      {pending && <p role="status">Saving criterion…</p>}
       <div className="pr-criteria-form-footer">
         {mode === 'full' && <>
           <label className="pr-field pr-criteria-score-field">Highest score
@@ -130,10 +134,11 @@ function RemoveCriterion({ criterion, pending, error, onClose, onConfirm }: {
     <h2 id={titleId}>Remove {criterion.name}?</h2>
     <p id={descriptionId}>This criterion will be removed from the scorecard. This can’t be undone.</p>
     {error && <p className="pr-error" role="alert">{error.message}</p>}
+    {pending && <p role="status">Removing criterion…</p>}
     <div className="pr-dialog-actions">
       <Button ref={cancel} type="button" variant="secondary" disabled={pending}
         onClick={() => dialog.current?.close()}>Cancel</Button>
-      <Button type="button" disabled={pending} onClick={onConfirm}>
+      <Button type="button" variant="danger" disabled={pending} onClick={onConfirm}>
         {pending ? 'Removing…' : 'Remove criterion'}
       </Button>
     </div>
@@ -141,8 +146,8 @@ function RemoveCriterion({ criterion, pending, error, onClose, onConfirm }: {
 }
 
 const headings = {
-  full: 'What judges score in this event, in the order they see it.',
-  wording: 'Judging is open. You can fix the wording of a criterion. Its points and the list are locked so every submitted ballot stays valid.',
+  full: 'Set what judges score and the order they see it.',
+  wording: 'You can edit wording during judging. Scores and order are locked.',
   none: 'These criteria were used to score this completed event.',
 }
 
@@ -157,6 +162,7 @@ export function CriteriaPage({ eventId, csrfToken }: { eventId: string; csrfToke
   const previousMaximum = useRef<number | undefined>(undefined)
   const previousRows = useRef<Map<string, number> | undefined>(undefined)
   const addTrigger = useRef<HTMLButtonElement>(null)
+  const emptyTitleId = useId()
   const focusAfterEdit = useRef<string | undefined>(undefined)
   const query = useQuery({
     queryKey, queryFn: ({ signal }) => request(path, criteriaViewSchema, { signal }), retry: false, ...eventRefresh,
@@ -232,11 +238,14 @@ export function CriteriaPage({ eventId, csrfToken }: { eventId: string; csrfToke
 
   const { criteria, editable, maximumPerJudge } = view
   const full = editable === 'full'
+  const hasCriteria = criteria.length > 0
   const removing = full ? criteria.find(criterion => criterion.id === removingId) : undefined
   const editingNew = full && editing === 'new'
   const activeEditId = editable !== 'none' && typeof editing === 'object' ? editing.id : undefined
   const editorOpen = editingNew || criteria.some(criterion => criterion.id === activeEditId)
+  const reordering = change.isPending && change.variables?.method === 'PUT'
   const controlsBusy = editorOpen || change.isPending
+  const listError = query.isError ? query.error : !editorOpen && !removing ? change.error : null
 
   function openEditor(target: { id: string } | 'new') {
     change.reset()
@@ -260,62 +269,82 @@ export function CriteriaPage({ eventId, csrfToken }: { eventId: string; csrfToke
     change.mutate({ method: 'PUT', input: { criterionIds } })
   }
 
+  const addAction = full && !editorOpen && <Button ref={addTrigger} type="button" className="pr-criteria-add"
+    disabled={change.isPending} onClick={() => openEditor('new')}>
+    <Plus size={16} aria-hidden="true" /> Add criterion
+  </Button>
+
   return <>
     <header className="pr-criteria-head">
-      <div><h1>Criteria</h1><p>{headings[editable]}</p></div>
-      {full && <Button ref={addTrigger} type="button" disabled={controlsBusy}
-        onClick={() => openEditor('new')}>
-        <Plus size={16} aria-hidden="true" /> Add criterion
-      </Button>}
+      <h1>Criteria</h1>
+      {hasCriteria && <p>{headings[editable]}</p>}
+      {hasCriteria && addAction}
     </header>
-    <div ref={totals} className="pr-criteria-totals" role="status" aria-atomic="true">
+    {hasCriteria && <div ref={totals} className="pr-criteria-totals" role="status" aria-atomic="true">
       <span><strong>{criteria.length}</strong> {criteria.length === 1 ? 'criterion' : 'criteria'}</span>
       <span>Each judge scores out of <strong data-score-total>{maximumPerJudge}</strong></span>
       <span>A team can reach <strong data-score-total>{maximumPerJudge * panelSize}</strong> with {panelSize} judges</span>
       {editable === 'wording' && <Badge><Lock size={13} aria-hidden="true" /> Points locked</Badge>}
-    </div>
-    {(change.error || query.isError) && <p role="alert" className="pr-error">{(change.error ?? query.error)?.message}</p>}
-    <ol ref={list} className="pr-panel pr-criteria-list" role="list">
+      {reordering && <span>Saving order…</span>}
+    </div>}
+    {listError && <p role="alert" className="pr-error">{listError.message}</p>}
+    {!hasCriteria && !editingNew && <Panel className="pr-criteria-empty" padded={false} aria-labelledby={emptyTitleId}>
+      <span className="pr-criteria-empty-icon"><ClipboardList size={22} aria-hidden="true" /></span>
+      <h2 id={emptyTitleId}>No criteria yet</h2>
+      {full && <p>Add the first criterion judges will score.</p>}
+      {addAction}
+    </Panel>}
+    {(hasCriteria || editingNew) && <ol ref={list} className="pr-panel pr-criteria-list" role="list">
       {criteria.map((criterion, index) => {
         const number = index + 1
         const isEditing = activeEditId === criterion.id
         const { id, name, description, maxPoints } = criterion
         const editLabel = (full ? 'Edit ' : 'Edit wording of ') + name
+        const first = index === 0
+        const last = number === criteria.length
+        const boundary = first && last ? 'Only criterion' : first ? 'First criterion' : last ? 'Last criterion' : undefined
+        const reasonId = 'pr-criteria-order-' + id
         return <li key={id} data-criterion-id={id} className={'pr-criteria-row' + (isEditing ? ' pr-criteria-editing' : '')}>
-          {isEditing ? <CriterionForm criterion={criterion} number={number} mode={editable} pending={change.isPending}
+          {isEditing ? <CriterionForm criterion={criterion} number={number} mode={editable} pending={change.isPending} error={change.error}
             onCancel={cancelEditor} onSave={change.mutate} /> : <>
             <CriterionNumber number={number} />
             <div className="pr-criteria-text"><strong>{name}</strong>{description && <p>{description}</p>}</div>
             <div className="pr-criteria-points"><strong>1–{maxPoints}</strong><span>points</span></div>
-            {editable !== 'none' && <div className="pr-criteria-actions">
-              {full && <>
-                <Button type="button" variant="quiet" aria-label={'Move ' + name + ' up'} title="Move up"
-                  disabled={controlsBusy || index === 0} onClick={() => move(index, -1)}>
-                  <ChevronUp size={16} aria-hidden="true" />
+            {editable !== 'none' && !editorOpen && <div className="pr-criteria-actions">
+              <div className="pr-criteria-action-buttons">
+                {full && <>
+                  <Button type="button" variant="quiet" aria-label={'Move ' + name + ' up'} title="Move up"
+                    disabled={controlsBusy || first} aria-describedby={first ? reasonId : undefined}
+                    onClick={() => move(index, -1)}>
+                    <ChevronUp size={16} aria-hidden="true" />
+                  </Button>
+                  <Button type="button" variant="quiet" aria-label={'Move ' + name + ' down'} title="Move down"
+                    disabled={controlsBusy || last} aria-describedby={last ? reasonId : undefined}
+                    onClick={() => move(index, 1)}>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </Button>
+                </>}
+                <Button type="button" variant="quiet" aria-label={editLabel} title={full ? 'Edit' : undefined}
+                  className={full ? undefined : 'pr-criteria-wording'} data-edit-id={id}
+                  disabled={controlsBusy} onClick={() => openEditor({ id })}>
+                  <Pencil size={16} aria-hidden="true" />
+                  {!full && 'Edit wording'}
                 </Button>
-                <Button type="button" variant="quiet" aria-label={'Move ' + name + ' down'} title="Move down"
-                  disabled={controlsBusy || number === criteria.length} onClick={() => move(index, 1)}>
-                  <ChevronDown size={16} aria-hidden="true" />
-                </Button>
-              </>}
-              <Button type="button" variant="quiet" aria-label={editLabel} title={full ? 'Edit' : 'Edit wording'}
-                data-edit-id={id} disabled={controlsBusy} onClick={() => openEditor({ id })}>
-                <Pencil size={16} aria-hidden="true" />
-              </Button>
-              {full && <Button type="button" variant="quiet" className="pr-criteria-remove" aria-label={'Remove ' + name}
-                title="Remove" disabled={controlsBusy} onClick={() => { change.reset(); setRemovingId(id) }}>
-                <Trash2 size={16} aria-hidden="true" />
-              </Button>}
+                {full && <Button type="button" variant="quiet" aria-label={'Remove ' + name}
+                  title="Remove" disabled={controlsBusy} onClick={() => { change.reset(); setRemovingId(id) }}>
+                  <Trash2 size={16} aria-hidden="true" />
+                </Button>}
+              </div>
+              {full && boundary && <small id={reasonId}>{boundary}</small>}
             </div>}
           </>}
         </li>
       })}
       {editingNew && <li className="pr-criteria-row pr-criteria-editing">
-        <CriterionForm number={criteria.length + 1} mode={editable} pending={change.isPending}
+        <CriterionForm number={criteria.length + 1} mode={editable} pending={change.isPending} error={change.error}
           onCancel={cancelEditor} onSave={change.mutate} />
       </li>}
-      {!criteria.length && !editingNew && <li className="pr-criteria-empty">No criteria yet.</li>}
-    </ol>
+    </ol>}
     {removing && <RemoveCriterion criterion={removing} pending={change.isPending} error={change.error}
       onClose={() => { setRemovingId(undefined); change.reset() }}
       onConfirm={() => change.mutate({ method: 'DELETE', id: removing.id })} />}
