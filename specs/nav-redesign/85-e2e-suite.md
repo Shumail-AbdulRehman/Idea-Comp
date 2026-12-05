@@ -1,6 +1,6 @@
 # Spec 85 — Browser suite for the new navigation
 
-**Status:** In progress
+**Status:** Done
 **Depends on:** Spec 83, Spec 84
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -34,11 +34,13 @@ The whole browser suite passes on the new navigation, with new tests for it.
 
 ## Done when
 
-- [ ] `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome PITCHRANK_E2E_DATABASE_URL=<disposable _e2e db> npm run test:e2e` passes with 0 failures, including the five new flows; counts in the Log. [e2e]
-- [ ] `npm test` (whole unit suite) passes with 0 failures. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome PITCHRANK_E2E_DATABASE_URL=<disposable _e2e db> npm run test:e2e` passes with 0 failures, including the five new flows; counts in the Log. [e2e]
+- [x] `npm test` (whole unit suite) passes with 0 failures. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
 
 ## Log
 
 - **2026-12-05** — Started Wave 3 after the screen changes and the Wave 2 verification passed.
+- **2026-12-05** — Resumed from the in-progress entry. The initial browser run reproduced failures for the old event switcher and past-event links. Updated the existing workflows for the global Events link, event tabs, read-only chip and screen headings. Added the five organizer navigation flows and captured six pages at the three sizes in [output/nav-redesign/85](../../output/nav-redesign/85/).
+- **2026-12-05** — Wave 3 passed. All five focused browser tests passed, followed by all 38 browser tests with installed Chrome against `pitchrank_e2e`. All 335 unit tests passed across 42 files against `pitchrank_test`. Typecheck, lint and build passed.

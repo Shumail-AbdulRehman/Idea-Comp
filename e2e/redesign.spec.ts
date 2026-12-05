@@ -228,7 +228,7 @@ test('the control room advances the judge desk within one refresh and locks clos
 test('closing unlocks Results, exports one row per team, and keeps the endpoint organizer-only', async ({ page, context, playwright, sessions }) => {
   await useAccount(context, sessions.organizer)
   await page.goto(organizerEventPath)
-  const nav = page.getByRole('navigation', { name: 'Organizer workspace' })
+  const nav = page.getByRole('navigation', { name: 'Event workspace' })
   await nav.getByRole('link', { name: 'Results', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Results appear when judging closes' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Export CSV' })).toHaveCount(0)
@@ -236,7 +236,7 @@ test('closing unlocks Results, exports one row per team, and keeps the endpoint 
   await finishOutstandingBallots()
   await closeJudging(page)
   await page.getByRole('link', { name: 'View Results' }).click()
-  await expect(page.getByRole('heading', { name: 'Final results' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Results', level: 1, exact: true })).toBeVisible()
   const [download] = await Promise.all([
     page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click(),
   ])
@@ -265,14 +265,14 @@ test('the status chip reads Judging open during judging and Judging closed after
   try {
     const desk = await judgeContext.newPage()
     await desk.goto('/judge')
-    for (const view of [page, desk]) {
-      await expect(view.getByRole('banner').getByRole('status')).toHaveText('Judging open')
-    }
+    const organizerStatus = page.getByRole('status').filter({ hasText: /^Judging (open|closed)$/ })
+    const judgeStatus = desk.getByRole('banner').getByRole('status')
+    await expect(organizerStatus).toHaveText('Judging open')
+    await expect(judgeStatus).toHaveText('Judging open')
     await finishOutstandingBallots()
     await closeJudging(page)
-    for (const view of [page, desk]) {
-      await expect(view.getByRole('banner').getByRole('status')).toHaveText('Judging closed')
-    }
+    await expect(organizerStatus).toHaveText('Judging closed')
+    await expect(judgeStatus).toHaveText('Judging closed')
   } finally {
     await judgeContext.close()
   }
@@ -302,7 +302,7 @@ test('all redesigned screens fit the desktop, tablet, and phone viewports', asyn
   await captureLayouts(page, 'organizer-control-room')
   for (const [path, title, capture] of [
     [organizerEventPath + '/teams', 'Teams', 'organizer-teams'],
-    [organizerEventPath + '/judges', 'Judges', 'organizer-judges'],
+    [organizerEventPath + '/judges', 'Judges for RIXON 26', 'organizer-judges'],
   ] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
@@ -313,6 +313,6 @@ test('all redesigned screens fit the desktop, tablet, and phone viewports', asyn
   await page.goto(organizerEventPath)
   await closeJudging(page)
   await page.getByRole('link', { name: 'View Results' }).click()
-  await expect(page.getByRole('heading', { name: 'Final results' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Results', level: 1, exact: true })).toBeVisible()
   await captureLayouts(page, 'organizer-results')
 })

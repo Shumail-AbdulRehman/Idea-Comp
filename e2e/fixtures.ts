@@ -30,7 +30,8 @@ export async function signIn(page: Page, account: Account) {
   await submitCredentials(page, account)
   if (account.identifier === organizer.identifier) {
     await expect(page).toHaveURL(organizerEventPath)
-    await expect(page.getByRole('link', { name: 'Control room', exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('navigation', { name: 'Event workspace' })
+      .getByRole('link', { name: 'Control room', exact: true })).toHaveAttribute('aria-current', 'page')
   } else {
     await expect(page).toHaveURL('/judge')
     await expect(page.getByRole('link', { name: 'Desk', exact: true })).toHaveAttribute('aria-current', 'page')
