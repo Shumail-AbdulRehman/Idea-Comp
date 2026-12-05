@@ -34,6 +34,21 @@ it('round-trips partial picks and the save time per competition, judge and team'
   expect(readUnsentScores(otherJudge, criterionIds)?.picks).toEqual({ market: 2 })
 })
 
+it('round-trips picks from criteria with different maximums', () => {
+  const mixedPicks = { market: 4, delivery: 10 }
+  const maximums = new Map([['market', 5], ['delivery', 10]])
+  saveUnsentScores(scope, mixedPicks)
+
+  expect(readUnsentScores(scope, criterionIds, maximums)).toEqual({ picks: mixedPicks, savedAt })
+})
+
+it('drops a pick above its criterion maximum and retains other picks and the timestamp', () => {
+  const maximums = new Map([['market', 3], ['delivery', 10]])
+  saveUnsentScores(scope, { market: 4, delivery: 10 })
+
+  expect(readUnsentScores(scope, criterionIds, maximums)).toEqual({ picks: { delivery: 10 }, savedAt })
+})
+
 it.each([
   ['unparseable JSON', '{'],
   ['a missing save time', JSON.stringify({ picks })],

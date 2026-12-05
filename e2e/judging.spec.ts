@@ -1,5 +1,5 @@
-import { criteria, judges, presenter, sampleBusinessModel, sampleRegistration, teams } from './data'
-import { expect, openAccount, origin, session, signIn, test, useAccount, withDatabase } from './fixtures'
+import { criteria, judges, presenter, sampleBusinessModel, sampleRegistration, setupApiPath, teams } from './data'
+import { expect, openAccount, origin, signIn, test, useAccount, withDatabase } from './fixtures'
 
 test('signs in with unique account credentials and revokes access on sign-out', async ({ page }) => {
   await page.goto('/judge')
@@ -25,7 +25,8 @@ test('judges pick up a presenter change through ordinary HTTP refresh', async ({
     for (const judge of [page, judgeTwo]) judge.on('websocket', socket => {
       if (new URL(socket.url()).pathname.startsWith('/socket.io')) appSockets.push(socket.url())
     })
-    await signIn(page, judges[0]!)
+    await useAccount(page.context(), sessions.judge)
+    await page.goto('/judge')
     await judgeTwo.goto('/judge')
     for (const judge of [page, judgeTwo]) await expect(judge.getByRole('heading', { name: 'Team Nova', exact: true })).toBeVisible()
     await page.bringToFront()
@@ -55,7 +56,7 @@ test('keeps unsubmitted selections local and saves all ten scores only on confir
   })
   const organizer = await playwright.request.newContext({ baseURL: origin, storageState: sessions.organizer.state })
   try {
-    const setup = await organizer.get('/api/organizer/setup')
+    const setup = await organizer.get(setupApiPath)
     expect(setup.status()).toBe(200)
     expect((await organizer.get('/api/judge/teams/' + presenter.id)).status()).toBe(403)
     expect((await setup.json()).teams).toEqual(expect.arrayContaining([expect.objectContaining({
@@ -74,7 +75,8 @@ test('keeps unsubmitted selections local and saves all ten scores only on confir
   page.on('request', request => {
     if (new URL(request.url()).pathname.startsWith('/api/ballots/') && request.method() !== 'GET') writes.push(request.method())
   })
-  await signIn(page, judges[0]!)
+  await useAccount(context, sessions.judge)
+  await page.goto('/judge')
   await page.getByRole('navigation', { name: 'Judge workspace' }).getByRole('link', { name: 'Teams', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search teams' }).fill('Nova')
   await expect(page.getByRole('link', { name: 'Team Alpha', exact: true })).toHaveCount(0)
@@ -156,11 +158,11 @@ test('keeps unsubmitted selections local and saves all ten scores only on confir
 })
 
 test('rejects incomplete and concurrent duplicate submissions while keeping judge remarks private', async ({ playwright, sessions }) => {
-  const one = await playwright.request.newContext({ baseURL: origin })
+  const one = await playwright.request.newContext({ baseURL: origin, storageState: sessions.judge.state })
   const two = await playwright.request.newContext({ baseURL: origin, storageState: sessions.observer.state })
   const organizer = await playwright.request.newContext({ baseURL: origin, storageState: sessions.organizer.state })
   try {
-    const headers = await session(one, judges[0]!)
+    const { headers } = sessions.judge
     const path = '/api/ballots/' + presenter.id
     const data = { scores: criteria.map(criterion => ({ criterionId: criterion.id, points: 5 })), remarks: 'Judge 1 private' }
     expect((await one.put(path + '/draft', { headers, data })).status()).toBe(404)

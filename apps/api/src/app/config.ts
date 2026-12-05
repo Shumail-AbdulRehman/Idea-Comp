@@ -7,7 +7,6 @@ const env = z.object({
   APP_ORIGIN: z.url({ protocol: /^https?$/ }).refine(value => new URL(value).origin === value).optional(),
   SESSION_SECRET: z.string().min(32).optional(),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
-  COMPETITION_SLUG: z.string().regex(/^[a-z0-9-]+$/).default("launchpad"),
 })
 
 export function readConfig(config: NodeJS.ProcessEnv) {

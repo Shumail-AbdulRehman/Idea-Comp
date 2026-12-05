@@ -2,7 +2,9 @@ import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { teamInput, teamMemberRecord } from '@pitchrank/contracts/configuration'
 import { businessModelSchema, registrationEntryIdSchema, registrationSchema } from '@pitchrank/contracts/registration'
+import { HttpError } from '../../app/host.js'
 import type { Storage } from '../../storage/client.js'
+import { requireEventById } from '../lifecycle/event-scope.js'
 import { retrySerializable } from '../lifecycle/service.js'
 
 const workbookRowSchema = teamInput.pick({ name: true, project: true, pitchOrder: true }).extend({
@@ -57,11 +59,16 @@ export function planWorkbookImport(current: readonly unknown[], incoming: readon
   throw new WorkbookImportError('The existing roster differs from the workbook. Import requires an empty roster or the previously imported rows.')
 }
 
-export async function applyWorkbookImport(storage: Storage, competitionSlug: string, organizerEmail: string, rows: WorkbookRow[]) {
+export async function applyWorkbookImport(storage: Storage, eventId: string, organizerEmail: string, rows: WorkbookRow[]) {
   return retrySerializable(storage.serializable, async db => {
-    const event = await db.competition.findUnique({ where: { slug: competitionSlug }, select: { id: true, status: true, isDemo: true } })
-    if (!event || event.status !== 'SETUP' || event.isDemo) {
-      throw new WorkbookImportError('Select an existing competition in Setup.')
+    const event = await requireEventById(db, eventId).catch(error => {
+      if (error instanceof HttpError && error.code === 'EVENT_NOT_FOUND') {
+        throw new WorkbookImportError('Select an existing event in Setup.')
+      }
+      throw error
+    })
+    if (event.status !== 'SETUP' || event.isDemo) {
+      throw new WorkbookImportError('Select an existing event in Setup.')
     }
     const organizer = await db.user.findUnique({ where: { email: organizerEmail }, select: { id: true, active: true, role: true } })
     if (!organizer?.active || organizer.role !== 'ORGANIZER' || organizerEmail.endsWith('@pitchrank.demo')) {

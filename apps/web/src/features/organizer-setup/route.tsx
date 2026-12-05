@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import type { RouteObject } from 'react-router-dom'
 import { z } from 'zod'
@@ -6,45 +6,83 @@ import { csvPreviewSchema, setupSchema } from '@pitchrank/contracts/configuratio
 import type { CurrentSession } from '@pitchrank/contracts/session'
 import { ApiError, request, jsonRequest } from '../../shared/http/client'
 import { eventRefresh } from '../../shared/http/refresh'
-import { OrganizerFrame, OrganizerShell } from '../presentation/organizer-frame'
-import { eventLabels, ReadingState } from '../session/judge-frame'
+import { LoadingPage } from '../../shared/ui/loading'
+import { eventPaths, eventSummaryKey, eventsListKey, organizerEventsPath, useEvents, useOrganizerEvent } from '../organizer-event/event-api'
+import { OrganizerFrame, OrganizerShell, PastEventTabs } from '../presentation/organizer-frame'
+import { ReadingState } from '../session/judge-frame'
 import { OrganizerRosterPage } from './setup'
 import type { RosterSection } from './setup'
 import './setup.css'
-import { LoadingPage } from '../../shared/ui/loading'
 
 function RosterResource({ session, section }: { session: CurrentSession; section: RosterSection }) {
   const [params] = useSearchParams()
+  const { eventId, event, currentEvent, eventQuery } = useOrganizerEvent()
   const title = section === 'teams' ? 'Team roster' : 'Judge assignments'
-  const key = ['setup', session.user.id]
+  const path = '/organizer/setup/' + encodeURIComponent(eventId ?? '')
+  const key = ['setup', session.user.id, eventId]
   const client = useQueryClient()
-  const resource = useQuery({ queryKey: key, queryFn: ({ signal }) => request('/organizer/setup', setupSchema, { signal }), retry: false, ...eventRefresh })
-  if (resource.isPending) return <LoadingPage layout="roster" label={'Loading ' + title.toLowerCase()} />
-  if (!resource.data || resource.error instanceof ApiError && [401, 403].includes(resource.error.status)) return <ReadingState title={title + ' unavailable'} error={resource.error} retry={() => void resource.refetch()} />
-  const { competition } = resource.data
-  return <OrganizerShell event={competition.name} logoUrl={competition.logoUrl} state={eventLabels[competition.status]}>
-    <OrganizerRosterPage data={resource.data} section={section} teamId={params.get('team') ?? undefined}
-      update={async (path, method, data) => {
-        const next = await request('/organizer/setup' + path, setupSchema, jsonRequest(method, data, session.csrfToken))
+  const resource = useQuery({
+    queryKey: key,
+    queryFn: eventId ? ({ signal }) => request(path, setupSchema, { signal }) : skipToken,
+    retry: false,
+    ...eventRefresh,
+  })
+  if (eventQuery.isPending || resource.isPending) return <LoadingPage withShell layout="roster" label={'Loading ' + title.toLowerCase()} />
+  if (!event || eventQuery.error instanceof ApiError && [401, 403, 404].includes(eventQuery.error.status)) {
+    return <ReadingState title="Event unavailable" error={eventQuery.error} retry={() => void eventQuery.refetch()} />
+  }
+  if (!resource.data || resource.error instanceof ApiError && [401, 403, 404].includes(resource.error.status)) {
+    return <ReadingState title={title + ' unavailable'} error={resource.error} retry={() => void resource.refetch()} />
+  }
+  const displayedEvent = { ...event, status: resource.data.competition.status }
+  return <OrganizerShell event={displayedEvent} currentEvent={currentEvent} logoUrl={resource.data.competition.logoUrl}>
+    <PastEventTabs event={displayedEvent} />
+    <OrganizerRosterPage key={event.id + ':' + section} data={resource.data} section={section} teamId={params.get('team') ?? undefined}
+      update={async (suffix, method, data) => {
+        const next = await request(path + suffix, setupSchema, jsonRequest(method, data, session.csrfToken))
         await client.cancelQueries({ queryKey: key })
         client.setQueryData(key, next)
-        void client.invalidateQueries({ queryKey: ['presentation', session.user.id] })
+        void client.invalidateQueries({ queryKey: key })
+        void client.invalidateQueries({ queryKey: eventSummaryKey(event.id) })
+        void client.invalidateQueries({ queryKey: eventsListKey })
+        void client.invalidateQueries({ queryKey: ['presentation', session.user.id, event.id] })
       }}
-      preview={csv => request('/organizer/setup/csv/preview', csvPreviewSchema, jsonRequest('POST', { csv }, session.csrfToken))} />
+      preview={csv => request(path + '/csv/preview', csvPreviewSchema, jsonRequest('POST', { csv }, session.csrfToken))} />
   </OrganizerShell>
 }
 
-function LegacySetupRedirect() {
+function LegacyRosterRedirect({ section }: { section?: RosterSection }) {
   const [params] = useSearchParams()
-  const section = params.get('section')
-  if (section === 'judges') return <Navigate replace to="/organizer/judges" />
+  const events = useEvents()
+  if (events.isPending) return <LoadingPage withShell layout="roster" label="Loading the current event" />
+  if (events.isError) return <ReadingState title="Events unavailable" error={events.error} retry={() => void events.refetch()} />
+  const current = events.data.find(event => event.isCurrent)
+  if (!current) return <Navigate replace to={organizerEventsPath} />
+  const targetSection = section ?? (params.get('section') === 'judges' ? 'judges' : 'teams')
   const team = z.uuid().safeParse(params.get('team'))
-  return <Navigate replace to={section === 'teams' && team.success
-    ? '/organizer/teams?team=' + encodeURIComponent(team.data) : '/organizer/teams'} />
+  const path = eventPaths(current.id)[targetSection]
+  return <Navigate replace to={targetSection === 'teams' && team.success ? path + '?team=' + encodeURIComponent(team.data) : path} />
 }
 
 export const routes: RouteObject[] = [
-  { path: '/organizer/teams', element: <OrganizerFrame loading="roster" loadingLabel="Loading teams">{session => <RosterResource session={session} section="teams" />}</OrganizerFrame> },
-  { path: '/organizer/judges', element: <OrganizerFrame loading="roster" loadingLabel="Loading judges">{session => <RosterResource session={session} section="judges" />}</OrganizerFrame> },
-  { path: '/organizer/setup', element: <LegacySetupRedirect /> },
+  ...(['teams', 'judges'] as const).flatMap(section => [
+    {
+      path: organizerEventsPath + '/:eventId/' + section,
+      element: <OrganizerFrame loading="roster" loadingLabel={'Loading ' + section}>
+        {session => <RosterResource session={session} section={section} />}
+      </OrganizerFrame>,
+    },
+    {
+      path: '/organizer/' + section,
+      element: <OrganizerFrame loading="roster" loadingLabel={'Loading ' + section}>
+        {() => <LegacyRosterRedirect section={section} />}
+      </OrganizerFrame>,
+    },
+  ]),
+  {
+    path: '/organizer/setup',
+    element: <OrganizerFrame loading="roster" loadingLabel="Loading event setup">
+      {() => <LegacyRosterRedirect />}
+    </OrganizerFrame>,
+  },
 ]

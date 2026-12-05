@@ -140,7 +140,14 @@
   .pr-results-table tbody tr > :nth-child(4) { grid-area: 2 / 3; }
   .pr-results-table tbody tr > :nth-child(5) { grid-area: 2 / 4; }
   .pr-results-standings .pr-results-table tbody .pr-results-percent { grid-area: 2 / 5; text-align: right; }
-  .pr-results-table tbody :is(.pr-results-judge, .pr-results-percent) { font-variant-numeric: tabular-nums; }
+  .pr-results-standings .pr-results-table tbody :is(.pr-results-judge, .pr-results-percent) {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    justify-content: space-between;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+  }
   .pr-results-table tbody :is(.pr-results-judge, .pr-results-percent)::before {
     content: attr(data-label);
     display: block;
@@ -148,16 +155,14 @@
     font-size: 11px;
     font-weight: 650;
     line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 }
 
 @media print {
   body:has(.pr-results) { background: var(--white); }
   body:has(.pr-results) :is(.pr-skip, .pr-shell-bar, .pr-organizer-logout),
-  .pr-results-actions { display: none; }
+  .pr-results :is(.pr-results-actions, .pr-segmented) { display: none; }
   .pr-shell-main.pr-main:has(.pr-results) { display: block; max-width: none; padding: 0; }
   .pr-results { display: block; }
   .pr-results-event { display: block; font-weight: 700; }

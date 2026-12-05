@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import { criteria, judges, presenter, teams } from './data'
+import { criteria, judges, organizerEventPath, presenter, resultsApiPath, teams } from './data'
 import { captureLayouts, expect, finishOutstandingBallots, fixturePassword, openAccount, origin, test, useAccount } from './fixtures'
 
 const [judge] = judges
@@ -91,7 +91,7 @@ test('keyboard scoring advances through all ten criteria and confirms an immutab
   await expect(review).toHaveCount(picks.length)
   for (const [index, points] of picks.entries()) {
     await expect(review.nth(index).getByText(criteria[index]!.name, { exact: true })).toBeVisible()
-    await expect(review.nth(index).getByText(String(points), { exact: true })).toBeVisible()
+    await expect(review.nth(index).getByText(`${points} / 5`, { exact: true })).toBeVisible()
   }
   await dialog.getByRole('button', { name: 'Submit ballot', exact: true }).click()
   await expect(page.getByText('This ballot is final.', { exact: false })).toBeVisible()
@@ -204,7 +204,7 @@ test('leaderboard labels ties and awaiting reasons without exposing hidden score
 
 test('the control room advances the judge desk within one refresh and locks close until all ballots arrive', async ({ browser, page, context, sessions }) => {
   await useAccount(context, sessions.organizer)
-  await page.goto('/organizer')
+  await page.goto(organizerEventPath)
   const close = page.getByRole('button', { name: 'Close judging', exact: true })
   await expect(close).toBeDisabled()
   await expect(page.getByText('7 ballots', { exact: true })).toBeVisible()
@@ -227,7 +227,7 @@ test('the control room advances the judge desk within one refresh and locks clos
 
 test('closing unlocks Results, exports one row per team, and keeps the endpoint organizer-only', async ({ page, context, playwright, sessions }) => {
   await useAccount(context, sessions.organizer)
-  await page.goto('/organizer')
+  await page.goto(organizerEventPath)
   const nav = page.getByRole('navigation', { name: 'Organizer workspace' })
   await nav.getByRole('link', { name: 'Results', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Results appear when judging closes' })).toBeVisible()
@@ -252,7 +252,7 @@ test('closing unlocks Results, exports one row per team, and keeps the endpoint 
 
   const judgeApi = await playwright.request.newContext({ baseURL: origin, storageState: sessions.observer.state })
   try {
-    expect((await judgeApi.get('/api/results')).status()).toBe(403)
+    expect((await judgeApi.get(resultsApiPath)).status()).toBe(403)
   } finally {
     await judgeApi.dispose()
   }
@@ -260,7 +260,7 @@ test('closing unlocks Results, exports one row per team, and keeps the endpoint 
 
 test('the status chip reads Judging open during judging and Judging closed after closing', async ({ browser, page, context, sessions }) => {
   await useAccount(context, sessions.organizer)
-  await page.goto('/organizer')
+  await page.goto(organizerEventPath)
   const judgeContext = await openAccount(browser, sessions.observer)
   try {
     const desk = await judgeContext.newPage()
@@ -297,12 +297,12 @@ test('all redesigned screens fit the desktop, tablet, and phone viewports', asyn
   }
 
   await useAccount(context, sessions.organizer)
-  await page.goto('/organizer')
+  await page.goto(organizerEventPath)
   await expect(page.getByRole('region', { name: 'Stage console' })).toBeVisible()
   await captureLayouts(page, 'organizer-control-room')
   for (const [path, title, capture] of [
-    ['/organizer/teams', 'Teams', 'organizer-teams'],
-    ['/organizer/judges', 'Judges', 'organizer-judges'],
+    [organizerEventPath + '/teams', 'Teams', 'organizer-teams'],
+    [organizerEventPath + '/judges', 'Judges', 'organizer-judges'],
   ] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
@@ -310,7 +310,7 @@ test('all redesigned screens fit the desktop, tablet, and phone viewports', asyn
   }
 
   await finishOutstandingBallots()
-  await page.goto('/organizer')
+  await page.goto(organizerEventPath)
   await closeJudging(page)
   await page.getByRole('link', { name: 'View Results' }).click()
   await expect(page.getByRole('heading', { name: 'Final results' })).toBeVisible()

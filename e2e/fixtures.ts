@@ -3,7 +3,7 @@ import { expect, test as base } from '@playwright/test'
 import type { APIRequestContext, Browser, BrowserContext, Page } from '@playwright/test'
 import bcrypt from 'bcrypt'
 import { Client } from 'pg'
-import { ballots, criteria, event, judges, organizer, presenter, teams } from './data'
+import { ballots, criteria, event, judges, nextEvent, organizer, organizerEventPath, presenter, teams } from './data'
 import type { Account } from './data'
 
 export const origin = 'http://127.0.0.1:5198'
@@ -15,17 +15,21 @@ type Status = 'SETUP' | 'JUDGING'
 type StorageState = Awaited<ReturnType<APIRequestContext['storageState']>>
 type Access = { state: StorageState; headers: Record<string, string> }
 type Sessions = { organizer: Access; judge: Access; observer: Access }
-type TestOptions = { fixtureStatus: Status; resetFixture: void }
+type TestOptions = { fixtureStatus: Status; fixtureFirstCriterionMax: number; resetFixture: void }
 type WorkerFixtures = { sessions: Sessions & { passwordHash: string } }
 
-export async function signIn(page: Page, account: Account) {
+export async function submitCredentials(page: Page, account: Account) {
   await page.goto('/sign-in')
   await expect(page.getByRole('button', { name: 'Judge 1', exact: true })).toHaveCount(0)
   await page.getByLabel('Judge ID or email').fill(account.identifier)
   await page.getByLabel('Password', { exact: true }).fill(fixturePassword)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+}
+
+export async function signIn(page: Page, account: Account) {
+  await submitCredentials(page, account)
   if (account.identifier === organizer.identifier) {
-    await expect(page).toHaveURL('/organizer')
+    await expect(page).toHaveURL(organizerEventPath)
     await expect(page.getByRole('link', { name: 'Control room', exact: true })).toHaveAttribute('aria-current', 'page')
   } else {
     await expect(page).toHaveURL('/judge')
@@ -59,51 +63,77 @@ export async function withDatabase(work: (db: Client) => Promise<void>) {
   }
   const db = new Client({ connectionString })
   await db.connect()
-  try { await work(db) } finally { await db.end() }
+  try {
+    const { rows } = await db.query<{ name: string }>('SELECT current_database() AS name')
+    if (!/^[-\w]+_e2e$/.test(rows[0]?.name ?? '')) throw new Error('Unsafe browser database target')
+    await work(db)
+  } finally {
+    await db.end()
+  }
 }
 
-async function setCompetition(status: Status, passwordHash: string) {
+async function inTransaction(work: (db: Client) => Promise<void>) {
   await withDatabase(async db => {
     await db.query('BEGIN')
     try {
-      const result = await db.query('SELECT id FROM "Competition" WHERE slug = $1 FOR UPDATE', [event.slug])
-      if (result.rows.length && result.rows[0].id !== event.id) throw new Error('Browser fixture slug is already in use.')
-      await db.query(`INSERT INTO "Competition" (id, slug, name, status) VALUES ($1,$2,$3,'SETUP')
-        ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, status='SETUP', "currentTeamId"=NULL`, [event.id, event.slug, event.name])
-      await db.query('DELETE FROM "Ballot" WHERE "competitionId" = $1', [event.id])
-      await db.query('DELETE FROM "JudgeAssignment" WHERE "competitionId" = $1', [event.id])
-      await db.query('DELETE FROM "Team" WHERE "competitionId" = $1', [event.id])
-      for (const account of [organizer, ...judges]) {
-        await db.query(`INSERT INTO "User" (id,email,"loginId","displayName",role,"passwordHash")
-          VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET active=true, "passwordHash"=EXCLUDED."passwordHash"`, [
-          account.id, account.email, account.loginId, account.name, account.role, passwordHash,
-        ])
-      }
-      for (const judge of judges) await db.query(
-        'INSERT INTO "JudgeAssignment" ("competitionId","judgeId",seat) VALUES ($1,$2,$3)', [event.id, judge.id, judge.seat],
-      )
-      for (const criterion of criteria) await db.query(`INSERT INTO "Criterion" (id,"competitionId",name,description,"displayOrder")
-        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING`, [
-        criterion.id, event.id, criterion.name, criterion.description, criterion.displayOrder,
-      ])
-      for (const team of teams) await db.query(`INSERT INTO "Team" (id,"competitionId",name,project,"pitchOrder",description,"teamLead",organization,members)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [
-        team.id, event.id, team.name, team.project, team.pitchOrder, team.description, team.teamLead, team.organization, JSON.stringify(team.members),
-      ])
-      if (status === 'JUDGING') {
-        for (const ballot of ballots) {
-          await db.query(`INSERT INTO "Ballot" (id,"competitionId","judgeId","teamId",status,revision,"updatedAt","submittedAt")
-            VALUES ($1,$2,$3,$4,'SUBMITTED',1,now(),now())`, [ballot.id, event.id, ballot.judgeId, ballot.teamId])
-          for (const score of ballot.scores) await db.query(`INSERT INTO "Score" ("competitionId","ballotId","criterionId",points)
-            VALUES ($1,$2,$3,$4)`, [event.id, ballot.id, score.id, score.points])
-        }
-        await db.query(`UPDATE "Competition" SET status='JUDGING', "currentTeamId"=$2, "startedAt"=now(), "completedAt"=NULL WHERE id=$1`, [event.id, presenter.id])
-      }
+      await work(db)
       await db.query('COMMIT')
     } catch (error) {
       await db.query('ROLLBACK')
       throw error
     }
+  })
+}
+
+async function setCompetition(status: Status, passwordHash: string, firstCriterionMax: number) {
+  await inTransaction(async db => {
+    // Audit rows are append-only. Clear the event tables together while preserving worker sessions.
+    await db.query('TRUNCATE "AuditEvent", "Score", "Ballot", "JudgeAssignment", "Criterion", "Team", "Competition"')
+    await db.query('DELETE FROM "User" WHERE NOT (id = ANY($1::uuid[]))', [[organizer.id, ...judges.map(judge => judge.id)]])
+    await db.query('INSERT INTO "Competition" (id, slug, name, "isCurrent") VALUES ($1,$2,$3,true)', [event.id, event.slug, event.name])
+    for (const account of [organizer, ...judges]) {
+      await db.query(`INSERT INTO "User" (id,email,"loginId","displayName",role,"passwordHash")
+        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (id) DO UPDATE SET active=true, "passwordHash"=EXCLUDED."passwordHash"`, [
+        account.id, account.email, account.loginId, account.name, account.role, passwordHash,
+      ])
+    }
+    for (const judge of judges) await db.query(
+      'INSERT INTO "JudgeAssignment" ("competitionId","judgeId",seat) VALUES ($1,$2,$3)', [event.id, judge.id, judge.seat],
+    )
+    for (const criterion of criteria) await db.query(`INSERT INTO "Criterion" (id,"competitionId",name,description,"displayOrder","maxPoints")
+      VALUES ($1,$2,$3,$4,$5,$6)`, [
+      criterion.id, event.id, criterion.name, criterion.description, criterion.displayOrder,
+      criterion.displayOrder === 1 ? firstCriterionMax : 5,
+    ])
+    for (const team of teams) await db.query(`INSERT INTO "Team" (id,"competitionId",name,project,"pitchOrder",description,"teamLead",organization,members)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [
+      team.id, event.id, team.name, team.project, team.pitchOrder, team.description, team.teamLead, team.organization, JSON.stringify(team.members),
+    ])
+    if (status === 'JUDGING') {
+      for (const ballot of ballots) {
+        await db.query(`INSERT INTO "Ballot" (id,"competitionId","judgeId","teamId",status,revision,"updatedAt","submittedAt")
+          VALUES ($1,$2,$3,$4,'SUBMITTED',1,now(),now())`, [ballot.id, event.id, ballot.judgeId, ballot.teamId])
+        for (const score of ballot.scores) await db.query(`INSERT INTO "Score" ("competitionId","ballotId","criterionId",points)
+          VALUES ($1,$2,$3,$4)`, [event.id, ballot.id, score.id, score.points])
+      }
+      await db.query(`UPDATE "Competition" SET status='JUDGING', "currentTeamId"=$2, "startedAt"=now(), "completedAt"=NULL WHERE id=$1`, [event.id, presenter.id])
+    }
+  })
+}
+
+export async function addNextEvent() {
+  await withDatabase(async db => {
+    await db.query('INSERT INTO "Competition" (id,slug,name,edition) VALUES ($1,$2,$3,$4)',
+      [nextEvent.id, nextEvent.slug, nextEvent.name, nextEvent.edition])
+  })
+}
+
+export async function preparePastEvent() {
+  await finishOutstandingBallots()
+  await addNextEvent()
+  await inTransaction(async db => {
+    await db.query(`UPDATE "Competition" SET status='COMPLETED', "completedAt"=now(), "isCurrent"=false WHERE id=$1`, [event.id])
+    await db.query('UPDATE "Competition" SET "isCurrent"=true WHERE id=$1', [nextEvent.id])
   })
 }
 
@@ -121,9 +151,10 @@ export async function finishOutstandingBallots() {
 
 export const test = base.extend<TestOptions, WorkerFixtures>({
   fixtureStatus: ['JUDGING', { option: true }],
+  fixtureFirstCriterionMax: [5, { option: true }],
   sessions: [async ({ playwright }, use) => {
     const passwordHash = await bcrypt.hash(fixturePassword, 4)
-    await setCompetition('JUDGING', passwordHash)
+    await setCompetition('JUDGING', passwordHash, 5)
     async function createAccess(account: Account) {
       const request = await playwright.request.newContext({ baseURL: origin })
       try {
@@ -137,14 +168,13 @@ export const test = base.extend<TestOptions, WorkerFixtures>({
     ])
     await use({ organizer: organizerAccess, judge, observer, passwordHash })
   }, { scope: 'worker' }],
-  resetFixture: [async ({ fixtureStatus, sessions }, use) => {
-    await setCompetition(fixtureStatus, sessions.passwordHash)
+  resetFixture: [async ({ fixtureStatus, fixtureFirstCriterionMax, sessions }, use) => {
+    await setCompetition(fixtureStatus, sessions.passwordHash, fixtureFirstCriterionMax)
     await use()
   }, { auto: true }],
 })
 
-export async function captureLayouts(page: Page, name: string) {
-  const output = 'output/ui-redesign/e2e-layouts'
+export async function captureLayouts(page: Page, name: string, output = 'output/ui-redesign/e2e-layouts') {
   await mkdir(output, { recursive: true })
   const original = page.viewportSize()
   try {

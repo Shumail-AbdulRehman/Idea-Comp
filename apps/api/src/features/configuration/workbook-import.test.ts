@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { businessModelFields } from '@pitchrank/contracts/registration'
-import { planWorkbookImport, summarizeWorkbookRows, validateWorkbookRows } from './workbook-import.js'
+import type { Storage } from '../../storage/client.js'
+import { applyWorkbookImport, planWorkbookImport, summarizeWorkbookRows, validateWorkbookRows } from './workbook-import.js'
 
 const businessModel = Object.fromEntries(businessModelFields.map(([key]) => [key, 'Details for ' + key]))
 const row = {
@@ -23,7 +24,52 @@ const row = {
   legacyMemberNotes: 'Sam Example (01235)',
 }
 
+const judgingEvent = { id: '10000000-0000-4000-8000-000000000001', status: 'JUDGING', isCurrent: true, isDemo: false }
+const setupEvent = { id: '10000000-0000-4000-8000-000000000002', status: 'SETUP', isCurrent: false, isDemo: false }
+const organizerEmail = 'organizer@example.test'
+
+function importStorage() {
+  const db = {
+    competition: {
+      findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
+        [judgingEvent, setupEvent].find(event => event.id === where.id) ?? null),
+    },
+    user: { findUnique: vi.fn().mockResolvedValue({ id: 'organizer', active: true, role: 'ORGANIZER' }) },
+    team: {
+      findMany: vi.fn().mockResolvedValue([]),
+      createMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+    auditEvent: { create: vi.fn() },
+  }
+  return { db, storage: { serializable: (run: (transaction: typeof db) => Promise<unknown>) => run(db) } as unknown as Storage }
+}
+
 describe('workbook import', () => {
+  it('imports into the Setup event identified by ID while another event is current', async () => {
+    const { db, storage } = importStorage()
+    const rows = validateWorkbookRows([row])
+
+    await expect(applyWorkbookImport(storage, setupEvent.id, organizerEmail, rows)).resolves.toBe(1)
+
+    expect(db.competition.findUnique).toHaveBeenCalledWith({ where: { id: setupEvent.id } })
+    expect(db.team.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { competitionId: setupEvent.id } }))
+    expect(db.team.createMany).toHaveBeenCalledWith({ data: [{ ...rows[0], competitionId: setupEvent.id }] })
+    expect(db.auditEvent.create).toHaveBeenCalledWith({
+      data: { actorId: 'organizer', competitionId: setupEvent.id, operation: 'IMPORT_TEAM_WORKBOOK' },
+    })
+  })
+
+  it.each([judgingEvent.id, '10000000-0000-4000-8000-000000000003', 'unknown-event'])(
+    'refuses an event outside Setup or an unavailable event (%s)',
+    async eventId => {
+      const { db, storage } = importStorage()
+      await expect(applyWorkbookImport(storage, eventId, organizerEmail, validateWorkbookRows([row])))
+        .rejects.toThrow('Select an existing event in Setup.')
+      expect(db.team.createMany).not.toHaveBeenCalled()
+      expect(db.auditEvent.create).not.toHaveBeenCalled()
+    },
+  )
+
   it('validates complete registrations and saves partial member records for review', () => {
     const rows = validateWorkbookRows([row])
     expect(rows[0]).toMatchObject(row)

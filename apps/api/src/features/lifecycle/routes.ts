@@ -7,7 +7,7 @@ import { loadPresentation, nextCompetitionState, retrySerializable, selectPresen
 
 async function loadCurrentPresentation(db: Prisma.TransactionClient) {
   const event = await requireCurrentEvent(db)
-  return loadPresentation(db, event.slug)
+  return loadPresentation(db, event)
 }
 
 export const feature: FeatureRegistration = {

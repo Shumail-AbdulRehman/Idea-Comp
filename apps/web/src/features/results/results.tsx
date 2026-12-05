@@ -1,19 +1,20 @@
 import type { Results } from '@pitchrank/contracts/results'
 import { Download, Printer } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../../shared/ui/button'
 import { Panel } from '../../shared/ui/panel'
 import { downloadResultsCsv, judgeScores } from './results-csv'
 import './results.css'
 
-export function ResultsWaiting() {
+export function ResultsWaiting({ controlRoom }: { controlRoom: string }) {
   return <Panel className="pr-results-waiting">
     <h1>Results appear when judging closes</h1>
-    <Button asChild variant="secondary"><Link to="/organizer">Go to the control room</Link></Button>
+    <Button asChild variant="secondary"><Link to={controlRoom}>Go to the control room</Link></Button>
   </Panel>
 }
 
-export function FinalResults({ results }: { results: Results }) {
+export function FinalResults({ results, navigation }: { results: Results; navigation?: ReactNode }) {
   const { name, panel, teams, maximum, maximumPerJudge } = results
   const ballotCount = teams.reduce((sum, team) => sum + team.judgeTotals.length, 0)
   // Every team placed 1st, 2nd or 3rd, so tied teams are never left off the podium.
@@ -31,6 +32,7 @@ export function FinalResults({ results }: { results: Results }) {
         <Button onClick={() => downloadResultsCsv(results)}><Download size={16} aria-hidden="true" /> Export CSV</Button>
       </div>
     </header>
+    {navigation}
     {podium.length > 0 && <ol className="pr-results-podium" aria-label="Podium" role="list">
       {podium.map(team => <li key={team.id} className={team.rank === 1 ? 'pr-results-first' : undefined}>
         <p className="pr-results-place">{team.rank}{['st', 'nd', 'rd'][team.rank - 1]}{team.tied && ' · tied'}</p>

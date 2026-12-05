@@ -1,4 +1,4 @@
-import { criteria, judges, presenter, sampleBusinessModel, sampleRegistration } from './data'
+import { criteria, judges, organizerEventPath, presenter, sampleBusinessModel, sampleRegistration, setupApiPath } from './data'
 import { credentialRequest, expect, finishOutstandingBallots, fixturePassword, origin, session, test, useAccount } from './fixtures'
 
 test('disabling a judge revokes their session and preserves standings, ties and the ballot requirement', async ({ context, page, playwright, sessions }) => {
@@ -12,7 +12,7 @@ test('disabling a judge revokes their session and preserves standings, ties and 
     const controlBefore = await (await organizer.get('/api/organizer/presentation')).json()
     await useAccount(context, sessions.organizer)
     await page.goto('/organizer/setup?section=judges')
-    await expect(page).toHaveURL(/\/organizer\/judges$/)
+    await expect(page).toHaveURL(organizerEventPath + '/judges')
     const workspace = page.getByRole('navigation', { name: 'Organizer workspace' })
     await expect(workspace.getByRole('link', { name: 'Setup', exact: true })).toHaveCount(0)
     const judge = page.getByRole('article').filter({ has: page.getByRole('heading', { name: judges[2]!.name, exact: true }) })
@@ -51,9 +51,9 @@ test.describe('event setup', () => {
 
   test('reloads the organizer roster after an incompatible response', async ({ context, page, sessions }) => {
     await useAccount(context, sessions.organizer)
-    const setupApi = '**/api/organizer/setup'
+    const setupApi = '**' + setupApiPath
     await page.route(setupApi, route => route.fulfill({ json: { teams: [{ unexpectedDebugField: 'synthetic' }] } }))
-    await page.goto('/organizer/teams')
+    await page.goto(organizerEventPath + '/teams')
     await expect(page.getByRole('heading', { name: 'Team roster unavailable' })).toBeVisible()
     await expect(page.getByText('Reload PitchRank to make sure you have the latest version.')).toBeVisible()
     await expect(page.getByText('unexpectedDebugField')).toHaveCount(0)
@@ -66,7 +66,7 @@ test.describe('event setup', () => {
 
   test('creates a team with multiple members, shows its full organizer profile and removes it', async ({ context, page, sessions }) => {
     await useAccount(context, sessions.organizer)
-    await page.goto('/organizer/teams')
+    await page.goto(organizerEventPath + '/teams')
     await expect(page.getByRole('searchbox', { name: 'Search teams' })).toBeVisible()
     await page.getByRole('button', { name: 'Add team', exact: true }).click()
     const addDialog = page.getByRole('dialog', { name: 'Add team', exact: true })
@@ -124,11 +124,11 @@ test.describe('event setup', () => {
     await expect(page.getByRole('heading', { name: 'No matching teams' })).toBeVisible()
     await page.getByRole('button', { name: 'Clear filters' }).click()
     await expect(anotherTeam).toBeVisible()
-    await team.getByRole('link', { name: 'View profile for Team Cove', exact: true }).click()
-    await expect(page).toHaveURL(/\/organizer\/teams\?team=[0-9a-f-]+$/)
+    await team.getByRole('link', { name: 'Team Cove', exact: true }).click()
+    await expect(page).toHaveURL(url => url.pathname === organizerEventPath + '/teams' && Boolean(url.searchParams.get('team')))
     const teamId = new URL(page.url()).searchParams.get('team')!
     await page.goto('/organizer/setup?section=teams&team=' + encodeURIComponent(teamId))
-    await expect(page).toHaveURL('/organizer/teams?team=' + encodeURIComponent(teamId))
+    await expect(page).toHaveURL(organizerEventPath + '/teams?team=' + encodeURIComponent(teamId))
     await expect(page.getByRole('heading', { name: 'Team Cove', exact: true })).toBeVisible()
     await expect(page.getByText('Water monitoring', { exact: true })).toBeVisible()
     for (const value of ['Eli Omar', '001123', 'eli@example.test', 'Sara Ali', '004456', 'sara@example.test', 'Nico Palmer',
@@ -139,11 +139,9 @@ test.describe('event setup', () => {
       .getByText(sampleBusinessModel.economicBuyer, { exact: true })).toBeVisible()
 
     await page.getByRole('navigation', { name: 'Organizer workspace' }).getByRole('link', { name: 'Teams', exact: true }).click()
-    await expect(page).toHaveURL(/\/organizer\/teams$/)
-    await team.getByRole('button', { name: 'Edit team details' }).click()
-    const editDialog = page.getByRole('dialog', { name: 'Edit Team Cove' })
-    await editDialog.getByRole('button', { name: 'Remove team', exact: true }).click()
-    await page.getByRole('dialog', { name: 'Remove Team Cove?' }).getByRole('button', { name: 'Remove team', exact: true }).click()
+    await expect(page).toHaveURL(organizerEventPath + '/teams')
+    await team.getByRole('button', { name: 'Delete Team Cove', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Delete Team Cove?' }).getByRole('button', { name: 'Delete team', exact: true }).click()
     await expect(team).toHaveCount(0)
   })
 
@@ -154,7 +152,7 @@ test.describe('event setup', () => {
       registrationEntryId: '028', registration: { ...sampleRegistration, teamSize: 1 }, businessModel: sampleBusinessModel, members: [],
     }
     function create(data: object) {
-      return page.request.post('/api/organizer/setup/teams', { headers: sessions.organizer.headers, data })
+      return page.request.post(setupApiPath + '/teams', { headers: sessions.organizer.headers, data })
     }
     expect((await create({ ...base, registration: { ...base.registration, leadPhone: '' } })).status()).toBe(400)
     expect((await create({ ...base, businessModel: { ...sampleBusinessModel, economicBuyer: '' } })).status()).toBe(400)
@@ -169,14 +167,14 @@ test.describe('event setup', () => {
     expect((await create({ ...base, pitchOrder: 9 })).status()).toBe(409)
   })
 
-  test('assigns a unique credential ID when a judge is replaced and freezes the team and judge rosters', async ({ context, page, playwright, sessions }) => {
+  test('assigns a fresh ID to a replacement judge and locks judge removal when judging starts', async ({ context, page, playwright, sessions }) => {
     const organizer = await playwright.request.newContext({ baseURL: origin, storageState: sessions.organizer.state })
     const replacement = await playwright.request.newContext({ baseURL: origin })
     const removedJudge = await playwright.request.newContext({ baseURL: origin })
     try {
       await session(removedJudge, judges[2]!)
       await useAccount(context, sessions.organizer)
-      await page.goto('/organizer/judges')
+      await page.goto(organizerEventPath + '/judges')
       const originalJudge = page.getByRole('article').filter({ has: page.getByRole('heading', { name: judges[2]!.name, exact: true }) })
       await originalJudge.getByRole('button', { name: 'Edit judge details' }).click()
       const editDialog = page.getByRole('dialog', { name: 'Edit judge details for ' + judges[2]!.name })
@@ -194,7 +192,7 @@ test.describe('event setup', () => {
       await form.getByRole('button', { name: 'Add judge', exact: true }).click()
       const newJudge = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Judge Avery', exact: true }) })
       await expect(newJudge).toBeVisible()
-      const before = await (await organizer.get('/api/organizer/setup')).json()
+      const before = await (await organizer.get(setupApiPath)).json()
       const loginIds: string[] = before.judges.map((judge: { loginId: string }) => judge.loginId)
       expect(new Set(loginIds).size).toBe(3)
       for (const id of loginIds) expect(id).toMatch(/^PR-[A-F0-9]{12}$/)
@@ -214,13 +212,11 @@ test.describe('event setup', () => {
       await dialog.getByRole('button', { name: 'Start judging', exact: true }).click()
       await expect(dialog).toBeHidden()
       await page.getByRole('navigation', { name: 'Organizer workspace' }).getByRole('link', { name: 'Teams', exact: true }).click()
-      await expect(page).toHaveURL(/\/organizer\/teams$/)
-      const addTeam = page.getByRole('button', { name: 'Add team', exact: true })
-      await expect(addTeam).toBeDisabled()
-      await expect(addTeam).toHaveAccessibleDescription('The roster is locked while judging is open.')
-      for (const path of ['/teams/' + before.teams[0].id, '/judges/' + before.judges[0].id]) {
-        expect((await organizer.delete('/api/organizer/setup' + path, { headers: sessions.organizer.headers })).status()).toBe(409)
-      }
+      await expect(page).toHaveURL(organizerEventPath + '/teams')
+      await expect(page.getByRole('button', { name: 'Add team', exact: true })).toBeEnabled()
+      await expect(page.getByRole('button', { name: 'Import CSV', exact: true })).toHaveCount(0)
+      expect((await organizer.delete(setupApiPath + '/judges/' + before.judges[0].id,
+        { headers: sessions.organizer.headers })).status()).toBe(409)
     } finally {
       await organizer.dispose()
       await replacement.dispose()
@@ -231,8 +227,8 @@ test.describe('event setup', () => {
   test('validates roster CSV and imports member contact data with the official rubric intact', async ({ context, page, sessions }) => {
     await useAccount(context, sessions.organizer)
     await page.goto('/organizer/setup')
-    await expect(page).toHaveURL(/\/organizer\/teams$/)
-    await page.getByRole('button', { name: 'Import', exact: true }).click()
+    await expect(page).toHaveURL(organizerEventPath + '/teams')
+    await page.getByRole('button', { name: 'Import CSV', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Import team roster from CSV' })
     const csv = dialog.getByRole('textbox', { name: 'CSV content' })
     await csv.fill('name,project,pitchOrder\nTeam Cove,Water,1\nTeam Atlas,Maps,1')
@@ -246,10 +242,10 @@ test.describe('event setup', () => {
     await expect(csv).toHaveValue('')
     await dialog.getByRole('button', { name: 'Close dialog' }).click()
     const cove = page.getByRole('row', { name: 'Team Cove', exact: true })
-    await cove.getByRole('link', { name: 'View profile for Team Cove', exact: true }).click()
+    await cove.getByRole('link', { name: 'Team Cove', exact: true }).click()
     await expect(page.getByText('Ari Lee', { exact: true })).toBeVisible()
     await expect(page.getByText('00012', { exact: true })).toBeVisible()
-    const setup = await page.request.get('/api/organizer/setup')
+    const setup = await page.request.get(setupApiPath)
     expect(setup.status()).toBe(200)
     const { rubric } = await setup.json()
     expect(rubric.map((criterion: { name: string }) => criterion.name)).toEqual(criteria.map(criterion => criterion.name))

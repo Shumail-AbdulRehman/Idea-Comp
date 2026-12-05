@@ -1,28 +1,22 @@
 .pr-setup-page { display: grid; gap: 24px; min-width: 0; }
-.pr-setup-heading { display: grid; gap: 8px; }
-.pr-setup-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.pr-setup-title h1 {
-  font: 800 34px/1.08 var(--font-display);
-  letter-spacing: -.01em;
-}
-.pr-setup-heading p { color: var(--text-2); }
-.pr-setup-lock {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--text-2);
-  font-size: 14px;
-}
+.pr-setup-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.pr-setup-title { display: grid; gap: 6px; min-width: 0; }
+.pr-setup-title h1 { font: 800 38px/1.05 var(--font-display); letter-spacing: -.02em; }
+.pr-setup-title p { color: var(--text-2); }
+.pr-setup-lock { display: flex; align-items: baseline; gap: 8px; color: var(--text-2); font-size: 14px; }
 .pr-setup-lock svg { flex: none; align-self: start; margin-top: 3px; }
 
-.pr-team-roster-toolbar, .pr-team-roster-tools, .pr-judge-roster-tools {
+.pr-setup-head-actions,
+.pr-team-roster-toolbar,
+.pr-team-roster-filters {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
 }
-.pr-team-roster-tools { margin-inline-start: auto; }
+.pr-setup-head-actions { flex: none; }
+.pr-team-roster-toolbar { justify-content: space-between; gap: 12px; }
 .pr-team-search { position: relative; width: min(280px, 100%); }
 .pr-team-search svg {
   position: absolute;
@@ -41,21 +35,12 @@
 .pr-roster-filter[aria-pressed='true'] { background: var(--sunken); border-color: var(--text-3); }
 .pr-roster-filter span { color: var(--text-2); }
 
-.pr-team-roster-table { width: 100%; border-collapse: collapse; text-align: start; border-radius: inherit; }
-.pr-team-roster-table thead { background: var(--canvas); color: var(--text-2); }
-.pr-team-roster-table thead th {
-  padding: 8px 12px;
-  font-size: 12px;
-  font-weight: 650;
-  text-align: start;
-}
-.pr-team-roster-table thead th:first-child { border-start-start-radius: var(--r-lg); }
-.pr-team-roster-table thead th:last-child { border-start-end-radius: var(--r-lg); }
-.pr-team-roster-row > :is(th, td) { vertical-align: middle; padding: 12px; border-top: 1px solid var(--line); }
-.pr-team-roster-table tr > :first-child { padding-inline-start: 20px; }
-.pr-team-roster-table tr > :last-child { padding-inline-end: 20px; }
-.pr-team-roster-table .pr-roster-members { text-align: end; }
-.pr-roster-order { width: 72px; }
+.pr-team-roster-table { width: 100%; border-collapse: collapse; text-align: start; }
+.pr-team-roster-row > :is(th, td) { vertical-align: middle; padding: 12px 8px; }
+.pr-team-roster-row + .pr-team-roster-row { border-top: 1px solid var(--line); }
+.pr-team-roster-row > :first-child { padding-inline-start: 20px; }
+.pr-team-roster-row > :last-child { padding-inline-end: 20px; }
+.pr-roster-order, .pr-roster-status, .pr-roster-action-cell { width: 1%; }
 .pr-roster-pitch {
   display: inline-grid;
   min-width: 44px;
@@ -66,32 +51,29 @@
   background: var(--sunken);
   border-radius: var(--r-sm);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   font-weight: 650;
 }
-.pr-roster-team, .pr-roster-lead, .pr-roster-entry-id { overflow-wrap: anywhere; }
-.pr-roster-team { min-width: 0; font-weight: 700; text-align: start; }
+.pr-roster-team { min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 700; text-align: start; }
 .pr-roster-team a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.pr-roster-team small {
-  display: block;
-  color: var(--text-2);
-  font-size: 13px;
-  font-weight: 400;
-}
-.pr-roster-team small:empty { display: none; }
-.pr-roster-lead, .pr-roster-entry-id, .pr-roster-members { color: var(--text-2); font-size: 13px; }
-.pr-roster-lead { width: 19%; }
-.pr-roster-entry-id { width: 12%; }
-.pr-roster-mobile-entry, .pr-roster-mobile-label { display: none; }
+.pr-roster-team small { display: block; color: var(--text-2); font-size: 13px; font-weight: 400; }
 .pr-roster-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .pr-roster-badges .pr-badge { white-space: normal; }
-.pr-roster-action-cell { width: 1%; }
-.pr-roster-actions, .pr-judge-seat-actions { display: flex; align-items: center; gap: 8px; }
-.pr-judge-seat-actions { flex-wrap: wrap; }
+.pr-roster-status > div { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.pr-roster-ballots { min-width: 34px; text-align: end; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pr-roster-team > a, .pr-roster-team > small, .pr-roster-pitch { transition: opacity 180ms ease; }
+.pr-team-roster-row[data-inactive] :is(.pr-roster-team > a, .pr-roster-team > small, .pr-roster-pitch) { opacity: .55; }
+.pr-roster-actions, .pr-judge-seat-actions { display: flex; align-items: center; }
+.pr-roster-actions { gap: 4px; }
+.pr-judge-seat-actions { flex-wrap: wrap; gap: 8px; }
 .pr-roster-actions > .pr-button-default, .pr-judge-seat-actions > .pr-button-default {
   padding-inline: 12px;
-  min-height: 36px;
+  min-height: 34px;
   font-size: 13px;
 }
+.pr-roster-actions > .pr-roster-toggle { width: 118px; flex: none; }
+.pr-roster-actions > .pr-setup-icon.pr-roster-delete { color: var(--live-ink); }
+.pr-roster-action-error { max-width: 24ch; margin-block-start: 4px; font-size: 13px; overflow-wrap: anywhere; }
 .pr-team-roster-empty { padding: 24px; }
 .pr-team-roster-empty h2 { font-size: 18px; font-weight: 650; }
 .pr-team-roster-empty p { margin: 4px 0 12px; color: var(--text-2); }
@@ -142,6 +124,27 @@
 .pr-setup-dialog::backdrop, .pr-setup-confirm::backdrop {
   background: color-mix(in srgb, var(--stage) 52%, transparent);
 }
+
+.pr-team-delete-dialog.pr-dialog { width: min(520px, calc(100% - 32px)); padding: 26px; }
+.pr-team-delete-dialog.pr-dialog form { gap: 8px; }
+.pr-team-delete-dialog.pr-dialog h2 { font: 800 24px/1.15 var(--font-display); overflow-wrap: anywhere; }
+.pr-team-delete-dialog p + p { margin-block-start: 8px; color: var(--text-2); }
+.pr-team-delete-dialog .pr-dialog-actions { margin-block-start: 14px; }
+.pr-team-delete-dialog .pr-dialog-actions button { max-width: 100%; overflow-wrap: anywhere; }
+.pr-team-delete-dialog .pr-dialog-actions svg { flex: none; }
+.pr-team-delete-dialog[open] { animation: pr-team-dialog-enter 220ms var(--ease-out) both; }
+.pr-team-delete-dialog[open]::backdrop { animation: pr-team-dialog-fade 220ms ease both; }
+
+@keyframes pr-team-dialog-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+}
+@keyframes pr-team-dialog-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-team-delete-dialog[open] { animation-name: pr-team-dialog-fade; }
+  .pr-roster-team > a, .pr-roster-team > small, .pr-roster-pitch { transition: none; }
+}
+
 .pr-setup-dialog-heading {
   position: sticky;
   top: 0;
@@ -231,44 +234,34 @@
   .pr-member-remove { margin-top: 25px; }
 }
 
+@media (min-width: 641px) {
+  .pr-judge-seat-heading > .pr-setup-icon.pr-button-default { min-height: 26px; }
+}
+
 @media (max-width: 900px) {
   .pr-judge-seats { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
   .pr-setup-page { gap: 16px; }
-  .pr-team-roster-tools { margin-inline-start: 0; }
+  .pr-setup-heading { flex-direction: column; align-items: stretch; gap: 16px; }
+  .pr-setup-title h1 { font-size: 30px; }
+  .pr-setup-head-actions > .pr-button { flex: 1; }
   .pr-team-search { width: 100%; }
-  .pr-team-search input[type='search'] { min-height: var(--target); }
-  .pr-team-roster-table { display: block; }
+  .pr-team-search input[type='search'], .pr-setup-head-actions > .pr-button { min-height: var(--target); }
+  .pr-team-roster-table, .pr-team-roster-table tbody { display: block; }
   .pr-team-roster-table[hidden], .pr-team-roster-row[hidden] { display: none; }
-  .pr-team-roster-table tbody { display: block; }
-  .pr-team-roster-table thead {
-    position: absolute;
-    clip-path: inset(50%);
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    white-space: nowrap;
+  .pr-team-roster-row:not([hidden]) {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
   }
-  .pr-team-roster-table .pr-team-roster-row {
-    grid-template-columns: 36px minmax(0, 1fr) auto 60px;
-    gap: 4px 8px;
-    align-items: start;
-    padding: 12px;
-  }
-  .pr-team-roster-row:not([hidden]) { display: grid; }
-  .pr-team-roster-row + .pr-team-roster-row { border-top: 1px solid var(--line); }
-  .pr-team-roster-table .pr-team-roster-row > :is(th, td) { width: auto; padding: 0; border: 0; }
-  .pr-roster-order { grid-column: 1; grid-row: 1 / 3; align-self: center; }
+  .pr-team-roster-table .pr-team-roster-row > :is(th, td) { width: auto; padding: 0; }
   .pr-roster-pitch { min-width: 36px; }
-  .pr-roster-team { grid-column: 2 / 4; grid-row: 1; }
-  .pr-roster-lead { grid-column: 2; grid-row: 2; }
-  .pr-roster-members { grid-column: 3; grid-row: 2; }
-  .pr-roster-entry-id { display: none; }
-  .pr-roster-mobile-entry, .pr-roster-mobile-label { display: inline; }
-  .pr-roster-actions { flex-direction: column; gap: 0; }
-  .pr-roster-action-cell { grid-column: 4; grid-row: 1 / 3; justify-self: end; align-self: center; }
+  .pr-roster-status > div { flex-direction: column-reverse; align-items: end; gap: 4px; }
+  .pr-roster-action-cell { grid-column: 2 / -1; }
   .pr-roster-actions > .pr-button-default, .pr-judge-seat-actions > .pr-button-default,
   .pr-setup-icon.pr-button-default, .pr-copy-id.pr-button-default { min-height: var(--target); }
   .pr-setup-icon.pr-button-default, .pr-copy-id.pr-button-default { min-width: var(--target); }

@@ -21,6 +21,10 @@ async function withHost(app: ReturnType<typeof createApp>, check: (url: string) 
 }
 
 describe('HTTP host', () => {
+  it('ignores environment variables outside the app configuration', () => {
+    expect(readConfig({ NODE_ENV: 'test', UNRECOGNIZED_SETTING: 'unused' })).toEqual(config)
+  })
+
   it('reports HTTP availability and distinguishes unavailable storage', async () => {
     await withHost(createApp({ config }), async url => {
       const response = await fetch(url + '/api/health')

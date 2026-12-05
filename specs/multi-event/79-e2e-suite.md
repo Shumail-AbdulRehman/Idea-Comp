@@ -1,6 +1,6 @@
 # Spec 79 — Many-events browser suite
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 66, Spec 69, Spec 72, Spec 73, Spec 74, Spec 75, Spec 76, Spec 77, Spec 78
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -42,8 +42,14 @@ Every multi-event flow is proven in a real browser against a disposable database
 
 ## Done when
 
-- [ ] `PITCHRANK_E2E_DATABASE_URL=<disposable _e2e db> npm run test:e2e` passes with 0 failures, including all eleven flows of `e2e/multi-event.spec.ts`; counts in the Log. [e2e]
-- [ ] `grep -n COMPETITION_SLUG playwright.config.ts e2e/*.ts` prints nothing. [static]
-- [ ] `npm test` (whole unit suite) passes with 0 failures. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `PITCHRANK_E2E_DATABASE_URL=<disposable _e2e db> npm run test:e2e` passes with 0 failures, including all eleven flows of `e2e/multi-event.spec.ts`; counts in the Log. [e2e]
+- [x] `grep -n COMPETITION_SLUG playwright.config.ts e2e/*.ts` prints nothing. [static]
+- [x] `npm test` (whole unit suite) passes with 0 failures. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — Started W5 after the W4 gate.
+
+- **2026-12-05** — The migrated existing suite passed 22 browser tests. The complete browser suite passed 33 tests with zero failures in 2.3 minutes on the disposable database using system Chrome. The eleven new scenarios verified event creation and switching, rubric changes and true 55/165 maxima, judge closure, live roster updates on the first subsequent poll, both delete cases and read-only archives. The selector scan found no `COMPETITION_SLUG` in the harness. Twelve viewport screenshots are in `output/multi-event/e2e-layouts/`. The W5 unit gate passed 332 tests in 42 files, typecheck, lint and build.

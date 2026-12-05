@@ -1,15 +1,8 @@
 import { HttpError } from '../../app/host.js'
 import type { PresenterCommand, Presentation, LifecycleCommand } from '@pitchrank/contracts/lifecycle'
-import type { Prisma } from '../../generated/prisma/client.js'
+import type { Competition, Prisma } from '../../generated/prisma/client.js'
 
-export async function currentCompetition(db: Prisma.TransactionClient, slug: string) {
-  const event = await db.competition.findUnique({ where: { slug } })
-  if (!event) throw new HttpError(404, 'COMPETITION_NOT_FOUND', 'There is no active PitchRank competition.')
-  return event
-}
-
-export async function loadPresentation(db: Prisma.TransactionClient, slug: string): Promise<Presentation> {
-  const event = await currentCompetition(db, slug)
+export async function loadPresentation(db: Prisma.TransactionClient, event: Competition): Promise<Presentation> {
   const [teams, assignments, ballots] = await Promise.all([
     db.team.findMany({ where: { competitionId: event.id, active: true }, orderBy: { pitchOrder: 'asc' },
       select: { id: true, name: true, project: true, pitchOrder: true } }),
@@ -45,7 +38,7 @@ export function selectPresenter(view: Pick<Presentation, 'currentTeamId' | 'team
 export function nextCompetitionState(view: Presentation, action: LifecycleCommand['action'], criterionCount: number) {
   if (action === 'start' && view.status === 'SETUP') {
     if (view.judges.length !== 3 || !view.teams.length || !criterionCount) {
-      throw new HttpError(409, 'SETUP_INCOMPLETE', 'Assign three active judges and an active team, and use the official RIXON 26 rubric.')
+      throw new HttpError(409, 'SETUP_INCOMPLETE', 'Add three judges, at least one active team and at least one criterion.')
     }
     return 'JUDGING' as const
   }

@@ -10,6 +10,11 @@ function fixtureId(group: number, order: number) {
 }
 
 export const event = { id: fixtureId(0, 1), slug: fixtureSlug, name: 'RIXON 26' }
+export const nextEvent = { id: fixtureId(0, 2), slug: fixtureSlug + '-next', name: 'RIXON 27', edition: 'Hardware entry' }
+export const organizerEventPath = '/organizer/events/' + event.id
+export const setupApiPath = '/api/organizer/setup/' + event.id
+export const resultsApiPath = '/api/results/' + event.id
+
 export const judges = ['Amira Reyes', 'Noah Chen', 'Leila Hassan'].map((name, index) => {
   const id = fixtureId(1, index + 1)
   const loginId = 'PR-' + id.replaceAll('-', '').slice(0, 12).toUpperCase()

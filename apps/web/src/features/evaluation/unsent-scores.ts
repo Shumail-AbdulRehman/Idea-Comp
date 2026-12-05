@@ -32,7 +32,11 @@ function parseStoredScores(value: string) {
   }
 }
 
-export function readUnsentScores(scope: ScoreScope, criterionIds: readonly string[]) {
+export function readUnsentScores(
+  scope: ScoreScope,
+  criterionIds: readonly string[],
+  maxPointsByCriterion?: ReadonlyMap<string, number>,
+) {
   try {
     const storage = window.localStorage
     const key = scoreKey(scope)
@@ -40,7 +44,14 @@ export function readUnsentScores(scope: ScoreScope, criterionIds: readonly strin
     if (value === null) return null
 
     const record = parseStoredScores(value)
-    if (record && Object.keys(record.picks).every(id => criterionIds.includes(id))) return record
+    if (record) {
+      const picks = Object.entries(record.picks)
+      if (picks.every(([id]) => criterionIds.includes(id))) {
+        const validPicks = picks.filter(([id, points]) => points <= (maxPointsByCriterion?.get(id) ?? 5))
+        if (validPicks.length === picks.length) return record
+        if (maxPointsByCriterion) return { ...record, picks: Object.fromEntries(validPicks) }
+      }
+    }
 
     storage.removeItem(key)
   } catch {

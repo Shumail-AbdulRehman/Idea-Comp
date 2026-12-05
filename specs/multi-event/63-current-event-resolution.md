@@ -50,3 +50,5 @@ One place finds "the current event" and "an event by id". The control room runs 
 - **2026-12-04** — Focused event-scope tests passed (14), including custom-rubric start, missing and malformed event lookup, and allowed, past, not-open, unassigned and paused judges. The lifecycle routes contain no `COMPETITION_SLUG`. Legacy judges with several assignments get the message for their newest assignment.
 
 - **2026-12-04** — The W2 gate passed with 226 unit tests, typecheck, lint and build.
+
+- **2026-12-05** — The W4 lifecycle call site now passes the resolved event into presentation. The focused event-scope suite passed 14 tests, including a single current-event lookup and the updated start-blocked message.

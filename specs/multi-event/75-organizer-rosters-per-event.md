@@ -1,6 +1,6 @@
 # Spec 75 — Teams and Judges screens per event, live team changes
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 67, Spec 71
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -38,9 +38,16 @@ At `/organizer/events/:eventId/teams` and `/judges` the organizer manages that e
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/organizer-setup/setup.test.tsx` passes: while judging, Add team is enabled, Import CSV is hidden, and Deactivate sends `active: false` to `/organizer/setup/<id>/teams/<team>`. [unit]
-- [ ] The same file: delete on a team with a ballot opens "can't be deleted" whose primary deactivates; delete on a team with none confirms and sends DELETE; a 409 `TEAM_HAS_SCORES` response opens the can't-delete dialog. [unit]
-- [ ] The same file: the Inactive filter lists only inactive teams; a completed event renders no action buttons; `/organizer/teams` redirects to the current event's Teams page. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/organizer-setup/setup.test.tsx` passes: while judging, Add team is enabled, Import CSV is hidden, and Deactivate sends `active: false` to `/organizer/setup/<id>/teams/<team>`. [unit]
+- [x] The same file: delete on a team with a ballot opens "can't be deleted" whose primary deactivates; delete on a team with none confirms and sends DELETE; a 409 `TEAM_HAS_SCORES` response opens the can't-delete dialog. [unit]
+- [x] The same file: the Inactive filter lists only inactive teams; a completed event renders no action buttons; `/organizer/teams` redirects to the current event's Teams page. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass with 0 errors. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — Started in W4 after the W3 gate.
+- **2026-12-05** — The roster focused suite passed 20 tests. Playwright compared Teams live, scored and unscored delete dialogs, and Judges at 1440 × 900, 1024 × 768 and 390 × 844. No page, row, card or dialog overflowed. Cancel focused first and Escape closed the dialogs. The browser also verified legacy redirects, the Inactive filter, event-scoped profile links, Setup CSV import access and read-only archives. Live CSV import stays hidden by rule, judge IDs stay masked, and judges’ individual ballot counts are unavailable in the setup payload. The demo shows 19 active and 1 inactive team. Mobile uses 48 px controls and stacked cards. Captures are in `output/multi-event/75-*.png`.
+
+- **2026-12-05** — The W4 gate passed with 332 unit tests in 42 files against the disposable test database, plus typecheck, lint and build.

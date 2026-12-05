@@ -16,7 +16,10 @@ describe('judging lifecycle', () => {
   })
 
   it('starts only from setup with a complete panel and active rubric', () => {
-    expect(() => nextCompetitionState({ ...view, status: 'SETUP' }, 'start', 0)).toThrow(/three/)
+    expect(() => nextCompetitionState({ ...view, status: 'SETUP' }, 'start', 0)).toThrow(expect.objectContaining({
+      code: 'SETUP_INCOMPLETE',
+      message: 'Add three judges, at least one active team and at least one criterion.',
+    }))
     expect(() => nextCompetitionState(view, 'start', 6)).toThrow(/unavailable/)
     expect(nextCompetitionState({ ...view, status: 'SETUP' }, 'start', 6)).toBe('JUDGING')
   })

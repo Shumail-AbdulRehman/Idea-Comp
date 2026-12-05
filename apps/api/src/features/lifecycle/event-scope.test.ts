@@ -118,12 +118,13 @@ describe('event resolution', () => {
 })
 
 describe('current event control room', () => {
-  it('loads the current event using its own slug', async () => {
+  it('uses the resolved current event without a second lookup', async () => {
     const { db, event, storage } = fixture()
     const { status, body } = await requestPresentation(storage, '')
     expect(status).toBe(200)
     expect(body).toMatchObject({ competitionId: event.id, name: event.name })
-    expect(db.competition.findUnique).toHaveBeenCalledWith({ where: { slug: event.slug } })
+    expect(db.competition.findFirst).toHaveBeenCalledExactlyOnceWith({ where: { isCurrent: true } })
+    expect(db.competition.findUnique).not.toHaveBeenCalled()
   })
 
   it('updates the presenter for the current event', async () => {
@@ -150,7 +151,9 @@ describe('current event control room', () => {
     const { db, storage } = fixture('SETUP', false)
     const { status, body } = await requestPresentation(storage, '/lifecycle', { method: 'POST', action: 'start' })
     expect(status).toBe(409)
-    expect(body).toMatchObject({ error: { code: 'SETUP_INCOMPLETE' } })
+    expect(body).toMatchObject({ error: {
+      code: 'SETUP_INCOMPLETE', message: 'Add three judges, at least one active team and at least one criterion.',
+    } })
     expect(db.competition.update).not.toHaveBeenCalled()
     expect(db.auditEvent.create).not.toHaveBeenCalled()
   })

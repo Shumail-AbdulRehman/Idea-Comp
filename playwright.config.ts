@@ -17,7 +17,6 @@ const env = {
   API_PORT: '3198',
   PITCHRANK_API_URL: api,
   DATABASE_URL: databaseUrl,
-  COMPETITION_SLUG: process.env.PITCHRANK_E2E_FIXTURE_SLUG,
   SESSION_SECRET: randomBytes(32).toString('hex'),
 }
 export default defineConfig({

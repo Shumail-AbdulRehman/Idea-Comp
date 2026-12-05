@@ -205,8 +205,11 @@ def read_workbook(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workbook", type=Path)
-    parser.add_argument("--apply", action="store_true", help="Commit the roster to the configured competition.")
+    parser.add_argument("--event", metavar="ID", help="Choose the target Setup event by ID.")
+    parser.add_argument("--apply", action="store_true", help="Commit the roster to the selected event.")
     arguments = parser.parse_args()
+    if arguments.apply and not arguments.event:
+        parser.error("--apply requires --event ID")
     try:
         teams = read_workbook(arguments.workbook)
     except WorkbookError as error:
@@ -216,6 +219,8 @@ def main():
         print("The registration workbook could not be read. Check that it is a valid .xlsx file.", file=sys.stderr)
         return 1
     command = ["npm", "exec", "--workspace", "@pitchrank/api", "--", "tsx", "src/features/configuration/workbook-import-cli.ts"]
+    if arguments.event:
+        command.extend(["--event", arguments.event])
     if arguments.apply:
         command.append("--apply")
     try:
