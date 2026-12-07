@@ -1,6 +1,6 @@
 # Spec 03 — Menu, drawer, dialog and toast primitives
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 01
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,13 +34,14 @@ One accessible menu, one side drawer, one modal dialog and the toast, so screens
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/menu.test.tsx` passes: opens and closes, Esc returns focus, disabled item shows its reason and cannot be chosen, arrow keys move focus. [unit]
-- [ ] `npm test -- apps/web/src/shared/ui/drawer.test.tsx` and `dialog.test.tsx` pass: open modally, close button and Esc close, focus returns, pending dialog refuses to close. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/menu.test.tsx` passes: opens and closes, Esc returns focus, disabled item shows its reason and cannot be chosen, arrow keys move focus. [unit]
+- [x] `npm test -- apps/web/src/shared/ui/drawer.test.tsx` and `dialog.test.tsx` pass: open modally, close button and Esc close, focus returns, pending dialog refuses to close. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
 
 ## Log
 
 - **2026-12-07** — The required 2.2 s toast conflicts with the existing tests in apps/web/src/shared/ui/primitives.test.tsx, which require the toast to stay visible after 2.8 s and disappear at 3 s. That file is outside this spec’s Owns list. Updating those assertions is required to keep the mandatory whole suite passing. Stopped before editing spec 03 code.
 - **2026-12-07** — Unblocked by the planner: `primitives.test.tsx` added to Owns. Update only its Toast case to the 2.2 s timing; leave the other cases alone.
+- **2026-12-07** — Focused menu, drawer, dialog and shared primitive tests 24/24. Native modal methods were stubbed at the jsdom seam. Full suite 377/377 (48 files), typecheck, lint and build passed.

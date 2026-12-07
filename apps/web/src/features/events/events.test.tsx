@@ -230,7 +230,10 @@ it('keeps Make current open and shows the server refusal', async () => {
 it('opens Criteria when the first event is created from the empty state', async () => {
   const fetchMock = renderEvents([])
   const empty = within(await screen.findByRole('region', { name: 'No events yet' }))
-  expect(screen.getByRole('link', { name: 'Events' }).getAttribute('aria-current')).toBe('page')
+  const switcher = screen.getByRole('button', { name: 'All events' })
+  fireEvent.click(switcher)
+  expect(screen.getByRole('menuitem', { name: 'All events' })).toBeDefined()
+  fireEvent.keyDown(screen.getByRole('menuitem', { name: 'All events' }), { key: 'Escape' })
   expect(screen.getAllByRole('button', { name: 'New event' })).toHaveLength(1)
   fireEvent.click(empty.getByRole('button', { name: 'New event' }))
   const dialog = within(screen.getByRole('dialog', { name: 'New event' }))

@@ -91,14 +91,14 @@ describe('Segmented', () => {
 })
 
 describe('Toast', () => {
-  it('announces the message, animates out, and dismisses after three seconds', () => {
+  it('announces the message, animates out, and dismisses after 2.2 seconds', () => {
     vi.useFakeTimers()
     const onDismiss = vi.fn()
     render(<Toast message="Ballot submitted" onDismiss={onDismiss} />)
     expect(screen.getByRole('status').textContent).toBe('Ballot submitted')
-    act(() => vi.advanceTimersByTime(2_800))
+    act(() => vi.advanceTimersByTime(2_050))
     expect(screen.getByRole('status').getAttribute('data-leaving')).toBe('true')
-    act(() => vi.advanceTimersByTime(200))
+    act(() => vi.advanceTimersByTime(150))
     expect(screen.queryByRole('status')).toBeNull()
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })
@@ -112,7 +112,7 @@ describe('Toast', () => {
     act(() => vi.advanceTimersByTime(1_000))
     expect(screen.getByRole('status').textContent).toBe('Civic Desk is on stage')
     expect(onDismiss).not.toHaveBeenCalled()
-    act(() => vi.advanceTimersByTime(2_000))
+    act(() => vi.advanceTimersByTime(1_200))
     expect(screen.queryByRole('status')).toBeNull()
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })

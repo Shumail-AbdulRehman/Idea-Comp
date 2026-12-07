@@ -97,14 +97,14 @@ afterEach(() => {
 })
 
 describe('Organizer results', () => {
-  it.each([['SETUP', 'Setup'], ['JUDGING', 'Judging open']] as const)(
+  it.each([['SETUP', 'Setup'], ['JUDGING', 'Judging']] as const)(
     'shows the control room link and %s event status after a 409',
     async (status, label) => {
       const fetcher = openResults(status)
       expect(await screen.findByRole('heading', { level: 1, name: 'Results' })).toBeDefined()
       expect(await screen.findByRole('heading', { name: 'Results appear when judging closes' })).toBeDefined()
       expect(screen.getByRole('link', { name: 'Go to the control room' }).getAttribute('href')).toBe(eventPaths(competitionId).controlRoom)
-      expect(screen.getAllByRole('status').some(element => element.textContent === label)).toBe(true)
+      expect(screen.getByRole('list', { name: 'Event stage: ' + label })).toBeDefined()
       expect(screen.getByRole('link', { name: 'PitchRank' }).getAttribute('href')).toBe('/organizer/events')
       expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull()
       expect(fetcher).toHaveBeenCalledWith(`/api/results/${competitionId}`, expect.any(Object))

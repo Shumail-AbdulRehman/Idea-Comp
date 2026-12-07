@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EventSummary } from '@pitchrank/contracts/events'
-import { OrganizerFrame, OrganizerShell } from './organizer-frame'
+import { MakeCurrentDialog, OrganizerFrame, OrganizerShell } from './organizer-frame'
 
 const live: EventSummary = {
   id: 'af671bee-a624-44e9-8001-000000000027', name: 'RIXON 27', edition: 'Software entry', status: 'JUDGING',
@@ -22,45 +22,64 @@ afterEach(() => {
 })
 
 describe('Organizer frame', () => {
-  it('shows four event tabs and a guarded Make current action on a non-current Setup event', () => {
+  it.each([
+    ['SETUP', ['Setup', 'Teams20', 'Judges3', 'Criteria10']],
+    ['JUDGING', ['Control room', 'Teams20', 'Judges3', 'Criteria10', 'Results']],
+    ['COMPLETED', ['Results', 'Teams20', 'Judges3', 'Criteria10']],
+  ] as const)('renders the %s destinations without a Make current header action', (status, expected) => {
+    const event = { ...live, status }
+    render(<MemoryRouter initialEntries={[`/organizer/events/${event.id}/teams`]}>
+      <OrganizerShell event={event}><h1>Teams</h1></OrganizerShell>
+    </MemoryRouter>)
+    const nav = within(screen.getByRole('navigation', { name: 'Event workspace' }))
+    expect(nav.getAllByRole('link').map(link => link.textContent)).toEqual(expected)
+    expect(nav.getByRole('link', { name: /^Teams/, current: 'page' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Make current' })).toBeNull()
+    if (status === 'COMPLETED') expect(screen.getByText('Read only')).toBeDefined()
+  })
+
+  it('retains the guarded Make current dialog for the setup checklist', () => {
     const setup: EventSummary = { ...past, status: 'SETUP', startedAt: null, completedAt: null }
-    const base = `/organizer/events/${setup.id}`
     Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
       configurable: true,
       value(this: HTMLDialogElement) { this.setAttribute('open', '') },
     })
     render(<QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[`${base}/teams`]}>
-        <OrganizerShell event={setup} currentEvent={live}><h1>Teams</h1></OrganizerShell>
-      </MemoryRouter>
+      <MakeCurrentDialog target={setup} currentEvent={live} csrfToken="test-session-token" onClose={vi.fn()} />
     </QueryClientProvider>)
-
-    const nav = within(screen.getByRole('navigation', { name: 'Event workspace' }))
-    expect(nav.getAllByRole('link').map(link => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Teams', `${base}/teams`], ['Judges', `${base}/judges`],
-      ['Criteria', `${base}/criteria`], ['Results', `${base}/results`],
-    ])
-    expect(nav.getByRole('link', { name: 'Teams', current: 'page' })).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'Make current' }))
     const dialog = within(screen.getByRole('dialog', { name: `Make ${setup.name} current?` }))
     expect(dialog.getByText(`${live.name} is still judging. Close judging before making ${setup.name} current.`)).toBeDefined()
     expect(dialog.getByRole('button', { name: 'Make current' }).hasAttribute('disabled')).toBe(true)
     expect(document.activeElement).toBe(dialog.getByRole('button', { name: `Keep ${live.name}` }))
   })
 
-  it('marks a completed non-current event read only and keeps its four event tabs', () => {
-    render(<MemoryRouter initialEntries={[`/organizer/events/${past.id}/results`]}>
-      <OrganizerShell event={past} currentEvent={live}><h1>Final results</h1></OrganizerShell>
-    </MemoryRouter>)
+  it('uses the cached list for navigation while the event summary loads and keeps the same shell across routes', async () => {
+    const client = new QueryClient()
+    const base = '/organizer/events/' + live.id
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/session') return Response.json({
+        user: { id: past.id, displayName: 'Organizer', role: 'ORGANIZER' },
+        csrfToken: 'test-session-token-for-a-browser-fixture', expiresAt: '2026-12-02T23:59:59.000Z',
+      })
+      if (url === '/api/organizer/events') return Response.json([live, past])
+      return new Promise<Response>(() => {})
+    }))
+    const router = createMemoryRouter([
+      { path: '/organizer/events/:eventId/teams', element: <OrganizerFrame>{() => <h1>Manage teams</h1>}</OrganizerFrame> },
+      { path: '/organizer/events/:eventId/judges', element: <OrganizerFrame>{() => <h1>Manage judges</h1>}</OrganizerFrame> },
+    ], { initialEntries: [base + '/teams'] })
+    render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>)
 
-    expect(screen.getByText('Read only')).toBeDefined()
-    expect(screen.queryByRole('note')).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Control room' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Make current' })).toBeNull()
-    const nav = within(screen.getByRole('navigation', { name: 'Event workspace' }))
-    expect(nav.getByRole('link', { name: 'Results', current: 'page' })).toBeDefined()
-    fireEvent.click(nav.getByRole('link', { name: 'Criteria' }))
-    expect(nav.getByRole('link', { name: 'Criteria', current: 'page' })).toBeDefined()
+    const bar = await screen.findByRole('banner')
+    const switcher = await screen.findByRole('button', { name: 'RIXON 27, Current event' })
+    fireEvent.click(switcher)
+    expect(screen.getByRole('menuitem', { name: /RIXON 26/ })).toBeDefined()
+    expect(screen.getByRole('menuitem', { name: 'All events' })).toBeDefined()
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'All events' }), { key: 'Escape' })
+    fireEvent.click(screen.getByRole('link', { name: /^Judges/ }))
+    expect(await screen.findByRole('heading', { name: 'Manage judges' })).toBeDefined()
+    expect(screen.getByRole('banner')).toBe(bar)
+    expect(screen.getByRole('button', { name: 'RIXON 27, Current event' })).toBe(switcher)
   })
 
   it('omits the event header on the Events page', () => {
@@ -68,7 +87,8 @@ describe('Organizer frame', () => {
       <OrganizerShell><h1>Events</h1></OrganizerShell>
     </MemoryRouter>)
 
-    expect(screen.getByRole('link', { name: 'Events', current: 'page' })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'All events' }))
+    expect(screen.getByRole('menuitem', { name: 'All events' })).toBeDefined()
     expect(screen.queryByRole('navigation', { name: 'Event workspace' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
   })
@@ -93,10 +113,10 @@ describe('Organizer frame', () => {
     </QueryClientProvider>)
 
     const bar = await screen.findByRole('banner')
-    const summary = within(bar).getByText('Event organizer').closest('summary')!
-    expect(within(summary).getByText('Admin')).toBeDefined()
-    fireEvent.click(summary)
-    fireEvent.click(within(bar).getByRole('button', { name: 'Sign out' }))
+    const account = within(bar).getByRole('button', { name: 'Event organizer, Admin' })
+    expect(within(account).getByText('Admin')).toBeDefined()
+    fireEvent.click(account)
+    fireEvent.click(within(bar).getByRole('menuitem', { name: 'Sign out' }))
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeDefined()
     expect(fetchMock).toHaveBeenCalledWith('/api/session', expect.objectContaining({ method: 'DELETE' }))
     expect(screen.queryByRole('contentinfo')).toBeNull()

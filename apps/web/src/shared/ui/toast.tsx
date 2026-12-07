@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import './ui.css'
+import './overlay.css'
 
-const toastLifetime = 3_000
-const exitDuration = 220
+const toastLifetime = 2_200
+const exitDuration = 150
 
 type ToastProps = { message: string | null; onDismiss?: () => void }
 
@@ -26,7 +27,7 @@ function ToastMessage({ message, onDismiss }: ToastProps) {
 
   if (!visible) return null
 
-  return <div role="status" className="pr-toast" data-leaving={leaving || undefined}>
+  return <div role="status" aria-live="polite" className="pr-toast pr-feedback-toast" data-leaving={leaving || undefined}>
     <Check size={18} aria-hidden="true" />
     {message}
   </div>

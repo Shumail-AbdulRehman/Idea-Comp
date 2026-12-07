@@ -5,12 +5,12 @@
 | 00 | [UX overhaul decisions](00-ux-overhaul-decisions.md) | Done | — | Heavy | — |
 | 01 | [Tokens, motion and browser surfaces](01-tokens-and-motion.md) | Done | Spec 00 | Standard | — |
 | 02 | [Results while judging (contract and API)](02-results-while-judging.md) | Done | Spec 00 | Heavy | — |
-| 03 | [Menu, drawer, dialog and toast primitives](03-menu-drawer-dialog.md) | Not started | Spec 01 | Standard | — |
-| 04 | [One bar, event switcher and tab row](04-shell-bar-and-tabs.md) | Not started | Spec 03 | Heavy | — |
+| 03 | [Menu, drawer, dialog and toast primitives](03-menu-drawer-dialog.md) | Done | Spec 01 | Standard | — |
+| 04 | [One bar, event switcher and tab row](04-shell-bar-and-tabs.md) | Done | Spec 03 | Heavy | — |
 | 05 | [One skeleton per page](05-page-skeletons.md) | Done | Spec 01 | Standard | — |
 | 06 | [Shared run-of-show strip](06-run-of-show.md) | Done | Spec 01 | Standard | — |
 | 07 | [Sign-in page](07-sign-in.md) | Done | Spec 01 | Standard | — |
-| 08 | [Frames keep the shell mounted](08-frames-and-loading-flow.md) | Not started | Spec 04, Spec 05 | Heavy | — |
+| 08 | [Frames keep the shell mounted](08-frames-and-loading-flow.md) | Done | Spec 04, Spec 05 | Heavy | — |
 | 09 | [Events page](09-events-page.md) | Not started | Spec 08 | Standard | — |
 | 10 | [Setup checklist and the event root](10-setup-checklist.md) | Not started | Spec 08 | Heavy | — |
 | 11 | [Control room](11-control-room.md) | Not started | Spec 06, Spec 08 | Heavy | — |
@@ -47,3 +47,6 @@ Not started · In progress · Blocked · Done
 
 - **2026-12-07** — W7 remains Blocked. 372/372 unit tests, typecheck, lint and build passed on the existing implementation. Spec 21 requires specs 01–20 to be complete.
 - **2026-12-07** — Planner: spec 03 now owns `primitives.test.tsx` (toast timing test); 03 and everything blocked behind it reset to Not started.
+- **2026-12-07** — W2 passed with spec 03 complete. 377/377 unit tests, typecheck, lint and build passed.
+- **2026-12-07** — W3 passed. Spec 04 complete. 374/374 unit tests, typecheck, lint and build passed.
+- **2026-12-07** — W4 passed. Spec 08 complete. 382/382 unit tests, typecheck, lint and build passed.

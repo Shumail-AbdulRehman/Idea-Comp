@@ -1,6 +1,6 @@
 # Spec 04 — One bar, event switcher and tab row
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 03
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -37,7 +37,24 @@ The shared shell draws decision 5: one sticky bar (logo · event switcher · acc
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes: the switcher lists events and "All events"; the active tab has `aria-current`; counts render; lifecycle labels the current stage; freshness shows both states; no breadcrumb or second title renders. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures (update callers' tests only if this spec's prop changes break them — list them in the Log); count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes: the switcher lists events and "All events"; the active tab has `aria-current`; counts render; lifecycle labels the current stage; freshness shows both states; no breadcrumb or second title renders. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures (update callers' tests only if this spec's prop changes break them — list them in the Log); count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — Focused shell and organizer frame tests 11/11. Updated only shell-dependent assertions in organizer-frame.test.tsx, events.test.tsx and results.test.tsx. Full suite 374/374 (48 files), typecheck, lint and build passed.
+
+| Finding | Fix or disposition |
+| --- | --- |
+| Mobile switcher started below the 44 px target and the logo took too much horizontal space. | Increased the switcher hit area and tightened the logo's visual spacing. Verified each shell action is at least 44 × 44 and no page overflows at all three sizes. |
+| The lifecycle track crowded the tablet tab row. | The track hides at 1120 px. Phone tabs scroll within the strip while freshness and secondary labels hide. |
+| The current frames supply neither freshness nor the full event list. | Verified the complete shell with test-rendered data as well as signed-in organizer and judge pages. Spec 08 supplies real counts, event options and freshness. |
+| The existing Make current action was part of the event header. | Preserved that action in the legacy page content until the Setup checklist takes ownership. |
+
+Captures are in `output/ux-overhaul/04/`, compared with the Control room and Judge desk gallery references.
+
+- **2026-12-07** — W4 integration exposed count text merging into navigation names. Links now retain their accessible label and announce the visible count as a description. Shell and Results regression checks 14/14.
+
+- **2026-12-07** — The W4 phone viewport exposed a clipped active tab after resizing from desktop. The tab row now reveals the active link on resize and when the selected tab first arrives with event data. Confirmed in the W4 Chrome captures.

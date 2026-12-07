@@ -1,11 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { dashboardSchema } from '@pitchrank/contracts'
+import type { DashboardData } from '@pitchrank/contracts/dashboard'
+import { judgeTeamsSchema, type JudgeTeams } from '@pitchrank/contracts/teams'
+import { dashboardQuery } from '../dashboard-live/dashboard-query'
 import { ApiError, request } from '../../shared/http/client'
 import { eventRefresh } from '../../shared/http/refresh'
 import { Button } from '../../shared/ui/button'
 import { Shell } from '../../shared/ui/shell'
+import { FreshnessProvider, useFrameFreshness } from '../../shared/ui/page-state'
 import { currentSession, logout, sessionKey } from './session-api'
 import type { CurrentSession } from '@pitchrank/contracts/session'
 import { LoadingPage } from '../../shared/ui/loading'
@@ -49,6 +52,21 @@ function ClosedEventReadingState({ message }: { message: string }) {
 
 export const eventLabels = { SETUP: 'Setting up', JUDGING: 'Judging in progress', COMPLETED: 'Judging completed' }
 
+export function judgeTeamsQuery(userId: string) {
+  return queryOptions({
+    queryKey: ['judge-teams', userId] as const,
+    queryFn: ({ signal }) => request('/judge/teams', judgeTeamsSchema, { signal }),
+    retry: false,
+    ...eventRefresh,
+  })
+}
+
+export function owedJudgeTeams(dashboard: DashboardData | undefined, teams: JudgeTeams | undefined) {
+  const presenter = dashboard?.event.status === 'JUDGING' ? dashboard.presenter : null
+  if (!presenter || teams?.competitionId !== dashboard?.event.id) return []
+  return teams?.teamSummaries.filter(team => team.pitchOrder < presenter.pitchOrder && team.ballotStatus !== 'SUBMITTED') ?? []
+}
+
 export function JudgeFrame({ children, loading = 'list', loadingLabel = 'Loading' }: {
   children: (session: CurrentSession) => ReactNode
   loading?: LoadingLayout
@@ -56,19 +74,43 @@ export function JudgeFrame({ children, loading = 'list', loadingLabel = 'Loading
 }) {
   const session = useQuery({ queryKey: sessionKey, queryFn: currentSession, retry: false })
   const user = session.data?.user
-  const dashboard = useQuery({
-    enabled: user?.role === 'JUDGE', queryKey: ['judge-dashboard', user?.id],
-    queryFn: ({ signal }) => request('/judge/dashboard', dashboardSchema, { signal }), retry: false, ...eventRefresh,
-  })
+  const authorized = user?.role === 'JUDGE'
+  const dashboard = useQuery({ ...dashboardQuery(user?.id ?? ''), enabled: authorized })
+  const teams = useQuery({ ...judgeTeamsQuery(user?.id ?? ''), enabled: authorized })
+  const freshness = useFrameFreshness(dashboard, teams)
   const signOut = useJudgeSignOut(session.data)
+
   if (session.isPending) return <LoadingPage withShell layout={loading} label={loadingLabel} />
-  if (!session.data || session.error instanceof ApiError && [401, 403].includes(session.error.status)) return <ReadingState title="Could not check your session" error={session.error} retry={() => void session.refetch()} />
-  if (session.data.user.role !== 'JUDGE') return <Navigate to="/organizer" replace />
-  if (dashboard.isPending) return <LoadingPage withShell layout={loading} label={loadingLabel} />
-  if (!dashboard.data || dashboard.error instanceof ApiError && [401, 403].includes(dashboard.error.status)) return <ReadingState title="Competition unavailable" error={dashboard.error} retry={() => void dashboard.refetch()} />
-  const { viewer, event } = dashboard.data
-  return <Shell basePath="/judge" event={event.name} logoUrl={event.logoUrl} status={event.status} judge={viewer}
+  if (!session.data || session.error instanceof ApiError && [401, 403].includes(session.error.status)) {
+    return <ReadingState title="Could not check your session" error={session.error} retry={() => void session.refetch()} />
+  }
+  if (!authorized) return <Navigate to="/organizer" replace />
+  if (dashboard.error instanceof ApiError && [401, 403].includes(dashboard.error.status)) {
+    return <ReadingState title="Competition unavailable" error={dashboard.error} />
+  }
+
+  const data = dashboard.data
+  const event = data?.event
+  const owed = owedJudgeTeams(data, teams.data).length
+  return <Shell basePath="/judge" event={event?.name ?? 'Current event'} status={event?.status ?? 'SETUP'}
+    judge={data?.viewer ?? { name: session.data.user.displayName, seat: 1, panelSize: 1 }}
+    tabs={[
+      { label: 'Desk', href: '/judge', nested: true },
+      { label: 'Teams', href: '/judge/teams', nested: true, count: owed ? `${owed} owed` : undefined },
+      { label: 'Leaderboard', href: '/judge/leaderboard' },
+    ]}
+    switcher={{
+      label: event?.name ?? 'Current event',
+      context: event && { SETUP: 'Setting up', JUDGING: 'Judging open', COMPLETED: 'Judging closed' }[event.status],
+      logoUrl: event?.logoUrl,
+      live: event?.status === 'JUDGING',
+    }}
+    freshness={freshness.freshness}
     signOut={() => signOut.mutate()} signOutPending={signOut.isPending} signOutError={signOut.isError}>
-    {children(session.data)}
+    <FreshnessProvider {...freshness}>
+      {dashboard.isError && !data
+        ? <ReadingState title="Competition unavailable" error={dashboard.error} retry={() => void dashboard.refetch()} />
+        : children(session.data)}
+    </FreshnessProvider>
   </Shell>
 }

@@ -60,6 +60,21 @@ describe('Organizer event API', () => {
     expect(fetchMock.mock.calls.map(([url]) => url).sort()).toEqual([listPath, detailPath])
   })
 
+  it('supplies the event list summary while the detail request is pending', async () => {
+    const listPath = '/api/organizer/events'
+    const detailPath = listPath + '/' + past.id
+    const fetchMock = vi.fn((url: string) => url === listPath
+      ? Promise.resolve(Response.json([past])) : new Promise<Response>(() => {}))
+    vi.stubGlobal('fetch', fetchMock)
+    const { result } = renderHook(useOrganizerEvent, {
+      wrapper: queryWrapper(eventPaths(past.id).teams, '/organizer/events/:eventId/teams'),
+    })
+
+    await waitFor(() => expect(result.current.cachedEvent).toEqual(past))
+    expect(result.current.eventQuery.isPending).toBe(true)
+    expect(fetchMock.mock.calls.map(([url]) => url)).toContain(detailPath)
+  })
+
   it('creates an event with a CSRF-protected POST and refreshes the list', async () => {
     const payload: CreateEventInput = { name: 'RIXON 27', criteriaSource: { type: 'copy', eventId: past.id } }
     const current = { ...past, isCurrent: true }

@@ -24,16 +24,17 @@ export function eventPaths(eventId: string) {
 export const fetchEvents = (signal?: AbortSignal) => request(organizerEventsPath, eventsListSchema, { signal })
 export const fetchEvent = (eventId: string, signal?: AbortSignal) => request(eventPaths(eventId).controlRoom, eventSummarySchema, { signal })
 
-export function useEvents() {
-  return useQuery({ queryKey: eventsListKey, queryFn: ({ signal }) => fetchEvents(signal), retry: false, ...eventRefresh })
+export function useEvents(enabled = true) {
+  return useQuery({ queryKey: eventsListKey, queryFn: ({ signal }) => fetchEvents(signal), enabled, retry: false, ...eventRefresh })
 }
 
-export function useOrganizerEvent() {
+export function useOrganizerEvent(enabled = true) {
   const { eventId } = useParams<'eventId'>()
-  const eventsQuery = useEvents()
+  const eventsQuery = useEvents(enabled)
   const eventQuery = useQuery({
     queryKey: eventSummaryKey(eventId),
     queryFn: eventId ? ({ signal }) => fetchEvent(eventId, signal) : skipToken,
+    enabled,
     retry: false,
     ...eventRefresh,
   })
@@ -41,6 +42,7 @@ export function useOrganizerEvent() {
   return {
     eventId,
     event: eventQuery.data,
+    cachedEvent: eventQuery.data ?? eventsQuery.data?.find(event => event.id === eventId),
     currentEvent: eventsQuery.data?.find(event => event.isCurrent),
     eventQuery,
     eventsQuery,

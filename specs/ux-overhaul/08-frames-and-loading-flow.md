@@ -1,6 +1,6 @@
 # Spec 08 — Frames keep the shell mounted
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 04, Spec 05
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -38,10 +38,23 @@ Fix the loading bugs at their source (decision 9, invariants 1–4): the bar and
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/page-state.test.tsx` passes: no data → skeleton after 200 ms; data present while refetching → content, no skeleton; failed refetch with data → content stays and freshness reports reconnecting; first-load error → ReadingState with retry. [unit]
-- [ ] `npm test -- apps/web/src/features/presentation/organizer-frame.test.tsx` passes: tabs for Setup, Judging and Completed events match DESIGN-SYSTEM; switching between two routes keeps the same shell DOM node (no remount); no Make current button in the header. [unit]
-- [ ] `npm test -- apps/web/src/features/session/judge-frame.test.tsx` passes: Desk/Teams/Leaderboard tabs with the owed count; shell stays mounted across judge routes. [unit]
-- [ ] `npm test -- apps/web/src/features/organizer-event/event-api.test.tsx` passes. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/page-state.test.tsx` passes: no data → skeleton after 200 ms; data present while refetching → content, no skeleton; failed refetch with data → content stays and freshness reports reconnecting; first-load error → ReadingState with retry. [unit]
+- [x] `npm test -- apps/web/src/features/presentation/organizer-frame.test.tsx` passes: tabs for Setup, Judging and Completed events match DESIGN-SYSTEM; switching between two routes keeps the same shell DOM node (no remount); no Make current button in the header. [unit]
+- [x] `npm test -- apps/web/src/features/session/judge-frame.test.tsx` passes: Desk/Teams/Leaderboard tabs with the owed count; shell stays mounted across judge routes. [unit]
+- [x] `npm test -- apps/web/src/features/organizer-event/event-api.test.tsx` passes. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — Focused PageState, frame and event API tests 17/17. Full suite 382/382 (50 files), typecheck, lint and build passed. The tab-count accessibility regression was fixed in its owning shell spec 04; the Results test passed unchanged in W4.
+
+| Finding | Fix or disposition |
+| --- | --- |
+| Organizer Control room → Criteria could replace the chrome while a page read loaded. | Chrome confirmed the same bar and tab DOM nodes after navigation. Cached list summaries and independent event detail reads keep event tabs available. |
+| Judge Teams → Leaderboard should keep the event pill and owed count. | Chrome confirmed the same bar and tab DOM nodes after navigation. Dashboard and roster data start together once the judge session is known. Desk still uses its legacy route wrapper until spec 15. |
+| The active Criteria tab was clipped when the viewport narrowed. | Spec 04 reveals the active tab on resize. The final captures have no horizontal page overflow and shell controls are at least 44 × 44. |
+| The old Control room route waits for its summary before its presentation request, and remaining routes render legacy loading branches. | The current-event check still depends on the summary. Specs 09–19 adopt PageState at each resource while preserving current-event guards. |
+
+Captures in `output/ux-overhaul/08/` at 1440 × 900, 1024 × 768 and 390 × 844.

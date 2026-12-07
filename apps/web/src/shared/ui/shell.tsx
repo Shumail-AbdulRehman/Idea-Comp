@@ -1,23 +1,22 @@
-import { useLayoutEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
-import { CalendarDays, Lock } from 'lucide-react'
-import { Link, NavLink, matchPath, useLocation } from 'react-router-dom'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { CalendarDays, ChevronDown, LogOut } from 'lucide-react'
+import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
 import type { CompetitionStatus } from '@pitchrank/contracts'
 import { Badge } from './badge'
-import { Button } from './button'
+import { Menu } from './menu'
 import './shell.css'
 
-const judgeTabs = [
-  { label: 'Desk', path: '' },
-  { label: 'Teams', path: '/teams' },
-  { label: 'Leaderboard', path: '/leaderboard' },
-]
-
-const statusChips = {
-  SETUP: { label: 'Setting up', tone: 'neutral' },
-  JUDGING: { label: 'Judging open', tone: 'live' },
-  COMPLETED: { label: 'Judging closed', tone: 'ok' },
+const stages = {
+  SETUP: { label: 'Setup', tone: 'neutral' },
+  JUDGING: { label: 'Judging', tone: 'live' },
+  COMPLETED: { label: 'Closed', tone: 'neutral' },
 } as const
+
+const judgeContexts = {
+  SETUP: 'Setting up',
+  JUDGING: 'Judging open',
+  COMPLETED: 'Judging closed',
+}
 
 type SignOutProps = {
   signOut?: () => void
@@ -25,6 +24,23 @@ type SignOutProps = {
   signOutError?: boolean
 }
 
+export type ShellTab = { label: string; href: string; count?: number | string; live?: boolean; nested?: boolean }
+export type ShellFreshness = { state: 'live' } | { state: 'reconnecting'; seconds: number }
+type SwitcherEvent = {
+  name: string
+  edition?: string | null
+  stage: CompetitionStatus
+  current: boolean
+  href: string
+}
+type SwitcherProps = {
+  label: string
+  context?: string
+  live?: boolean
+  events?: readonly SwitcherEvent[]
+  allEventsHref?: string
+  logoUrl?: string | null
+}
 type OrganizerEventHeader = {
   name: string
   edition?: string | null
@@ -34,35 +50,63 @@ type OrganizerEventHeader = {
   action?: ReactNode
   tabs: { label: string; path: string }[]
 }
-
-type WorkspaceShellProps = {
-  identity: ReactNode
-  children: ReactNode
-} & ({
+type OrganizerProps = {
   workspace: 'Organizer'
   eventsPath: string
   eventHeader?: OrganizerEventHeader
-} | {
+}
+type JudgeProps = {
   workspace: 'Judge'
   basePath: string
   event: string
   logoUrl?: string | null
   edition?: string
   status: CompetitionStatus
-})
+}
+type WorkspaceShellProps = {
+  identity: ReactNode
+  children: ReactNode
+  switcher?: SwitcherProps
+  tabs?: readonly ShellTab[]
+  lifecycle?: CompetitionStatus
+  freshness?: ShellFreshness
+} & (OrganizerProps | JudgeProps)
 
 function Brand({ path }: { path: string }) {
-  return <Link to={path} className="pr-shell-brand">
+  return <Link to={path} className="pr-shell-brand" aria-label="PitchRank">
     <span className="pr-shell-mark" aria-hidden="true"><i /><i /><i /></span>
     <span className="pr-shell-brand-name">PitchRank</span>
   </Link>
 }
 
-function EventStatus({ status, organizer = false }: { status: CompetitionStatus; organizer?: boolean }) {
-  const chip = statusChips[status]
-  return <Badge className="pr-shell-status" role="status" tone={chip.tone} dot={status === 'JUDGING'}>
-    {organizer && status === 'SETUP' ? 'Setup' : chip.label}
-  </Badge>
+function EventSwitcher({ label, context, live, events = [], allEventsHref, logoUrl }: SwitcherProps) {
+  const navigate = useNavigate()
+  const content = <>
+    {live ? <span className="pr-shell-event-dot" aria-hidden="true" />
+      : logoUrl ? <img src={logoUrl} alt="" width="18" height="18" referrerPolicy="no-referrer" />
+      : <CalendarDays size={16} aria-hidden="true" />}
+    <strong title={label}>{label}</strong>
+    {context && <small>{context}</small>}
+  </>
+  if (!allEventsHref) return <div className="pr-shell-switcher">{content}</div>
+
+  function go(href: string) { void navigate(href) }
+  return <Menu trigger={<>{content}<ChevronDown size={14} aria-hidden="true" /></>}
+    triggerProps={{ variant: 'secondary', className: 'pr-shell-switcher', 'aria-label': context ? label + ', ' + context : label }}
+    items={[
+      ...events.map(event => ({
+        id: event.href,
+        label: <span className="pr-shell-event-option">
+          <span>
+            <strong>{event.name}</strong>
+            {(event.edition || event.current) && <small>{[event.edition, event.current && 'Current event'].filter(Boolean).join(' · ')}</small>}
+          </span>
+          <Badge tone={stages[event.stage].tone} dot={event.stage === 'JUDGING'}>{stages[event.stage].label}</Badge>
+        </span>,
+        onSelect: () => go(event.href),
+      })),
+      { id: 'all-events', label: 'All events', separator: events.length > 0, onSelect: () => go(allEventsHref) },
+    ]} />
 }
 
 function revealTab(link: Element) {
@@ -74,133 +118,126 @@ function revealTab(link: Element) {
   if (right > bounds.right) strip.scrollLeft += right - bounds.right
 }
 
-function EventNavigation({ eventsPath, event }: { eventsPath: string; event: OrganizerEventHeader }) {
-  const { pathname } = useLocation()
-  const tabs = useRef<HTMLElement>(null)
-
-  useLayoutEffect(() => {
-    const current = tabs.current?.querySelector('[aria-current="page"]')
-    if (current) revealTab(current)
-  }, [pathname])
-
-  return <>
-    <div className="pr-event-header">
-      <div className="pr-organizer-measure">
-        <nav className="pr-event-crumbs" aria-label="Breadcrumb">
-          <Link to={eventsPath}>Events</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{event.name}</span>
-        </nav>
-        <div className="pr-event-title-row">
-          <div className="pr-event-title">
-            <strong>{event.name}</strong>
-            {event.edition && <span className="pr-event-edition">{event.edition}</span>}
-            <div className="pr-event-state">
-              <EventStatus status={event.status} organizer />
-              {event.isCurrent && <Badge>Current event</Badge>}
-              {event.readOnly && <Badge><Lock size={13} aria-hidden="true" /> Read only</Badge>}
-            </div>
-          </div>
-          {event.action && <div className="pr-event-action">{event.action}</div>}
-        </div>
-      </div>
-    </div>
-    <div className="pr-event-tab-bar">
-      <nav ref={tabs} aria-label="Event workspace" className="pr-organizer-measure pr-shell-tabs pr-event-tabs">
-        {event.tabs.map(tab => <NavLink end key={tab.path} to={tab.path} onFocus={event => revealTab(event.currentTarget)}>
-          {tab.label}
-        </NavLink>)}
-      </nav>
-    </div>
-  </>
+function Lifecycle({ status }: { status: CompetitionStatus }) {
+  const steps = Object.entries(stages)
+  const active = steps.findIndex(([key]) => key === status)
+  return <ol className="pr-shell-lifecycle" aria-label={`Event stage: ${stages[status].label}`}>
+    {steps.map(([key, stage], index) => <li key={key} data-state={index < active ? 'done' : index === active ? 'now' : undefined}
+      data-live={key === 'JUDGING' || undefined}>
+      <i aria-hidden="true" />{stage.label}
+    </li>)}
+  </ol>
 }
 
-function JudgeBar({ basePath, event, logoUrl, edition, status, identity }: Extract<WorkspaceShellProps, { workspace: 'Judge' }>) {
+function TabRow({ workspace, tabs, lifecycle, freshness }: Pick<WorkspaceShellProps, 'workspace' | 'lifecycle' | 'freshness'> & {
+  tabs: readonly ShellTab[]
+}) {
   const { pathname } = useLocation()
-  const currentTab = judgeTabs.find(({ path }) => path && matchPath({ path: basePath + path, end: false }, pathname))
-    ?? (matchPath({ path: basePath, end: false }, pathname) ? judgeTabs[0] : undefined)
-  return <header className="pr-shell-bar">
+  const strip = useRef<HTMLElement>(null)
+  const id = useId()
+  const active = tabs.find(tab => matchPath({ path: tab.href, end: true }, pathname))
+    ?? tabs.reduce<ShellTab | undefined>((match, tab) => {
+      if (tab.nested && matchPath({ path: tab.href, end: false }, pathname) && tab.href.length > (match?.href.length ?? 0)) return tab
+      return match
+    }, undefined)
+
+  useLayoutEffect(() => {
+    function revealCurrent() {
+      const current = strip.current?.querySelector('[aria-current="page"]')
+      if (current) revealTab(current)
+    }
+    revealCurrent()
+    window.addEventListener('resize', revealCurrent)
+    return () => window.removeEventListener('resize', revealCurrent)
+  }, [pathname, active?.href])
+
+  return <div className="pr-shell-tab-bar">
     <div className="pr-shell-row">
-      <Brand path={basePath} />
-      <div className="pr-shell-event">
-        {logoUrl && <img src={logoUrl} alt="" width="28" height="28" referrerPolicy="no-referrer" />}
-        <span><strong title={event}>{event}</strong>{edition && <small title={edition}>{edition}</small>}</span>
-      </div>
-      <nav aria-label="Judge workspace" className="pr-shell-tabs">
-        {judgeTabs.map(tab => <Link key={tab.path} to={basePath + tab.path}
-          aria-current={tab === currentTab ? 'page' : undefined}
-          onFocus={event => {
-            const link = event.currentTarget
-            const strip = link.parentElement
-            if (strip && strip.scrollWidth > strip.clientWidth) link.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-          }}>
-          {tab.label}
-        </Link>)}
+      <nav ref={strip} aria-label={workspace === 'Organizer' ? 'Event workspace' : 'Judge workspace'} className="pr-shell-tabs">
+        {tabs.map((tab, index) => {
+          const countId = tab.count !== undefined ? `${id}-count-${index}` : undefined
+          return <Link key={tab.href} to={tab.href} aria-label={tab.label} aria-describedby={countId}
+            aria-current={tab === active ? 'page' : undefined} onFocus={event => revealTab(event.currentTarget)}>
+            {tab.live && <span className="pr-shell-tab-dot" aria-hidden="true" />}
+            {tab.label}{countId && <span className="pr-shell-count" id={countId}>{tab.count}</span>}
+          </Link>
+        })}
       </nav>
-      <EventStatus status={status} />
-      <div className="pr-shell-identity">{identity}</div>
+      {lifecycle && <Lifecycle status={lifecycle} />}
+      {freshness && <span className="pr-shell-fresh" data-state={freshness.state}>
+        <i aria-hidden="true" />
+        {freshness.state === 'live' ? 'Live · updated just now' : `Reconnecting · last update ${freshness.seconds} s ago`}
+      </span>}
     </div>
-  </header>
+  </div>
+}
+
+function inheritedNavigation(props: WorkspaceShellProps) {
+  if (props.workspace === 'Judge') {
+    return {
+      switcher: { label: props.event, context: judgeContexts[props.status], logoUrl: props.logoUrl, live: props.status === 'JUDGING' },
+      tabs: [
+        { label: 'Desk', href: props.basePath, nested: true },
+        { label: 'Teams', href: props.basePath + '/teams', nested: true },
+        { label: 'Leaderboard', href: props.basePath + '/leaderboard' },
+      ],
+    }
+  }
+  const event = props.eventHeader
+  return {
+    switcher: {
+      label: event?.name ?? 'All events',
+      context: event ? event.readOnly ? 'Read only' : event.isCurrent ? 'Current event' : 'Not current' : undefined,
+      live: event?.status === 'JUDGING',
+      allEventsHref: props.eventsPath,
+    },
+    tabs: event?.tabs.map(tab => ({ label: tab.label, href: tab.path, live: event.status === 'JUDGING' && tab.label === 'Control room' })) ?? [],
+    lifecycle: event?.status,
+  }
 }
 
 export function WorkspaceShell(props: WorkspaceShellProps) {
-  const { pathname } = useLocation()
-  const eventsActive = props.workspace === 'Organizer' && !!matchPath(props.eventsPath, pathname)
+  const fallback = inheritedNavigation(props)
+  const switcher = props.switcher ?? fallback.switcher
+  const tabs = props.tabs ?? fallback.tabs
+  const path = props.workspace === 'Judge' ? props.basePath : props.eventsPath
+  const legacyAction = props.workspace === 'Organizer' ? props.eventHeader?.action : undefined
   return <>
     <a className="pr-skip" href="#content">Skip to content</a>
-    {props.workspace === 'Judge' ? <JudgeBar {...props} /> : <>
-      <header className="pr-shell-bar pr-organizer-bar">
-        <div className="pr-organizer-measure pr-organizer-row">
-          <Brand path={props.eventsPath} />
-          <nav aria-label="Organizer workspace" className="pr-organizer-tabs">
-            <Button asChild variant={eventsActive ? 'primary' : 'secondary'}>
-              <NavLink end to={props.eventsPath}><CalendarDays size={16} aria-hidden="true" /><span>Events</span></NavLink>
-            </Button>
-          </nav>
-          <div className="pr-shell-identity">{props.identity}</div>
-        </div>
-      </header>
-      {props.eventHeader && <EventNavigation eventsPath={props.eventsPath} event={props.eventHeader} />}
-    </>}
-    <main id="content" tabIndex={-1} className="pr-main pr-shell-main">{props.children}</main>
+    <header className="pr-shell-bar">
+      <div className="pr-shell-row">
+        <Brand path={path} />
+        <span className="pr-shell-divider" aria-hidden="true" />
+        <EventSwitcher {...switcher} />
+        <div className="pr-shell-identity">{props.identity}</div>
+      </div>
+      {tabs.length > 0 && <TabRow workspace={props.workspace} tabs={tabs}
+        lifecycle={props.lifecycle ?? fallback.lifecycle} freshness={props.freshness} />}
+    </header>
+    <main id="content" tabIndex={-1} className="pr-main pr-shell-main">
+      {legacyAction && <div className="pr-event-action">{legacyAction}</div>}
+      {props.children}
+    </main>
   </>
 }
 
-function JudgeIdentity({
-  judge, ...signOutProps
-}: SignOutProps & { judge: ShellProps['judge'] }) {
-  return <AccountMenu name={judge.name} detail="Judge" {...signOutProps} />
-}
+export function AccountMenu({ name, detail, signOut, signOutPending, signOutError }: SignOutProps & { name: string; detail: string }) {
+  const initials = name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('')
+  const person = <>
+    <span className="pr-shell-avatar" aria-hidden="true">{initials}</span>
+    <span className="pr-shell-person"><strong title={name}>{name}</strong><small>{detail}</small></span>
+  </>
+  if (!signOut) return <div className="pr-shell-account">{person}</div>
 
-/** The signed-in person in the top bar, with Sign out in a small menu. Shared by judges and organizers. */
-export function AccountMenu({
-  name: displayName, detail, signOut, signOutPending, signOutError,
-}: SignOutProps & { name: string; detail: string }) {
-  const summary = useRef<HTMLElement>(null)
-  const name = <span className="pr-shell-person"><strong title={displayName}>{displayName}</strong><small title={detail}>{detail}</small></span>
-
-  if (!signOut) return name
-
-  return (
-    <details
-      className="pr-shell-account"
-      onBlur={event => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
-      }}
-      onKeyDown={event => {
-        if (event.key === 'Escape' && event.currentTarget.open) {
-          event.currentTarget.open = false
-          summary.current?.focus()
-        }
-      }}
-    >
-      <summary ref={summary}>{name}</summary>
-      <div className="pr-shell-account-panel">
-        {signOutError && <p role="alert">Sign-out failed. Try again.</p>}
-        <Button variant="quiet" onClick={signOut} disabled={signOutPending} aria-busy={signOutPending}>Sign out</Button>
-      </div>
-    </details>
-  )
+  return <div className="pr-shell-account-wrap">
+    <Menu align="end" trigger={<>{person}<ChevronDown size={14} aria-hidden="true" /></>}
+      triggerProps={{ variant: 'quiet', className: 'pr-shell-account', 'aria-label': `${name}, ${detail}`, 'aria-busy': signOutPending }}
+      items={[{
+        id: 'sign-out', label: <span className="pr-shell-sign-out"><LogOut size={16} aria-hidden="true" />Sign out</span>,
+        onSelect: signOut, disabledReason: signOutPending ? 'Signing out…' : undefined,
+      }]} />
+    {signOutError && <p className="pr-shell-error" role="alert">Sign-out failed. Try again.</p>}
+  </div>
 }
 
 type ShellProps = Omit<Extract<WorkspaceShellProps, { workspace: 'Judge' }>, 'workspace' | 'identity'> & SignOutProps & {
@@ -208,9 +245,6 @@ type ShellProps = Omit<Extract<WorkspaceShellProps, { workspace: 'Judge' }>, 'wo
 }
 
 export function Shell({ judge, signOut, signOutPending, signOutError, ...props }: ShellProps) {
-  return <WorkspaceShell
-    {...props}
-    workspace="Judge"
-    identity={<JudgeIdentity judge={judge} signOut={signOut} signOutPending={signOutPending} signOutError={signOutError} />}
-  />
+  return <WorkspaceShell {...props} workspace="Judge"
+    identity={<AccountMenu name={judge.name} detail="Judge" {...{ signOut, signOutPending, signOutError }} />} />
 }
