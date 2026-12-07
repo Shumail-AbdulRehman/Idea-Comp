@@ -1,0 +1,34 @@
+# UX overhaul — progress
+
+| # | Spec | Status | Depends on | Model | Issue |
+| --- | --- | --- | --- | --- | --- |
+| 00 | [UX overhaul decisions](00-ux-overhaul-decisions.md) | Done | — | Heavy | — |
+| 01 | [Tokens, motion and browser surfaces](01-tokens-and-motion.md) | Not started | Spec 00 | Standard | — |
+| 02 | [Results while judging (contract and API)](02-results-while-judging.md) | Not started | Spec 00 | Heavy | — |
+| 03 | [Menu, drawer, dialog and toast primitives](03-menu-drawer-dialog.md) | Not started | Spec 01 | Standard | — |
+| 04 | [One bar, event switcher and tab row](04-shell-bar-and-tabs.md) | Not started | Spec 03 | Heavy | — |
+| 05 | [One skeleton per page](05-page-skeletons.md) | Not started | Spec 01 | Standard | — |
+| 06 | [Shared run-of-show strip](06-run-of-show.md) | Not started | Spec 01 | Standard | — |
+| 07 | [Sign-in page](07-sign-in.md) | Not started | Spec 01 | Standard | — |
+| 08 | [Frames keep the shell mounted](08-frames-and-loading-flow.md) | Not started | Spec 04, Spec 05 | Heavy | — |
+| 09 | [Events page](09-events-page.md) | Not started | Spec 08 | Standard | — |
+| 10 | [Setup checklist and the event root](10-setup-checklist.md) | Not started | Spec 08 | Heavy | — |
+| 11 | [Control room](11-control-room.md) | Not started | Spec 06, Spec 08 | Heavy | — |
+| 12 | [Teams and Judges pages](12-teams-and-judges.md) | Not started | Spec 08 | Heavy | — |
+| 13 | [Criteria page](13-criteria-page.md) | Not started | Spec 08 | Standard | — |
+| 14 | [Results: standings so far and final](14-results-page.md) | Not started | Spec 02, Spec 08 | Standard | — |
+| 15 | [Judge desk](15-judge-desk.md) | Not started | Spec 06, Spec 08 | Standard | — |
+| 16 | [Judge teams list](16-judge-teams.md) | Not started | Spec 08 | Standard | — |
+| 17 | [Team brief](17-team-brief.md) | Not started | Spec 08 | Standard | — |
+| 18 | [Scorecard restyle and phone dock](18-scorecard.md) | Not started | Spec 08 | Standard | — |
+| 19 | [Judge leaderboard](19-leaderboard.md) | Not started | Spec 08 | Standard | — |
+| 20 | [Browser suite for the UX overhaul](20-e2e-suite.md) | Not started | Spec 07, Spec 09–19 | Heavy | — |
+| 21 | [Verification pass](21-verification-pass.md) | Not started | 00-20 | Heavy | — |
+
+## Status legend
+
+Not started · In progress · Blocked · Done
+
+## Log
+
+- **2026-12-07** — Planned from the approved r5 design (`design/r5/v3`). Spec 00 Done.

@@ -1,5 +1,7 @@
 # PitchRank design review
 
+> Latest round: [r5/](r5/README.md) — UX overhaul, approved 2026-12-07.
+
 > A second design round is in [r2/](r2/README.md) (approved 2026-12-02).
 
 Open the [Stage Desk preview](v3/index.html). Use its navigation to explore Teams, My Evaluations, Leaderboard, and scoring in the same design. The role selector opens the organizer preview. **Continue evaluation** opens the current team’s ballot. Changes last until you reload.

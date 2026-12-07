@@ -1,0 +1,69 @@
+/* r5 v2 — motion. Uses the shipped --ease-out / --ease-in-out; adds one drawer curve.
+   Rule: frequent actions (tab switches, scoring keys, filters) do not move. */
+:root {
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 120ms;
+  --dur-hover: 150ms;
+  --dur-pop: 160ms;
+  --dur-modal: 200ms;
+  --dur-drawer: 280ms;
+  --dur-content: 180ms;
+  --dur-stage: 260ms;
+}
+
+/* Press and hover feedback */
+.btn, .seg button, .pick button, .mini-grid button, .menu-item, .tab, .seg-pitch, .switcher-btn, .account, .id-cell button {
+  transition: background-color var(--dur-hover) ease, border-color var(--dur-hover) ease, color var(--dur-hover) ease, transform var(--dur-press) ease;
+}
+.btn:active:not([disabled]), .pick button:active, .mini-grid button:active, .seg button:active { transform: scale(0.97); }
+
+/* Content swap: skeleton -> page. Opacity only, so nothing jumps. */
+#content > .page { animation: content-in var(--dur-content) var(--ease-out); }
+@keyframes content-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Skeleton shimmer: one linear sweep, off the main thread */
+.sk { position: relative; overflow: hidden; }
+.sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 55%), transparent); animation: shimmer 1.4s linear infinite; }
+.sk.dark::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 7%), transparent); }
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+/* Menus open from their trigger; close instantly */
+.menu.open { animation: pop-in var(--dur-pop) var(--ease-out); transform-origin: top left; }
+.menu-right.open { transform-origin: top right; }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.97) translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Modal and drawer */
+.scrim.open { animation: fade-in var(--dur-modal) ease; }
+.modal.open { animation: modal-in var(--dur-modal) var(--ease-out); }
+@keyframes modal-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.97); } to { opacity: 1; transform: translate(-50%, -50%); } }
+.drawer.open { animation: drawer-in var(--dur-drawer) var(--ease-drawer); }
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Live signal: the on-stage dot breathes. The only looping motion in the product. */
+.pulse, .live-dot, .badge.live i { position: relative; }
+.stage-kicker .pulse::after, .tab .live-dot::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--live); opacity: 0; animation: ring 2s var(--ease-out) infinite; }
+@keyframes ring { 0% { opacity: .7; transform: scale(.5); } 100% { opacity: 0; transform: scale(1.6); } }
+
+/* State changes that carry information */
+.seg-pitch .fill { transition: height 400ms var(--ease-out); }
+.cell { transition: background-color 300ms ease, border-color 300ms ease; }
+.bar-track b, .tally-bar b, .tally-bar s { transition: width 400ms var(--ease-out); }
+
+/* Stage handoff: the old team leaves, the next arrives */
+.stage-swap { animation: stage-in var(--dur-stage) var(--ease-out); }
+@keyframes stage-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: 72px; z-index: 80; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; background: var(--ink-950); color: var(--white); font-size: 14px; font-weight: 600; box-shadow: var(--shadow-pop); animation: toast-in var(--dur-modal) var(--ease-out); }
+.toast.out { animation: toast-out 150ms ease forwards; }
+.toast svg { color: #6ee7a8; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toast-out { to { opacity: 0; transform: translate(-50%, 6px); } }
+
+@media (hover: none) { .btn:active:not([disabled]) { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .sk::after, .stage-kicker .pulse::after, .tab .live-dot::after { display: none; }
+}
