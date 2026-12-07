@@ -1,6 +1,6 @@
 # Spec 09 — Events page
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 08
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,7 +34,17 @@ The Events page as approved (prototype `#/events`): current event card on top, t
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/events/events.test.tsx` passes: current card shows the four stats; rows link to the event root and contain no Make current button; outcome text per stage; New event dialog creates and navigates to Setup. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/events/events.test.tsx` passes: current card shows the four stats; rows link to the event root and contain no Make current button; outcome text per stage; New event dialog creates and navigates to Setup. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — Focused 5/5 and full suite 379/379. Typecheck, lint and build passed. Compared three captures in output/ux-overhaul/09/ with the r5 gallery.
+
+| Finding | Fix |
+| --- | --- |
+| The earlier list excluded the current event and gave setup rows a second action. | The table now includes all events and each row opens the event root. |
+| Card and table widths needed distinct phone rules. | The card stacks, the four metrics use two columns, and phone rows retain the name and stage. All three captures fit without page overflow. |
+| The mobile page-head action spans its row. | Kept the shared page-head behavior; shell and event controls remain reachable. |

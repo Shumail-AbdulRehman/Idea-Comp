@@ -1,6 +1,6 @@
 # Spec 12 — Teams and Judges pages
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 08
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -35,8 +35,20 @@ Decisions 2 and 5 on the organizer roster: Teams without the review warning and 
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/organizer-setup/setup.test.tsx` passes: no "need review" text or filter anywhere; row click opens the drawer and Save sends the edit; Delete disabled with its reason for a scored team; judge menu shows Remove disabled with its reason after a submission; Add judge shows ID and password once; Reset password rejects under 12 characters; empty judges state renders. [unit]
-- [ ] `setup.tsx` is under 300 lines after the split. [static]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/organizer-setup/setup.test.tsx` passes: no "need review" text or filter anywhere; row click opens the drawer and Save sends the edit; Delete disabled with its reason for a scored team; judge menu shows Remove disabled with its reason after a submission; Add judge shows ID and password once; Reset password rejects under 12 characters; empty judges state renders. [unit]
+- [x] `setup.tsx` is under 300 lines after the split. [static]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-08** — The behavior-preserving split passed 26/26 before the UI changes. Final focused suite 24/24 and full suite 378/378. setup.tsx is 144 lines. Typecheck, lint and build passed.
+
+| Finding | Fix |
+| --- | --- |
+| Desktop cell padding squeezed the team name on the phone. | The stacked rows now use dedicated cell padding and keep the team name, pitch and actions available. |
+| Team edits and legacy member notes previously lived in separate views. | The roster opens a drawer with details and the edit form. The original import notes remain inside it. |
+| Removal restrictions were shown on every affected judge row. | The row menu now exposes the reason when the action is relevant. |
+| The approved prototype offers CSV import during judging. | The existing import endpoint allows Setup only. The page retains that rule. |
+| Teams, Judges, empty Judges and the team drawer needed verification. | Compared three viewport sizes for each view with the gallery. The captures in output/ux-overhaul/12/ have no horizontal page overflow. |

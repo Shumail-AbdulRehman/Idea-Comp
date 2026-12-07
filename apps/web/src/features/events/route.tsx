@@ -1,24 +1,14 @@
 import type { RouteObject } from 'react-router-dom'
-import { LoadingPage } from '../../shared/ui/loading'
+import { PageState } from '../../shared/ui/page-state'
 import { organizerEventsPath, useEvents } from '../organizer-event/event-api'
-import { OrganizerFrame, OrganizerShell } from '../presentation/organizer-frame'
-import { ReadingState } from '../session/judge-frame'
+import { OrganizerFrame } from '../presentation/organizer-frame'
 import { EventsPage } from './events'
 
 function EventsResource({ csrfToken }: { csrfToken: string }) {
   const events = useEvents()
-
-  if (events.isPending) return <OrganizerShell><LoadingPage layout="roster" label="Loading events" /></OrganizerShell>
-  if (events.isError) {
-    return <OrganizerShell>
-      <ReadingState title="Could not load events" error={events.error} retry={() => void events.refetch()} />
-    </OrganizerShell>
-  }
-
-  const currentEvent = events.data.find(event => event.isCurrent)
-  return <OrganizerShell>
-    <EventsPage events={events.data} currentEvent={currentEvent} csrfToken={csrfToken} />
-  </OrganizerShell>
+  return <PageState query={events} page="events" label="Loading events" errorTitle="Could not load events">
+    {data => <EventsPage events={data} currentEvent={data.find(event => event.isCurrent)} csrfToken={csrfToken} />}
+  </PageState>
 }
 
 export const routes: RouteObject[] = [{

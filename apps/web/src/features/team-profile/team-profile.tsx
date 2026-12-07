@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Mail, Phone } from 'lucide-react'
 import type { BusinessModel } from '@pitchrank/contracts/registration'
 import { Badge } from '../../shared/ui/badge'
 import { Panel } from '../../shared/ui/panel'
+import { nameInitials } from '../../shared/ui/utils'
 import { PageHead } from '../../shared/ui/page-head'
 import './team-profile.css'
 
@@ -68,7 +69,6 @@ const businessSections = [
 
 const projectSection = { id: 'team-project', title: 'Project details' }
 const teamSection = { id: 'team-members', title: 'Team' }
-const businessIndex = [...businessSections, teamSection]
 const projectIndex = [projectSection, teamSection]
 
 function Fact({ label, value }: { label: string; value?: string | number | null }) {
@@ -92,7 +92,7 @@ function Contact({ value, kind }: { value: string; kind: 'email' | 'phone' }) {
 function SectionIndex({ sections }: { sections: readonly { id: string; title: string }[] }) {
   const [active, setActive] = useState<string>()
   useEffect(() => {
-    const desktop = window.matchMedia?.('(width >= 1100px)')
+    const desktop = window.matchMedia?.('(width >= 1120px)')
     let anchorScroll: number | undefined
     const readAnchor = (scrollIntoView = false) => {
       const section = sections.find(({ id }) => '#' + id === window.location.hash)
@@ -112,7 +112,7 @@ function SectionIndex({ sections }: { sections: readonly { id: string; title: st
       const current = atEnd ? readingOrder.at(-1)
         : readingOrder.findLast(({ id }) => {
           const target = document.getElementById(id)
-          return target && target.getBoundingClientRect().top <= 112
+          return target && target.getBoundingClientRect().top <= 128
         })
       setActive(current?.id ?? sections[0]?.id)
     }
@@ -139,20 +139,24 @@ function SectionIndex({ sections }: { sections: readonly { id: string; title: st
   </nav>
 }
 
-function BusinessBrief({ model, description }: { model: BusinessModel; description?: string }) {
+function BusinessBrief({ model, sections, description }: {
+  model: BusinessModel
+  sections: readonly (typeof businessSections)[number][]
+  description?: string
+}) {
   return <>
     {description && <p className="pr-team-profile-description">{description}</p>}
-    {businessSections.map(({ id, title, facts }) => <section id={id} tabIndex={-1}
+    {sections.map(({ id, title, facts }) => <section id={id} tabIndex={-1}
       className="pr-team-profile-section" aria-labelledby={id + '-title'} key={id}>
       <h2 id={id + '-title'}>{title}</h2>
       <dl className="pr-team-profile-business-facts">
-        {facts.map(([key, label]) => <Fact key={key} label={label} value={model[key]} />)}
+        {facts.map(([key, label]) => <Fact key={key} label={label} value={model[key]?.trim()} />)}
       </dl>
     </section>)}
   </>
 }
 
-function TeamRoster({ team, showMemberContacts }: { team: ProfileTeam; showMemberContacts: boolean }) {
+function TeamRoster({ team, showMemberContacts, brief }: { team: ProfileTeam; showMemberContacts: boolean; brief: boolean }) {
   const { registration, teamLead, organization, members } = team
   const leadEmail = showMemberContacts ? registration?.leadEmail : undefined
   const leadPhone = showMemberContacts ? registration?.leadPhone : undefined
@@ -160,11 +164,12 @@ function TeamRoster({ team, showMemberContacts }: { team: ProfileTeam; showMembe
   const showLead = teamLead || leadEmail || leadPhone || leadSap
   const sourceNotes = showMemberContacts ? team.legacyMemberNotes : undefined
 
-  return <Panel id={teamSection.id} tabIndex={-1} className="pr-team-profile-roster" heading={teamSection.title}>
+  return <Panel id={teamSection.id} tabIndex={-1} className="pr-team-profile-roster" heading={teamSection.title}
+    action={brief && registration && <small>{registration.teamSize} {Number(registration.teamSize) === 1 ? 'member' : 'members'}</small>}>
     {organization && <p className="pr-team-profile-organization">{organization}</p>}
     {(showLead || members.length > 0) && <ul className="pr-team-profile-members" aria-label="Team roster">
       {showLead && <li>
-        {teamLead && <strong>{teamLead}</strong>}
+        {teamLead && <strong>{brief && <span className="pr-team-profile-initials" aria-hidden="true">{nameInitials(teamLead)}</span>}{teamLead}</strong>}
         <small>
           Team lead{registration && <> · <span>{registration.degreeProgram}</span>, semester <span>{registration.semester}</span></>}
         </small>
@@ -174,7 +179,7 @@ function TeamRoster({ team, showMemberContacts }: { team: ProfileTeam; showMembe
         {leadPhone && <Contact value={leadPhone} kind="phone" />}
       </li>}
       {members.map((member, index) => <li key={index}>
-        <strong>{member.name}</strong>
+        <strong>{brief && <span className="pr-team-profile-initials" aria-hidden="true">{nameInitials(member.name)}</span>}{member.name}</strong>
         {showMemberContacts && <>
           {member.sap && <small>SAP <span>{member.sap}</span></small>}
           {member.email ? <Contact value={member.email} kind="email" /> : <Badge tone="warn">Email missing</Badge>}
@@ -202,10 +207,15 @@ export function TeamProfileSummary({ team, showMemberContacts = false, onStage =
   action?: ReactNode
 }) {
   const { registration, businessModel } = team
+  const brief = !showMemberContacts || action !== undefined
   const subtitle = team.project.trim().toLowerCase() !== team.name.trim().toLowerCase() ? team.project : ''
+  const context = [subtitle, registration?.track].filter(Boolean).join(' · ')
   const description = team.description?.trim()
-  const supplementalDescription = description !== businessModel?.proposedSolution.trim() ? description : undefined
-  const sections = businessModel ? businessIndex : description ? projectIndex : undefined
+  const supplementalDescription = description !== businessModel?.proposedSolution?.trim() ? description : undefined
+  const groups = useMemo(() => businessModel
+    ? businessSections.filter(({ facts }) => facts.some(([key]) => businessModel[key]?.trim()))
+    : [], [businessModel])
+  const sections = useMemo(() => groups.length ? [...groups, teamSection] : description ? projectIndex : undefined, [groups, description])
 
   const cue = <Badge tone={onStage ? 'live' : 'neutral'} dot={onStage} className="pr-team-profile-cue">
     {onStage && 'On stage · '}Pitch {String(team.pitchOrder).padStart(2, '0')}
@@ -216,8 +226,8 @@ export function TeamProfileSummary({ team, showMemberContacts = false, onStage =
     <Fact label="Entry ID" value={team.registrationEntryId} />
   </dl>
 
-  return <div className="pr-team-profile">
-    {showMemberContacts ? <div className="pr-team-profile-organizer-heading">
+  return <div className="pr-team-profile" data-brief={brief || undefined}>
+    {!brief ? <div className="pr-team-profile-organizer-heading">
       {cue}
       <PageHead title={team.name} className="pr-team-profile-page-head" action={action}
         help={(subtitle || metadata) && <div className="pr-team-profile-heading-details">
@@ -228,24 +238,23 @@ export function TeamProfileSummary({ team, showMemberContacts = false, onStage =
       <div className="pr-team-profile-intro">
         {cue}
         <h1>{team.name}</h1>
-        {subtitle && <p>{subtitle}</p>}
+        {context && <p>{context}</p>}
       </div>
-      {metadata}
       {action && <div className="pr-team-profile-action">{action}</div>}
     </header>}
 
     <div className="pr-team-profile-layout">
       {sections && <>
         <SectionIndex sections={sections} />
-        <div className="pr-team-profile-brief">
-          {businessModel ? <BusinessBrief model={businessModel} description={supplementalDescription} />
+        <article className="pr-team-profile-brief">
+          {businessModel && groups.length ? <BusinessBrief model={businessModel} sections={groups} description={supplementalDescription} />
             : <section id={projectSection.id} tabIndex={-1} className="pr-team-profile-section" aria-labelledby="team-project-title">
               <h2 id="team-project-title">{projectSection.title}</h2>
               <p className="pr-team-profile-description">{description}</p>
             </section>}
-        </div>
+        </article>
       </>}
-      <TeamRoster team={team} showMemberContacts={showMemberContacts} />
+      <TeamRoster team={team} showMemberContacts={showMemberContacts} brief={brief} />
     </div>
   </div>
 }

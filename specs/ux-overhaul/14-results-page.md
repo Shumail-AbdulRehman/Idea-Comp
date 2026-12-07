@@ -1,6 +1,6 @@
 # Spec 14 — Results: standings so far and final
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 02, Spec 08
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -33,7 +33,17 @@ Decision 8 (prototype `#/e/rixon27/results` and `#/e/rixon26/results`): while ju
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/results/results.test.tsx` passes: Judging payload → "Standings so far", waiting panel with counts, no Export; Completed → Final results with Export CSV; tied ranks show "tied"; per-judge headers use initials with full names accessible. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/results/results.test.tsx` passes: Judging payload → "Standings so far", waiting panel with counts, no Export; Completed → Final results with Export CSV; tied ranks show "tied"; per-judge headers use initials with full names accessible. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-08** — Focused 8/8 and full suite 378/378. Typecheck, lint and build passed. Provisional and final captures at all three viewports are in output/ux-overhaul/14/.
+
+| Finding | Fix |
+| --- | --- |
+| A live judging response previously used the final screen and offered export. | Live standings now have a provisional note and ballot counts. Print and CSV export are available only for final results. |
+| Wide judge panels competed with the score on phones. | Phone rows keep rank, team and total. Wider screens retain the per-judge columns with initials and accessible full names. Six captures showed no page overflow. |
+| A closed current event now redirects to Results. | Results retains the existing Reopen judging action for that event. Past events remain read only. |

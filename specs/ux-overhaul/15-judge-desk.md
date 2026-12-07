@@ -1,6 +1,6 @@
 # Spec 15 — Judge desk
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 06, Spec 08
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,9 +34,20 @@ The judge's first screen as approved (prototype `#/j/desk`): what is on stage, t
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/dashboard/dashboard.test.tsx` passes: Score links to the on-stage team; owed strip lists owed teams with links and hides at zero; latest ballots show scores; nobody on stage shows Browse teams. [unit]
-- [ ] `npm test -- apps/web/src/features/dashboard-live/dashboard-live.test.tsx` passes: no skeleton on refetch; skeleton key `desk` on first load. [unit]
-- [ ] `dashboard/run-of-show.tsx` no longer exists and nothing imports it. [static]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/dashboard/dashboard.test.tsx` passes: Score links to the on-stage team; owed strip lists owed teams with links and hides at zero; latest ballots show scores; nobody on stage shows Browse teams. [unit]
+- [x] `npm test -- apps/web/src/features/dashboard-live/dashboard-live.test.tsx` passes: no skeleton on refetch; skeleton key `desk` on first load. [unit]
+- [x] `dashboard/run-of-show.tsx` no longer exists and nothing imports it. [static]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-08** — Desk 6/6 and dashboard route 4/4. Full suite 379/379, typecheck, lint and build passed. The old strip has been removed.
+
+| Finding | Fix |
+| --- | --- |
+| The owed warning needed to stay visible directly under the stage. | Kept each owed link in a compact amber strip and verified it wraps at 390px. |
+| Initial load and refresh were separate shell paths. | The same JudgeFrame stays mounted. The route test proves the desk skeleton appears only on the slow first read. |
+| The prototype has scores for older ballots and inactive pitches. | The existing Judge API returns active pitches and the latest three scores. The strip uses those scores where available and shows a scored state for older ballots. |
+| Live and gallery desktop, tablet and phone layouts were compared. | The stage stacks and recent ballot and next-pitch panels fit without horizontal page overflow at all three sizes. |

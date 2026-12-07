@@ -43,8 +43,8 @@ function expectWrite(path: string, method: string, body?: unknown) {
   }))
 }
 
-async function openPage(panelSize = 3) {
-  render(<QueryClientProvider client={client}><CriteriaPage eventId={eventId} csrfToken={csrfToken} panelSize={panelSize} /></QueryClientProvider>)
+async function openPage() {
+  render(<QueryClientProvider client={client}><CriteriaPage eventId={eventId} csrfToken={csrfToken} /></QueryClientProvider>)
   await screen.findByRole('heading', { name: 'Criteria' })
 }
 
@@ -75,23 +75,20 @@ describe('criteria editor', () => {
     respond(view(), view(reordered))
     await openPage()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Each judge scores out of 55')
-    expect(screen.getByRole('status')).toHaveTextContent('A team can reach 165 with 3 judges')
-    expect(screen.getByRole('button', { name: 'Move Problem and market up' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Move Problem and market up' })).toHaveAccessibleDescription('First criterion')
-    expect(screen.getByRole('button', { name: 'Move Q&A down' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Move Q&A down' })).toHaveAccessibleDescription('Last criterion')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Move Buyer profile up' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Move Problem and market up' })).toBeEnabled())
-    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Buyer profile')
+    expect(screen.getByText('10 criteria. Each judge gives up to 55 points per team.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Buyer profile' }))
+    const drawer = within(screen.getByRole('dialog', { name: 'Edit Buyer profile' }))
+    fireEvent.click(drawer.getByRole('button', { name: 'Move up' }))
+    await waitFor(() => expect(drawer.getByRole('button', { name: 'Move up' })).toBeDisabled())
+    expect(screen.getByRole('list', { name: 'Scorecard criteria' }).firstElementChild).toHaveTextContent('Buyer profile')
     expectWrite(endpoint + '/order', 'PUT', { criterionIds: reordered.map(criterion => criterion.id) })
   })
 
-  it('scales the team maximum with the current panel size', async () => {
-    respond(view())
-    await openPage(7)
-    expect(screen.getByRole('status')).toHaveTextContent('A team can reach 385 with 7 judges')
+  it('renders seven scale chips for a seven-point criterion', async () => {
+    respond(view([{ ...fixture[0]!, maxPoints: 7 }]))
+    await openPage()
+    const scale = screen.getByRole('group', { name: 'Scored 1 to 7' })
+    expect(Array.from(scale.children).map(chip => chip.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7'])
   })
 
   it('saves the selected highest score and refreshes the maximum', async () => {
@@ -107,27 +104,26 @@ describe('criteria editor', () => {
     )
     fireEvent.change(score, { target: { value: '10' } })
     expect(form).toHaveTextContent('Judges pick a whole number from 1 to 10.')
-    fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Each judge scores out of 60'))
+    expect(await screen.findByText('10 criteria. Each judge gives up to 60 points per team.')).toBeInTheDocument()
     expectWrite(endpoint + '/' + edited.id, 'PATCH', {
       name: edited.name, description: edited.description, maxPoints: 10,
     })
   })
 
-  it('appends a new editing row and uses the saved criterion in the list', async () => {
+  it('opens the add drawer and uses the saved criterion in the list', async () => {
     const added = { ...fixture[0]!, id: '4466c3f6-b84a-4d2a-a89b-000000000020', name: 'Evidence', description: null }
     respond(view(), view([...fixture, added]))
     await openPage()
     fireEvent.click(screen.getByRole('button', { name: 'Add criterion' }))
-    const row = screen.getAllByRole('listitem').at(-1)!
-    const form = within(row).getByRole('form', { name: 'New criterion' })
+    const form = within(screen.getByRole('dialog', { name: 'Add criterion' })).getByRole('form', { name: 'New criterion' })
     const name = within(form).getByRole('textbox', { name: 'Name' })
 
     expect(name).toHaveFocus()
     expect(within(form).getByRole('combobox')).toHaveValue('5')
     fireEvent.change(name, { target: { value: added.name } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('button', { name: 'Edit Evidence' })).toBeEnabled()
     expectWrite(endpoint, 'POST', { name: added.name, description: null, maxPoints: 5 })
@@ -142,6 +138,7 @@ describe('criteria editor', () => {
     const add = within(empty).getByRole('button', { name: 'Add criterion' })
     expect(screen.getAllByRole('button', { name: 'Add criterion' })).toEqual([add])
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    add.focus()
     fireEvent.click(add)
     expect(screen.getByRole('form', { name: 'New criterion' })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
@@ -152,11 +149,11 @@ describe('criteria editor', () => {
   it('asks for confirmation before deleting a named criterion', async () => {
     respond(view(), view(fixture.slice(1)))
     await openPage()
-    const remove = screen.getByRole('button', { name: 'Remove Problem and market' })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Problem and market' }))
+    const remove = within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' })
 
     fireEvent.click(remove)
     const dialog = screen.getByRole('dialog', { name: 'Remove Problem and market?' })
-    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
     expect(http).toHaveBeenCalledTimes(1)
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove criterion' }))
@@ -169,14 +166,15 @@ describe('criteria editor', () => {
     const edited = { ...fixture[0]!, name: 'Problem and customer' }
     respond(view(fixture, 'wording'), view([edited, ...fixture.slice(1)], 'wording'))
     await openPage()
-    expect(screen.getByRole('status')).toHaveTextContent('Points locked')
+    expect(screen.getAllByText(/Order and scale are locked/)).toHaveLength(1)
     expect(screen.getAllByRole('button')).toEqual(screen.getAllByRole('button', { name: /^Edit wording of / }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit wording of Problem and market' }))
     const form = screen.getByRole('form')
     expect(within(form).queryByRole('combobox')).not.toBeInTheDocument()
+    expect(within(form).queryByRole('button', { name: /Move/ })).not.toBeInTheDocument()
     fireEvent.change(within(form).getByRole('textbox', { name: 'Name' }), { target: { value: edited.name } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
 
     expect(await screen.findByRole('button', { name: 'Edit wording of Problem and customer' })).toBeEnabled()
     expectWrite(endpoint + '/' + edited.id, 'PATCH', { name: edited.name, description: edited.description })

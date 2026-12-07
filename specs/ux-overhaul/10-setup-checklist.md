@@ -1,6 +1,6 @@
 # Spec 10 — Setup checklist and the event root
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 08
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -38,8 +38,22 @@ Decision 6: a Setup event's first tab is a five-step checklist that ends in Star
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/event-setup/setup-checklist.test.tsx` passes: step states for empty, partly ready and ready events; Make current locked with the other event's name while it judges; Start judging disabled until 1–4 are done, then confirms and sends `start`; only one "Next step". [unit]
-- [ ] Route behaviour is unit-tested in the same file or a new test beside it: Setup → checklist, Judging → Control room, Completed → Results redirect. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/event-setup/setup-checklist.test.tsx` passes: step states for empty, partly ready and ready events; Make current locked with the other event's name while it judges; Start judging disabled until 1–4 are done, then confirms and sends `start`; only one "Next step". [unit]
+- [x] Route behaviour is unit-tested in the same file or a new test beside it: Setup → checklist, Judging → Control room, Completed → Results redirect. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — Focused 4/4 passed. Full suite 382/383. The one failure is the obsolete assertion that a non-current Setup event opens Teams in presentation.test.tsx, owned by 11. Spec 11 can update that assertion.
+
+| Finding | Fix |
+| --- | --- |
+| The former root redirected non-current Setup events to Teams. | The checklist now stays at the root and explains the current-event and start locks. |
+| The checklist needed room for long lock reasons on phones. | Actions move below each step and readiness stacks underneath. The 1440 × 900, 1024 × 768 and 390 × 844 captures fit without page overflow. |
+| The section counts in the prototype are illustrative. | Readiness and scorecard facts use the disposable event roster and criteria. |
+
+- **2026-12-07** — Typecheck, lint and build passed.
+
+- **2026-12-07** — Cleared the ownership blocker when spec 11 updated the legacy route assertion. Both focused files passed 16/16 and the full suite passed 380/380. The earlier typecheck, lint, build and screenshots remain recorded above.

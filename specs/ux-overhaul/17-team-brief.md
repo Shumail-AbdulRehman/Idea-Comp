@@ -1,6 +1,6 @@
 # Spec 17 — Team brief
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 08
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -33,7 +33,18 @@ Prototype `#/j/team/t13`: what a judge reads before scoring, readable in one pas
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/team-profile/team-profile.test.tsx` passes: sections render only for fields that exist; members list; Score button vs scored badge. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/team-profile/team-profile.test.tsx` passes: sections render only for fields that exist; members list; Score button vs scored badge. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-08** — Team profile 8/8 and organizer roster cross-check 24/24. Full suite 380/380, typecheck, lint and build passed.
+
+| Finding | Fix |
+| --- | --- |
+| The previous tablet layout kept the section index and moved the roster below the brief. | The index hides below 1120px and the roster stays beside the brief until the single-column breakpoint. |
+| A blank registration group could create an empty section and index link. | Sections are shown only when at least one field is present. Dates or traction text are never inferred. |
+| The scored action had the same visual weight as scoring a new ballot. | A scored badge shows the submitted score and still opens the read-only ballot. |
+| The phone layout needs the roster after a long brief. | Compared desktop, tablet and phone captures in output/ux-overhaul/17/. All fit without sideways page overflow. |

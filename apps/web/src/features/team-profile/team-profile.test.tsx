@@ -98,12 +98,23 @@ it('masks contact details and does not infer missing emails when contact access 
   }
 })
 
+it('omits prose headings and links when a section has no registration fields', () => {
+  render(<TeamProfileSummary team={{ ...team, businessModel: {
+    ...team.businessModel,
+    primaryMonetizationModel: '', pricingAndValueCapture: '', competitorsAndAlternatives: '',
+  } }} />)
+  expect(screen.queryByRole('heading', { name: 'Revenue and competition' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Revenue and competition' })).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Customers and market' })).toBeVisible()
+  expect(screen.getByRole('list', { name: 'Team roster' })).toBeVisible()
+})
+
 it.each([
-  { ballotStatus: 'NOT_STARTED', onStage: true, label: 'Score this pitch', variant: 'live' },
-  { ballotStatus: 'NOT_STARTED', onStage: false, label: 'Score this pitch', variant: 'primary' },
-  { ballotStatus: 'SUBMITTED', onStage: true, label: 'View your ballot', variant: 'primary' },
-  { ballotStatus: 'SUBMITTED', onStage: false, label: 'View your ballot', variant: 'primary' },
-])('links to the scorecard for a $ballotStatus ballot (on stage: $onStage)', async ({ ballotStatus, onStage, label, variant }) => {
+  { ballotStatus: 'NOT_STARTED', onStage: true, label: 'Score this team' },
+  { ballotStatus: 'NOT_STARTED', onStage: false, label: 'Score this team' },
+  { ballotStatus: 'SUBMITTED', onStage: true, label: 'You scored 42 / 50' },
+  { ballotStatus: 'SUBMITTED', onStage: false, label: 'You scored 42 / 50' },
+])('links to the scorecard for a $ballotStatus ballot (on stage: $onStage)', async ({ ballotStatus, onStage, label }) => {
   const summary = { id: team.id, name: team.name, project: team.project, pitchOrder: team.pitchOrder, ballotStatus }
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url === '/api/judge/teams/' + team.id) return Response.json(team)
@@ -116,7 +127,7 @@ it.each([
       progress: { total: 1, submitted: 0, untouched: 1 },
       presenter: onStage ? summary : null,
       upcoming: [],
-      recent: [],
+      recent: ballotStatus === 'SUBMITTED' ? [{ team: summary, score: 42, maxScore: 50, submittedAt: '2026-12-07T12:00:00Z' }] : [],
     })
     return new Response(null, { status: 404 })
   }))
@@ -128,7 +139,12 @@ it.each([
   </QueryClientProvider>)
   const action = await screen.findByRole('link', { name: label })
   expect(action).toHaveAttribute('href', '/judge/evaluate/' + team.id)
-  expect(action).toHaveClass('pr-button-' + variant)
+  if (ballotStatus === 'SUBMITTED') {
+    expect(action.querySelector('.pr-badge-ok')).not.toBeNull()
+    expect(screen.queryByRole('link', { name: 'Score this team' })).toBeNull()
+  } else {
+    expect(action).toHaveClass('pr-button-live')
+  }
   expect(screen.getByRole('link', { name: 'Teams' })).toHaveAttribute('href', '/judge/teams')
   expect(screen.getByText(onStage ? 'On stage · Pitch 07' : 'Pitch 07')).toBeVisible()
 })

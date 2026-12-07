@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import type { EventSummary } from '@pitchrank/contracts/events'
 import type { Results } from '@pitchrank/contracts/results'
 import { MemoryRouter, useLocation, useRoutes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { FinalResults } from './results'
 import { resultsCsv, resultsCsvFilename } from './results-csv'
 import { eventPaths } from '../organizer-event/event-api'
@@ -33,6 +33,18 @@ const final: Results = {
   })),
 }
 
+const live: Results = {
+  ...final, status: 'JUDGING', final: false, teams: final.teams.slice(0, 1),
+  waiting: [{ ...final.teams[1]!, submitted: 2 }, { ...final.teams[3]!, submitted: 0 }],
+}
+
+beforeAll(() => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.setAttribute('open', '') } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.removeAttribute('open') } },
+  })
+})
+
 function RoutedResults() {
   const location = useLocation()
   const element = useRoutes(routes)
@@ -55,7 +67,12 @@ function openResults(
     ...event, id: currentEventId, name: 'Launchpad 27', status: 'JUDGING', isCurrent: true,
     completedAt: null, winnerTeamName: null,
   } satisfies EventSummary : event
-  const fetcher = vi.fn(async (path: string) => {
+  const fetcher = vi.fn(async (path: string, options?: RequestInit) => {
+    if (path === '/api/organizer/presentation/lifecycle' && options?.method === 'POST') {
+      return Response.json({
+        competitionId, name: final.name, status: 'JUDGING', currentTeamId: null, judges: [], teams: [], required: 12, submitted: 12,
+      })
+    }
     switch (path) {
       case '/api/session':
         return Response.json({
@@ -70,10 +87,12 @@ function openResults(
       case '/api/organizer/presentation':
         return Response.json({
           competitionId: current.id, name: current.name, logoUrl: 'https://example.test/launchpad.png', status: current.status,
-          currentTeamId: null, judges: [], teams: [], required: 12, submitted: 0,
+          currentTeamId: final.teams[3]!.id, judges: panel,
+          teams: [final.teams[0]!, final.teams[1]!, final.teams[3]!].map(team => ({ ...team, ballots: [] })),
+          required: 12, submitted: 0,
         })
       case `/api/results/${competitionId}`:
-        return status === 'COMPLETED' ? Response.json(final) : Response.json({
+        return status === 'COMPLETED' ? Response.json(final) : status === 'JUDGING' ? Response.json(live) : Response.json({
           error: { code: 'RESULTS_NOT_READY', message: 'Final results are available once judging closes.' },
         }, { status: 409 })
       default:
@@ -97,24 +116,34 @@ afterEach(() => {
 })
 
 describe('Organizer results', () => {
-  it.each([['SETUP', 'Setup'], ['JUDGING', 'Judging']] as const)(
-    'shows the control room link and %s event status after a 409',
-    async (status, label) => {
-      const fetcher = openResults(status)
-      expect(await screen.findByRole('heading', { level: 1, name: 'Results' })).toBeDefined()
-      expect(await screen.findByRole('heading', { name: 'Results appear when judging closes' })).toBeDefined()
-      expect(screen.getByRole('link', { name: 'Go to the control room' }).getAttribute('href')).toBe(eventPaths(competitionId).controlRoom)
-      expect(screen.getByRole('list', { name: 'Event stage: ' + label })).toBeDefined()
-      expect(screen.getByRole('link', { name: 'PitchRank' }).getAttribute('href')).toBe('/organizer/events')
-      expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull()
-      expect(fetcher).toHaveBeenCalledWith(`/api/results/${competitionId}`, expect.any(Object))
-    },
-  )
+  it('shows the Setup note on a direct Results URL', async () => {
+    openResults('SETUP')
+    expect(await screen.findByRole('heading', { name: 'Results appear once judging starts' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Open setup' }).getAttribute('href')).toBe(eventPaths(competitionId).controlRoom)
+    expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull()
+  })
 
-  it('explains how to run judging for a non-current Setup event', async () => {
-    openResults('SETUP', { isPast: true })
-    expect(await screen.findByText('Make this event current from the event header to run judging.')).toBeDefined()
-    expect(screen.queryByRole('link', { name: 'Go to the control room' })).toBeNull()
+  it('shows provisional ranks and outstanding ballots with no print or export action', async () => {
+    openResults('JUDGING')
+    expect(await screen.findByRole('heading', { name: 'Standings so far' })).toBeDefined()
+    expect(await screen.findByText(/1 team ranked, 1 waiting for ballots, 1 still to pitch/)).toBeDefined()
+    const waiting = within(screen.getByRole('region', { name: 'Waiting for ballots' }))
+    expect(waiting.getByText('Stitchline')).toBeDefined()
+    expect(waiting.getByText('1 to go')).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Export CSV' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
+  })
+
+  it('preserves the current-event reopen action after the event root redirects to Results', async () => {
+    const fetcher = openResults('COMPLETED')
+    fireEvent.click(await screen.findByRole('button', { name: 'Reopen judging' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Reopen judging' }))
+    expect(dialog.getByText(/Submitted evaluations stay final/)).toBeDefined()
+    fireEvent.click(dialog.getByRole('button', { name: 'Reopen judging' }))
+    await screen.findByText(eventPaths(competitionId).controlRoom)
+    expect(fetcher).toHaveBeenCalledWith('/api/organizer/presentation/lifecycle', expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ action: 'reopen' }),
+    }))
   })
 
   it('opens the requested past event and links to its read-only records', async () => {
@@ -133,12 +162,13 @@ describe('Organizer results', () => {
     expect(within(eventTabs).getByRole('link', { name: 'Results' }).getAttribute('aria-current')).toBe('page')
     expect(within(eventTabs).queryByRole('link', { name: 'Control room' })).toBeNull()
     expect(screen.getByText('Read only')).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Reopen judging' })).toBeNull()
     expect(within(screen.getByRole('main')).queryByRole('navigation')).toBeNull()
   })
 
   it('redirects legacy results to the current event without archive navigation', async () => {
     const fetcher = openResults('COMPLETED', { legacy: true })
-    expect(await screen.findByRole('heading', { name: 'Results' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: 'Final results' })).toBeDefined()
     expect(screen.getByLabelText('Current path').textContent).toBe(eventPaths(competitionId).results)
     expect(fetcher).toHaveBeenCalledWith(`/api/results/${competitionId}`, expect.any(Object))
     expect(screen.queryByRole('navigation', { name: 'Past event' })).toBeNull()
@@ -147,8 +177,8 @@ describe('Organizer results', () => {
 
   it('puts every team placed 1st to 3rd on the podium, ties included, and lists full standings in order', async () => {
     openResults('COMPLETED')
-    expect(await screen.findByRole('heading', { name: 'Results' })).toBeDefined()
-    expect(screen.getByText('All 12 ballots counted. Ties share a rank.')).toBeDefined()
+    expect(await screen.findByRole('heading', { name: 'Final results' })).toBeDefined()
+    expect(screen.getByText('All 12 ballots counted. Ranked by total score. Ties share a rank.')).toBeDefined()
     const podium = within(screen.getByRole('list', { name: 'Podium' }))
     expect(podium.getAllByRole('heading').map(element => element.textContent)).toEqual([
       'FieldSense, Inc.', 'Stitchline', 'Rentwise', 'Brightwire',
@@ -160,18 +190,20 @@ describe('Organizer results', () => {
 
     const table = within(screen.getByRole('table', { name: 'Full standings' }))
     expect(table.getAllByRole('columnheader').map(element => element.textContent)).toEqual([
-      'Rank', 'Team', ...panel.map(judge => judge.name), 'Total', 'Avg / judge', '%',
+      'Rank', 'Team', 'AR', 'BC', 'NM', 'Total', 'Avg / judge',
     ])
+    for (const judge of panel) expect(table.getByRole('columnheader', { name: judge.name }).title).toBe(judge.name)
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDefined()
     const rows = table.getAllByRole('row').slice(1)
     expect(rows.map(row => within(row).getByRole('rowheader').textContent)).toEqual([
       'FieldSense, Inc.Pitch 03', 'StitchlinePitch 11', 'RentwisePitch 10', 'BrightwirePitch 17',
     ])
     expect(table.getAllByText('tied')).toHaveLength(2)
     const scores = rows.map(row => within(row).getAllByRole('cell').slice(1).map(cell => cell.textContent))
-    expect(scores[0]).toEqual(['43', '45', '44', '132', '44.0', '80.0'])
+    expect(scores[0]).toEqual(['43', '45', '44', '132', '44.0'])
     const csvRows = resultsCsv(final).trimEnd().split('\r\n').slice(1)
     expect(csvRows).toHaveLength(rows.length)
-    expect(csvRows.map(row => row.split(',').slice(-6).map(cell => cell.replaceAll('"', '')))).toEqual(scores)
+    expect(csvRows.map(row => row.split(',').slice(-6, -1).map(cell => cell.replaceAll('"', '')))).toEqual(scores)
 
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
     fireEvent.click(screen.getByRole('button', { name: 'Print' }))
@@ -191,12 +223,12 @@ describe('Organizer results', () => {
     }
     render(<FinalResults results={result} />)
     const table = within(screen.getByRole('table', { name: 'Full standings' }))
-    expect(table.getAllByRole('columnheader').slice(2, 9).map(cell => cell.textContent)).toEqual(expanded.map(judge => judge.name))
+    for (const judge of expanded) expect(table.getByRole('columnheader', { name: judge.name }).title).toBe(judge.name)
     expect(table.getByRole('columnheader', { name: 'Avg / judge' })).toBeDefined()
     const cells = table.getAllByRole('cell')
     expect(cells.slice(1, 8).map(cell => cell.textContent)).toEqual(['40', '41', '42', '43', '44', '46', '47'])
     expect(cells[9]?.textContent).toBe('43.3')
-    expect(screen.getByText('43.3 avg / judge')).toBeDefined()
+    expect(screen.getByText('43.3 average per judge')).toBeDefined()
     expect(resultsCsv(result).split('\r\n')[0]).toContain('"Total","Avg / judge","Percentage"')
   })
 

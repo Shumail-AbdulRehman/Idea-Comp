@@ -1,6 +1,6 @@
 # Spec 11 — Control room
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 06, Spec 08
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -36,7 +36,19 @@ Decision 7: the live Control room as approved (prototype `#/e/rixon27/control`),
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/presentation/presentation.test.tsx` passes: Bring next sends `next`; Clear stage is in the ⋯ menu and sends a null select; Who to chase lists only judges with owed ballots and names the teams; Close judging disabled with the count until all ballots are in, then confirms and sends `close`; Missing only filters rows; 20-judge matrix renders 20 columns. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/presentation/presentation.test.tsx` passes: Bring next sends `next`; Clear stage is in the ⋯ menu and sends a null select; Who to chase lists only judges with owed ballots and names the teams; Close judging disabled with the count until all ballots are in, then confirms and sends `close`; Missing only filters rows; 20-judge matrix renders 20 columns. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — Focused 12/12 and full suite 380/380. Typecheck, lint and build passed. Reopen still needs a reachable control on the current event’s Results page after spec 10 redirects closed event roots; that page is owned by 14.
+
+| Finding | Fix |
+| --- | --- |
+| The old console separated the stage controls from the pitch sequence. | The stage panel now leads directly into the shared run of show. Clear stage sits in the more-actions menu. |
+| Judges' debts previously showed pitch numbers on hover. | Who to chase shows judge names and named teams in the panel. The roster supplies paused sign-ins without changing ballot counts. |
+| A 20-judge matrix is wider than the phone. | The Team column stays pinned inside the matrix scroll region. Three captures each for 1, 8 and 20 judges showed no sideways page overflow. The browser varied the presentation response over the disposable event fixture. |
+
+- **2026-12-08** — Spec 14 restored the reachable Reopen judging action on the current event’s Final results page, using the existing lifecycle endpoint. Its route test covers the confirmation and return to the event root.

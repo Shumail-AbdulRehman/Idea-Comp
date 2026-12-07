@@ -1,6 +1,6 @@
 # Spec 16 — Judge teams list
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 08
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -33,7 +33,17 @@ Prototype `#/j/teams`: every team in pitch order with the single action that fit
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/teams/teams.test.tsx` passes: each status renders the right action; To score excludes scored teams; `?filter=scored` preselects Scored. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/teams/teams.test.tsx` passes: each status renders the right action; To score excludes scored teams; `?filter=scored` preselects Scored. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-08** — Focused 4/4 and full suite 379/379. Typecheck, lint and build passed. Recaptured all three viewports after adjusting action width.
+
+| Finding | Fix |
+| --- | --- |
+| The scored action name wrapped into two lines on the desktop. | Gave the row action room to fit while keeping a 44px minimum target. |
+| The roster needs a useful mobile order for status and actions. | The compact row keeps pitch and team together, places status under the team and keeps the action beside them. All three captures fit without sideways page overflow. |
+| The roster query includes ballot status without points. | Recent scores are reused from the dashboard. Older scores load from the individual ballot endpoint as the rows enter view. |

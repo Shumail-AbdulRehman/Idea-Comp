@@ -1,6 +1,6 @@
 # Spec 13 — Criteria page
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 08
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,7 +34,16 @@ Criteria as approved (prototype `#/e/rixon27/criteria`): one lock note instead o
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/criteria/criteria.test.tsx` passes: Judging shows one lock note and "Edit wording" opens a drawer without scale or order; Setup edit can change the highest score; a criterion with highest score 7 shows seven scale chips; Completed has no actions. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/criteria/criteria.test.tsx` passes: Judging shows one lock note and "Edit wording" opens a drawer without scale or order; Setup edit can change the highest score; a criterion with highest score 7 shows seven scale chips; Completed has no actions. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-08** — Focused 9/9 and full suite 378/378. Typecheck, lint and build passed. Compared the three captures in output/ux-overhaul/13/ with the approved gallery.
+
+| Finding | Fix |
+| --- | --- |
+| Live edit constraints were spread between the page header and a badge. | One lock note explains the state. Wording drawers contain only the name and description. |
+| A range label obscured the number of available scores. | Rows show one chip per score and wrap the chips under the criterion on small screens. All three captures fit the page width. |

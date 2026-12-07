@@ -1,63 +1,51 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import type { RouteObject } from 'react-router-dom'
-import { judgeTeamsSchema } from '@pitchrank/contracts/teams'
+import { ballotSchema } from '@pitchrank/contracts/ballot'
 import { JudgeDashboard } from '../dashboard/dashboard'
-import { ReadingState } from '../session/judge-frame'
-import { currentSession, logout, sessionKey } from '../session/session-api'
+import { JudgeFrame, ReadingState, judgeTeamsQuery } from '../session/judge-frame'
 import { ApiError, request } from '../../shared/http/client'
-import { eventRefresh } from '../../shared/http/refresh'
-import { Shell } from '../../shared/ui/shell'
+import { PageState } from '../../shared/ui/page-state'
 import { dashboardQuery } from './dashboard-query'
-import { LoadingPage } from '../../shared/ui/loading'
 
-function JudgeWorkspace() {
-  const navigate = useNavigate()
-  const queries = useQueryClient()
-  const session = useQuery({ queryKey: sessionKey, queryFn: currentSession, retry: false })
-  const user = session.data?.user
-  const authorized = user?.role === 'JUDGE'
-  const dashboard = useQuery({ ...dashboardQuery(user?.id ?? ''), enabled: authorized })
-  const teams = useQuery({
-    queryKey: ['judge-teams', user?.id],
-    queryFn: ({ signal }) => request('/judge/teams', judgeTeamsSchema, { signal }),
-    enabled: authorized,
+function DeskResource({ userId }: { userId: string }) {
+  const dashboard = useQuery(dashboardQuery(userId))
+  const roster = useQuery(judgeTeamsQuery(userId))
+  const presenter = dashboard.data?.presenter
+  const submitted = dashboard.data?.recent.find(entry => entry.team.id === presenter?.id)
+  const ballot = useQuery({
+    queryKey: ['ballot', userId, presenter?.id ?? ''],
+    queryFn: ({ signal }) => request('/ballots/' + encodeURIComponent(presenter?.id ?? ''), ballotSchema, { signal }),
+    enabled: dashboard.data?.event.status === 'JUDGING' && presenter?.ballotStatus === 'SUBMITTED' && !submitted,
     retry: false,
-    ...eventRefresh,
-  })
-  const signOut = useMutation({
-    mutationFn: () => logout(session.data!.csrfToken),
-    onSuccess: () => {
-      queries.clear()
-      void navigate('/sign-in', { replace: true })
+  }).data
+  const submittedPresenter = ballot?.competitionId === dashboard.data?.event.id && ballot?.ballot.status === 'SUBMITTED'
+    ? { score: ballot.ballot.scores.reduce((score, item) => score + item.points, 0),
+      maxScore: ballot.criteria.reduce((score, criterion) => score + criterion.maxPoints, 0) } : undefined
+  if (roster.error instanceof ApiError && [401, 403].includes(roster.error.status)) {
+    return <ReadingState title="Competition unavailable" error={roster.error} />
+  }
+  const data = roster.data?.competitionId === dashboard.data?.event.id ? dashboard.data : undefined
+  const fetchStatus = dashboard.fetchStatus === 'paused' || roster.fetchStatus === 'paused' ? 'paused' as const : dashboard.fetchStatus
+  const query = {
+    data,
+    isPending: dashboard.isPending || roster.isPending && !dashboard.isError,
+    isError: dashboard.isError || roster.isError,
+    error: dashboard.error ?? roster.error,
+    dataUpdatedAt: Math.min(dashboard.dataUpdatedAt, roster.dataUpdatedAt),
+    fetchStatus,
+    refetch: () => {
+      void roster.refetch()
+      return dashboard.refetch()
     },
-  })
-
-  if (session.isPending) return <LoadingPage withShell layout="desk" label="Loading your desk" />
-  if (session.isError) {
-    return <ReadingState title="Could not check your session" error={session.error} retry={() => void session.refetch()} />
   }
-  if (!authorized) return <Navigate to="/organizer" replace />
-  if (dashboard.isPending) return <LoadingPage withShell layout="desk" label="Loading your desk" />
-  if (dashboard.error instanceof ApiError && [401, 403].includes(dashboard.error.status)) {
-    return <ReadingState title="Competition unavailable" error={dashboard.error} />
-  }
-  if (!dashboard.data) {
-    return <ReadingState title="Could not load the judging desk" error={dashboard.error} retry={() => void dashboard.refetch()} />
-  }
-
-  const { event, viewer } = dashboard.data
-  const teamsUnavailable = !teams.data || teams.error instanceof ApiError && [401, 403].includes(teams.error.status)
-  return (
-    <Shell basePath="/judge" event={event.name} logoUrl={event.logoUrl} status={event.status} judge={viewer}
-      signOut={() => signOut.mutate()} signOutPending={signOut.isPending} signOutError={signOut.isError}>
-      {teams.isPending ? <LoadingPage layout="desk" label="Loading your desk" /> : teamsUnavailable
-        ? <ReadingState title="Could not load the run of show" error={teams.error} retry={() => void teams.refetch()} />
-        : <JudgeDashboard data={dashboard.data} teams={teams.data.teamSummaries} basePath="/judge" />}
-    </Shell>
-  )
+  return <PageState query={query} page="desk" label="Loading your desk"
+    errorTitle={roster.isError ? 'Could not load the run of show' : 'Could not load the judging desk'}>
+    {view => <JudgeDashboard data={view} teams={roster.data?.teamSummaries ?? []} basePath="/judge" submittedPresenter={submittedPresenter} />}
+  </PageState>
 }
 
 export const routes: RouteObject[] = [
-  { path: '/judge', element: <JudgeWorkspace /> },
+  { path: '/judge', element: <JudgeFrame loading="desk" loadingLabel="Loading your desk">
+    {session => <DeskResource userId={session.user.id} />}
+  </JudgeFrame> },
 ]

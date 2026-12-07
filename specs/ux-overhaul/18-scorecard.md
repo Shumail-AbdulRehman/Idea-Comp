@@ -1,6 +1,6 @@
 # Spec 18 — Scorecard restyle and phone dock
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 08
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,7 +34,18 @@ Decision 4: same scorecard, restyled to r5 (prototype `#/j/score/t13`), with a b
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/evaluation/evaluation.test.tsx` passes: key 3 scores the highlighted criterion and moves on; submit disabled until all are scored; review dialog lists every score and submits once; dock renders the total; submitted ballot is read only. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/evaluation/evaluation.test.tsx` passes: key 3 scores the highlighted criterion and moves on; submit disabled until all are scored; review dialog lists every score and submits once; dock renders the total; submitted ballot is read only. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-08** — Focused 11/11 and full suite 381/381. Typecheck, lint and build passed.
+
+| Finding | Fix |
+| --- | --- |
+| The highlighted criterion had a heavy vertical rule. | A grey row and ink number chip identify the current criterion. |
+| A busy phone summary duplicated the bottom totals. | The phone header keeps the Desk link and team name. The fixed dock shows total and count, with page padding after the final input. |
+| The earlier review was a feature-local native dialog. | Review now uses the shared dialog and keeps failed submissions in place for retry. |
+| Compared the approved scorecard at three widths. | Captures in output/ux-overhaul/18/ have no horizontal page overflow. Private remarks remain available under the rubric. |

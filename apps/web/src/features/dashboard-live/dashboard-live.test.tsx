@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useRoutes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fixtureDashboard, fixtureTeams } from '../dashboard/dashboard.fixture'
@@ -44,12 +44,34 @@ describe('Protected Judge Dashboard', () => {
     expect(screen.getByRole('link', { name: 'Pitch 6, Pocketbook, upcoming' })).toBeDefined()
     expect(queries.getQueryData(dashboardQuery(session.user.id).queryKey)).toEqual(fixtureDashboard)
     dashboard = { ...fixtureDashboard, presenter: null }
-    expect(await screen.findByRole('heading', { name: 'Stage is clear' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: 'Waiting for the next pitch' })).toBeDefined()
     expect(fetch.mock.calls.filter(([url]) => url === '/api/judge/dashboard').length).toBeGreaterThanOrEqual(2)
   })
 
+  it('uses the desk skeleton on the first slow read and keeps the previous content during a poll', async () => {
+    focusManager.setFocused(false)
+    let release: ((response: Response) => void) | undefined
+    let roster = new Promise<Response>(resolve => { release = resolve })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/session') return Response.json(session)
+      if (url === '/api/judge/teams') return roster
+      return Response.json(fixtureDashboard)
+    }))
+    const queries = show()
+    const shell = (await screen.findByRole('link', { name: 'PitchRank' })).closest('.pr-shell-bar')
+    await waitFor(() => expect(document.querySelector('[data-page="desk"]')).not.toBeNull())
+    await act(async () => release?.(Response.json(fixtureTeams)))
+    await screen.findByRole('heading', { name: 'CivicDesk' })
+    roster = new Promise<Response>(resolve => { release = resolve })
+    void queries.invalidateQueries({ queryKey: ['judge-teams', session.user.id] })
+    expect(document.querySelector('[data-page="desk"]')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'CivicDesk' })).toBeDefined()
+    expect(document.querySelector('.pr-shell-bar')).toBe(shell)
+    await act(async () => release?.(Response.json(fixtureTeams)))
+  })
+
   it.each([
-    ['/api/judge/dashboard', 'Could not load the judging desk'],
+    ['/api/judge/dashboard', 'Competition unavailable'],
     ['/api/judge/teams', 'Could not load the run of show'],
   ])('offers a retry if %s cannot load', async (failedPath, errorTitle) => {
     focusManager.setFocused(false)

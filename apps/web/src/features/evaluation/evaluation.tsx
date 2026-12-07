@@ -5,6 +5,7 @@ import { ArrowRight, ChevronLeft, Lock } from 'lucide-react'
 import type { BallotData, BallotWrite } from '@pitchrank/contracts/ballot'
 import type { JudgeTeams } from '@pitchrank/contracts/teams'
 import { Button } from '../../shared/ui/button'
+import { Dialog } from '../../shared/ui/dialog'
 import { Panel } from '../../shared/ui/panel'
 import { Toast } from '../../shared/ui/toast'
 import { ApiError } from '../../shared/http/client'
@@ -25,9 +26,10 @@ type EvaluationFormProps = {
   onStage?: boolean
   nextOwedTeam?: OwedTeam
   submit: (payload: BallotWrite) => Promise<BallotData>
+  onSubmitted?: () => void
 }
 
-export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }: EvaluationFormProps) {
+export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit, onSubmitted }: EvaluationFormProps) {
   const rubric = data.criteria.map(criterion => ({ ...criterion, maxPoints: criterion.maxPoints ?? ratings.length }))
   const scope = { competitionId: data.competitionId, judgeId, teamId: data.team.id }
   const [selection, setSelection] = useState<Record<string, number>>(() => {
@@ -42,8 +44,8 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [toast, setToast] = useState<string | null>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const keepScoring = useRef<HTMLButtonElement>(null)
+  const [reviewing, setReviewing] = useState(false)
+  const submissionPending = useRef(false)
   const receipt = useRef<HTMLParagraphElement>(null)
   const fields = useRef(new Map<string, HTMLFieldSetElement>())
   const saved = confirmation?.ballot ?? data.ballot
@@ -61,7 +63,8 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
   const allFivePointScales = rubric.every(({ maxPoints }) => maxPoints === ratings.length)
   const activeCriterion = rubric.find(({ id }) => id === activeId)
   const next = closed ? undefined : nextOwedTeam
-  const isLive = onStage && !locked
+  const isLive = onStage && !closed
+  const submitLabel = closed ? 'Submit ballot' : complete ? 'Review and submit' : `Submit ballot · ${remaining} left`
   const reason = closed ? 'Judging is closed.' : complete
     ? 'Submitting makes your scores final.'
     : remaining === 1 ? '1 criterion left to score.' : `${remaining} criteria left to score.`
@@ -93,7 +96,7 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
   }
 
   const scoreByKey = useEffectEvent((event: KeyboardEvent) => {
-    if (locked || busy || dialog.current?.open || !activeCriterion || event.defaultPrevented ||
+    if (locked || busy || reviewing || !activeCriterion || event.defaultPrevented ||
       event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.repeat ||
       !/^[0-9]$/.test(event.key)) return
     if (event.target instanceof Element && event.target.closest(typingTarget)) return
@@ -114,13 +117,9 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  function showConfirmation() {
-    dialog.current?.showModal()
-    keepScoring.current?.focus()
-  }
-
   async function confirmSubmission() {
-    if (!complete || locked || busy) return
+    if (!complete || locked || submissionPending.current) return
+    submissionPending.current = true
 
     setBusy(true)
     setError('')
@@ -128,11 +127,13 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
       const response = await submit({ scores, remarks: remarks.trim() })
       clearUnsentScores(scope)
       setConfirmation(response)
+      setReviewing(false)
       setToast('Ballot submitted')
       requestAnimationFrame(() => receipt.current?.focus())
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : 'Could not send your ballot. Check your connection and try again.')
     } finally {
+      submissionPending.current = false
       setBusy(false)
     }
   }
@@ -167,10 +168,12 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
           <Lock size={16} aria-hidden="true" />
           {saved.submittedAt ? `Submitted at ${localTime.format(new Date(saved.submittedAt))}. This ballot is final.` : 'Submitted. This ballot is final.'}
         </p>}
-        {error && !submitted && <p className="pr-error" role="alert">{error}</p>}
+        {error && !submitted && !reviewing && <p className="pr-error" role="alert">{error}</p>}
         <div className="pr-evaluation-action">
-          <span className="pr-evaluation-dock-total" aria-hidden="true"><strong>{total}</strong> / {maximum}</span>
-          <span className="pr-evaluation-dock-count" aria-hidden="true">{scores.length}/{rubric.length}</span>
+          <div className="pr-evaluation-dock-summary">
+            <span className="pr-evaluation-dock-total" aria-hidden="true"><strong>{total}</strong> / {maximum}</span>
+            <small className="pr-evaluation-dock-count">{scores.length} of {rubric.length} scored</small>
+          </div>
           {submitted ? <Button asChild size="large">
             <Link to={next ? '/judge/evaluate/' + encodeURIComponent(next.id) : '/judge'}>
               {next ? `Next: score ${next.name}, pitch ${pitchNumber(next.pitchOrder)}` : 'Back to desk'}
@@ -179,19 +182,17 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
           </Button> : <Button
             type="button"
             size="large"
-            aria-label="Submit ballot"
             aria-busy={busy || undefined}
             aria-describedby="evaluation-reason"
             disabled={!complete || locked || busy}
-            onClick={showConfirmation}
+            onClick={() => { setError(''); setReviewing(true) }}
           >
-            <span className="pr-evaluation-submit-full">{busy ? 'Submitting ballot…' : 'Submit ballot'}</span>
-            <span className="pr-evaluation-submit-short">{busy ? 'Submitting…' : 'Submit'}</span>
+            {busy ? 'Submitting…' : submitLabel}
           </Button>}
         </div>
         {!submitted && <>
           <p className="pr-evaluation-reason" id="evaluation-reason">{reason}</p>
-          {!closed && <p className="pr-evaluation-storage"><Lock size={14} aria-hidden="true" /> Held on this device until you submit.</p>}
+          {!closed && <p className="pr-evaluation-storage"><Lock size={14} aria-hidden="true" /> Saved on this device until you submit. Submitted ballots are final.</p>}
         </>}
       </aside>
       <Panel className="pr-evaluation-rubric" padded={false} aria-labelledby="rubric-title">
@@ -252,23 +253,22 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit }:
         </label>
       </Panel>
     </div>
-    <dialog ref={dialog} className="pr-evaluation-dialog" aria-labelledby="evaluation-confirm-title">
-      <form method="dialog" onSubmit={event => {
-        event.preventDefault()
-        dialog.current?.close()
-        void confirmSubmission()
-      }}>
-        <h2 id="evaluation-confirm-title">Submit ballot for {data.team.name}?</h2>
-        <p>Total <strong>{total} / {maximum}</strong>. Submitting makes your scores final.</p>
-        <ol className="pr-evaluation-review" aria-label="Scores to submit">
-          {rubric.map(({ id, name, maxPoints }) => <li key={id}><div><span>{name}</span><strong>{marks[id]} / {maxPoints}</strong></div></li>)}
-        </ol>
-        <div className="pr-evaluation-dialog-actions">
-          <Button type="button" ref={keepScoring} variant="quiet" onClick={() => dialog.current?.close()}>Keep scoring</Button>
-          <Button type="submit" disabled={locked || busy || !complete}>Submit ballot</Button>
-        </div>
-      </form>
-    </dialog>
-    <Toast message={toast} onDismiss={() => setToast(null)} />
+    {reviewing && !submitted && <Dialog title={`Submit ${data.team.name}?`} pending={busy} onClose={() => setReviewing(false)}
+      actions={<>
+        <Button size="large" type="button" variant="secondary" disabled={busy} onClick={() => setReviewing(false)}>Keep editing</Button>
+        <Button size="large" type="button" disabled={locked || busy || !complete} onClick={() => void confirmSubmission()}>
+          {busy ? 'Submitting…' : 'Submit ballot'}
+        </Button>
+      </>}>
+      <p>Total <strong>{total} / {maximum}</strong>. Submitting makes your scores final.</p>
+      <ol className="pr-evaluation-review" aria-label="Scores to submit">
+        {rubric.map(({ id, name, maxPoints }) => <li key={id}><div><span>{name}</span><strong>{marks[id]} / {maxPoints}</strong></div></li>)}
+      </ol>
+      {error && <p className="pr-error" role="alert">{error}</p>}
+    </Dialog>}
+    <Toast message={toast} onDismiss={() => {
+      setToast(null)
+      onSubmitted?.()
+    }} />
   </>
 }

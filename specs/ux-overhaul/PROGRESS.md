@@ -11,17 +11,17 @@
 | 06 | [Shared run-of-show strip](06-run-of-show.md) | Done | Spec 01 | Standard | — |
 | 07 | [Sign-in page](07-sign-in.md) | Done | Spec 01 | Standard | — |
 | 08 | [Frames keep the shell mounted](08-frames-and-loading-flow.md) | Done | Spec 04, Spec 05 | Heavy | — |
-| 09 | [Events page](09-events-page.md) | Not started | Spec 08 | Standard | — |
-| 10 | [Setup checklist and the event root](10-setup-checklist.md) | Not started | Spec 08 | Heavy | — |
-| 11 | [Control room](11-control-room.md) | Not started | Spec 06, Spec 08 | Heavy | — |
-| 12 | [Teams and Judges pages](12-teams-and-judges.md) | Not started | Spec 08 | Heavy | — |
-| 13 | [Criteria page](13-criteria-page.md) | Not started | Spec 08 | Standard | — |
-| 14 | [Results: standings so far and final](14-results-page.md) | Not started | Spec 02, Spec 08 | Standard | — |
-| 15 | [Judge desk](15-judge-desk.md) | Not started | Spec 06, Spec 08 | Standard | — |
-| 16 | [Judge teams list](16-judge-teams.md) | Not started | Spec 08 | Standard | — |
-| 17 | [Team brief](17-team-brief.md) | Not started | Spec 08 | Standard | — |
-| 18 | [Scorecard restyle and phone dock](18-scorecard.md) | Not started | Spec 08 | Standard | — |
-| 19 | [Judge leaderboard](19-leaderboard.md) | Not started | Spec 08 | Standard | — |
+| 09 | [Events page](09-events-page.md) | Done | Spec 08 | Standard | — |
+| 10 | [Setup checklist and the event root](10-setup-checklist.md) | Done | Spec 08 | Heavy | — |
+| 11 | [Control room](11-control-room.md) | Done | Spec 06, Spec 08 | Heavy | — |
+| 12 | [Teams and Judges pages](12-teams-and-judges.md) | Done | Spec 08 | Heavy | — |
+| 13 | [Criteria page](13-criteria-page.md) | Done | Spec 08 | Standard | — |
+| 14 | [Results: standings so far and final](14-results-page.md) | Done | Spec 02, Spec 08 | Standard | — |
+| 15 | [Judge desk](15-judge-desk.md) | Done | Spec 06, Spec 08 | Standard | — |
+| 16 | [Judge teams list](16-judge-teams.md) | Done | Spec 08 | Standard | — |
+| 17 | [Team brief](17-team-brief.md) | Done | Spec 08 | Standard | — |
+| 18 | [Scorecard restyle and phone dock](18-scorecard.md) | Done | Spec 08 | Standard | — |
+| 19 | [Judge leaderboard](19-leaderboard.md) | Done | Spec 08 | Standard | — |
 | 20 | [Browser suite for the UX overhaul](20-e2e-suite.md) | Not started | Spec 07, Spec 09–19 | Heavy | — |
 | 21 | [Verification pass](21-verification-pass.md) | Not started | 00-20 | Heavy | — |
 
@@ -50,3 +50,4 @@ Not started · In progress · Blocked · Done
 - **2026-12-07** — W2 passed with spec 03 complete. 377/377 unit tests, typecheck, lint and build passed.
 - **2026-12-07** — W3 passed. Spec 04 complete. 374/374 unit tests, typecheck, lint and build passed.
 - **2026-12-07** — W4 passed. Spec 08 complete. 382/382 unit tests, typecheck, lint and build passed.
+- **2026-12-08** — W5 passed. Specs 09–19 complete. 380/380 unit tests, typecheck, lint and build passed.

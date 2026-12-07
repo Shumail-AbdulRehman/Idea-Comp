@@ -10,14 +10,13 @@ export interface MemberRow {
   email: string
 }
 
-export function TeamMembersEditor({ rows, onChange, required, disabled, errors, legacyNotes, reviewNeeded }: {
+export function TeamMembersEditor({ rows, onChange, required, disabled, errors, legacyNotes }: {
   rows: MemberRow[]
   onChange: (rows: MemberRow[]) => void
   required: boolean
   disabled: boolean
   errors: Record<string, string>
   legacyNotes?: string | null
-  reviewNeeded: boolean
 }) {
   const nextId = useRef(rows.length)
   const nextFocus = useRef<number | 'add' | null>(null)
@@ -41,7 +40,7 @@ export function TeamMembersEditor({ rows, onChange, required, disabled, errors, 
     <legend>Team members</legend>
     <p>List additional members here. The lead is already included in Registration.</p>
     {legacyNotes && <details className="pr-team-form-notes">
-      <summary>{reviewNeeded ? 'Review imported member notes' : 'Imported member notes'}</summary>
+      <summary>Imported member notes</summary>
       <p>{legacyNotes}</p>
     </details>}
     {rows.map((row, index) => <div className="pr-member-row" role="group" aria-label={'Member ' + (index + 1)} key={row.id}>

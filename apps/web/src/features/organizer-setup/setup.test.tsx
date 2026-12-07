@@ -70,11 +70,6 @@ it('finds organizer teams by name, entry ID, or track and recovers from an empty
   }
   renderSetup('teams', { teams: [sampleTeam, mountainTeam] })
   const search = screen.getByRole('searchbox', { name: 'Search teams' })
-  const cove = within(screen.getByRole('row', { name: 'Team Cove' }))
-  fireEvent.click(cove.getByRole('button', { name: 'Edit Team Cove' }))
-  const editedTitle = cove.getByLabelText<HTMLInputElement>('Project title')
-  fireEvent.change(editedTitle, { target: { value: 'An unsaved title' } })
-  fireEvent.click(cove.getByRole('button', { name: 'Close dialog' }))
   for (const query of ['ridge', 'entry 028', 'HARDWARE']) {
     fireEvent.change(search, { target: { value: query } })
     expect(screen.getByRole('row', { name: 'Team Ridge' })).toBeDefined()
@@ -86,8 +81,7 @@ it('finds organizer teams by name, entry ID, or track and recovers from an empty
   fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
   expect(document.activeElement).toBe(search)
   expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3)
-  fireEvent.click(cove.getByRole('button', { name: 'Edit Team Cove' }))
-  expect(editedTitle.value).toBe('An unsaved title')
+
 })
 
 it('collects required registration, business model, and complete team member records', async () => {
@@ -123,8 +117,8 @@ it('collects required registration, business model, and complete team member rec
     fireEvent.change(row.getByLabelText('SAP ID'), { target: { value: sap } })
     fireEvent.change(row.getByLabelText('Email address'), { target: { value: email } })
   }
-  fireEvent.click(form.getByRole('button', { name: /^Add team$/ }))
-  await screen.findByRole('status')
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Add team$/ }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(update).toHaveBeenCalledWith('/teams', 'POST', expect.objectContaining({
     name: 'Orbit map', project: 'Orbit map', pitchOrder: 2, teamLead: 'Ada Gray', registrationEntryId: '22',
     registration: {
@@ -142,7 +136,7 @@ it('connects required field errors and leaves incomplete teams unsaved', async (
   const update = renderSetup('teams')
   fireEvent.click(screen.getByRole('button', { name: 'Add team' }))
   const form = within(screen.getByRole('form', { name: 'New team' }))
-  fireEvent.click(form.getByRole('button', { name: 'Add team' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add team' }))
   expect(form.getByRole('alert').textContent).toContain('Review the highlighted fields.')
   const field = form.getByLabelText('Entry ID')
   const feedback = document.getElementById(field.getAttribute('aria-describedby') ?? '')
@@ -151,88 +145,86 @@ it('connects required field errors and leaves incomplete teams unsaved', async (
   expect(update).not.toHaveBeenCalled()
 })
 
-it('opens the organizer team profile with member contact details', () => {
-  renderSetup('teams', { teamId: sampleTeam.id })
-  expect(screen.getByRole('heading', { name: 'Team Cove' })).toBeDefined()
-  expect(screen.getByText('Tidal storage')).toBeDefined()
-  expect(screen.getByText('000124')).toBeDefined()
-  expect(screen.getByText('kai@example.org')).toBeDefined()
-  expect(screen.getByText('Riley Chen')).toBeDefined()
-  expect(screen.getByRole('link', { name: 'Back to team roster' }).getAttribute('href')).toBe('/organizer/events/event/teams')
+it('opens the organizer team drawer with member contact details', () => {
+  renderSetup('teams')
+  fireEvent.click(screen.getByRole('link', { name: 'Team Cove' }))
+  const drawer = within(screen.getByRole('dialog', { name: 'Team Cove' }))
+  expect(drawer.getAllByText('Tidal storage').length).toBeGreaterThan(0)
+  expect(drawer.getByText('000124')).toBeDefined()
+  expect(drawer.getByText('kai@example.org')).toBeDefined()
+  expect(drawer.getByText('Riley Chen')).toBeDefined()
+  fireEvent.click(drawer.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-it('saves team details without requiring a legacy member to be re-entered', async () => {
+function editCove() {
+  fireEvent.click(screen.getByRole('link', { name: 'Team Cove' }))
+  const drawer = within(screen.getByRole('dialog', { name: 'Team Cove' }))
+  fireEvent.click(drawer.getByRole('button', { name: 'Edit team details' }))
+  return drawer
+}
+
+it('saves drawer edits without requiring a legacy member to be re-entered', async () => {
   const update = renderSetup('teams')
-  const card = within(screen.getByRole('row', { name: 'Team Cove' }))
-  fireEvent.click(card.getByRole('button', { name: 'Edit Team Cove' }))
-  fireEvent.change(card.getByLabelText('Project title'), { target: { value: 'Updated project title' } })
-  fireEvent.click(card.getByRole('button', { name: 'Save team details' }))
-  await screen.findByRole('status')
+  const drawer = editCove()
+  fireEvent.change(drawer.getByLabelText('Project title'), { target: { value: 'Updated project title' } })
+  fireEvent.click(drawer.getByRole('button', { name: 'Save team details' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(update).toHaveBeenCalledExactlyOnceWith('/teams/' + sampleTeam.id, 'PATCH', expect.objectContaining({ project: 'Updated project title' }))
   expect(update.mock.calls[0]?.[2]).not.toHaveProperty('members')
 })
 
-it('flags imported member discrepancies and preserves notes during unrelated registration edits', async () => {
-  const update = renderSetup('teams', { team: {
+it('keeps the original import notes in the drawer without adding a review badge or filter', async () => {
+  const team = {
     ...sampleTeam, registrationEntryId: '3', legacyMemberNotes: 'One additional member was listed on the form.',
     registration: {
       track: 'Software', teamSize: 1, degreeProgram: 'Engineering', semester: '6',
       leadSap: '000124', leadEmail: 'kai@example.org', leadPhone: '+923001234567',
     },
-  } })
-  const card = within(screen.getByRole('row', { name: 'Team Cove' }))
-  expect(card.getByText('Member details need review')).toBeDefined()
-  fireEvent.click(card.getByRole('button', { name: 'Edit Team Cove' }))
-  fireEvent.click(card.getByText('Review imported member notes'))
-  expect(card.getByText('One additional member was listed on the form.')).toBeDefined()
-  fireEvent.change(card.getByLabelText('Semester'), { target: { value: '7' } })
-  fireEvent.click(card.getByRole('button', { name: 'Save team details' }))
-  await screen.findByRole('status')
+  }
+  const update = renderSetup('teams', { teams: [team, { ...sampleTeam, id: 'another', name: 'Team Shore' }] })
+  expect(screen.queryByText(/need(s)? review/i)).toBeNull()
+  const drawer = editCove()
+  fireEvent.click(drawer.getByText('Imported member notes'))
+  expect(drawer.getByText(team.legacyMemberNotes)).toBeDefined()
+  fireEvent.change(drawer.getByLabelText('Semester'), { target: { value: '7' } })
+  fireEvent.click(drawer.getByRole('button', { name: 'Save team details' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   const payload = update.mock.calls[0]?.[2]
   expect(payload).toMatchObject({ registration: { semester: '7', teamSize: 1 } })
   expect(payload).not.toHaveProperty('members')
   expect(payload).not.toHaveProperty('legacyMemberNotes')
 })
 
-it('adds a named judge with a password', async () => {
-  const update = renderSetup('judges')
-  fireEvent.click(screen.getByRole('button', { name: 'Add judge' }))
-  const form = within(screen.getByRole('form', { name: 'New judge' }))
-  fireEvent.change(form.getByLabelText('Judge name'), { target: { value: 'Daniel Jones' } })
-  fireEvent.change(form.getByLabelText(/^Password/), { target: { value: 'fixture-pass-1234' } })
-  fireEvent.click(form.getByRole('button', { name: 'Add judge' }))
-  await screen.findByRole('status')
-  expect(update).toHaveBeenCalledExactlyOnceWith('/judges', 'POST', { displayName: 'Daniel Jones', password: 'fixture-pass-1234' })
-})
-
-it('names the event and offers one Add judge action when the panel is empty', () => {
-  renderSetup('judges', { judges: [] })
-  expect(screen.getByRole('heading', { level: 1, name: 'Judges for RIXON 26' })).toBeDefined()
-  expect(screen.getByText("Each event has its own judges. Judge IDs from other events don't work here.")).toBeDefined()
+it('shows the new judge credentials once and restores focus to the add action', async () => {
+  const roster = (judges: Setup['judges']): Setup => ({
+    competition: { id: 'event', name: 'RIXON 26', slug: 'rixon-26', status: 'SETUP', logoUrl: null },
+    teams: [], judges, rubric: [],
+  })
+  const update = vi.fn<Update>(async () => {
+    const next = roster([sampleJudge])
+    rerender(view(next))
+    return next
+  })
+  const view = (data: Setup) => <MemoryRouter><OrganizerRosterPage section="judges" update={update}
+    preview={async () => ({ rows: [], errors: [] })} data={data} /></MemoryRouter>
+  const { rerender } = render(view(roster([])))
+  expect(screen.getByRole('heading', { level: 1, name: 'Judges' })).toBeDefined()
+  expect(screen.getByText('0 / 20')).toBeDefined()
   expect(screen.getByRole('heading', { name: 'No judges yet' })).toBeDefined()
-  expect(screen.getByText('0 of 20 judges')).toBeDefined()
-  fireEvent.click(screen.getByRole('button', { name: 'Add judge' }))
-  expect(screen.getByRole('dialog', { name: 'Add judge' })).toBeDefined()
-})
-
-it('keeps the Add judge dialog open through the first roster update and returns focus to the moved action', async () => {
-  const update = vi.fn<Update>(async () => rerender(view([sampleJudge])))
-  const view = (judges: Setup['judges']) => <MemoryRouter><OrganizerRosterPage section="judges" update={update}
-    preview={async () => ({ rows: [], errors: [] })} data={{
-      competition: { id: 'event', name: 'RIXON 26', slug: 'rixon-26', status: 'SETUP', logoUrl: null },
-      teams: [], judges, rubric: [],
-    }} /></MemoryRouter>
-  const { rerender } = render(view([]))
-  fireEvent.click(screen.getByRole('button', { name: 'Add judge' }))
-  const dialog = screen.getByRole('dialog', { name: 'Add judge' })
-  fireEvent.change(within(dialog).getByLabelText(/^Judge name/), { target: { value: sampleJudge.displayName } })
-  fireEvent.change(within(dialog).getByLabelText(/^Password/), { target: { value: 'fixture-pass-1234' } })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Add judge' }))
-  expect(await within(dialog).findByText('Judge added.')).toBeDefined()
-  expect(screen.queryByRole('heading', { name: 'No judges yet' })).toBeNull()
-  expect(screen.getByRole('dialog', { name: 'Add judge' })).toBe(dialog)
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Close dialog' }))
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add judge' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add the first judge' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Add judge' }))
+  fireEvent.change(dialog.getByLabelText('Judge name'), { target: { value: sampleJudge.displayName } })
+  fireEvent.change(dialog.getByLabelText('Password'), { target: { value: 'fixture-pass-1234' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Add judge' }))
+  const credentials = within(await screen.findByRole('dialog', { name: 'Share these with Alex Rivera' }))
+  expect(credentials.getByText(sampleJudge.loginId)).toBeDefined()
+  expect(credentials.getByText('fixture-pass-1234')).toBeDefined()
+  expect(update).toHaveBeenCalledExactlyOnceWith('/judges', 'POST', { displayName: sampleJudge.displayName, password: 'fixture-pass-1234' })
+  fireEvent.click(credentials.getByRole('button', { name: 'Done' }))
+  expect(screen.queryByText('fixture-pass-1234')).toBeNull()
+  expect(screen.queryByText(sampleJudge.loginId)).toBeNull()
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add judge' })))
 })
 
 it('offers Add team in the empty roster and omits its filters', () => {
@@ -247,11 +239,11 @@ it('allows adding judges during judging and keeps the account actions available'
   const update = renderSetup('judges', { judging: true })
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add judge' }).disabled).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'Actions for Alex Rivera' }))
-  expect(screen.getByRole('button', { name: 'Remove judge' })).toBeDefined()
-  fireEvent.click(screen.getByRole('button', { name: 'Pause access' }))
-  const confirm = within(await screen.findByRole('dialog', { name: 'Pause access for Alex Rivera?' }))
-  expect(confirm.getByText(/submitted evaluations will still count/)).toBeDefined()
-  fireEvent.click(confirm.getByRole('button', { name: 'Pause access' }))
+  expect(screen.getByRole('menuitem', { name: 'Remove' })).toBeDefined()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Pause sign-in' }))
+  const confirm = within(await screen.findByRole('dialog', { name: 'Pause sign-in for Alex Rivera?' }))
+  expect(confirm.getByText(/Scores are kept/)).toBeDefined()
+  fireEvent.click(confirm.getByRole('button', { name: 'Pause sign-in' }))
   await waitFor(() => expect(update).toHaveBeenCalledExactlyOnceWith('/judges/judge-cove', 'PATCH', { active: false }))
 })
 
@@ -265,11 +257,12 @@ it.each([7, 20])('lists a panel of %i judges and explains removal and capacity l
   })
   expect(screen.getAllByRole('row', { name: /^Panelist/ })).toHaveLength(size)
   expect(screen.queryByText(/seat/i)).toBeNull()
-  expect(screen.getByText(`${size} of 20 judges`)).toBeDefined()
+  expect(screen.getByText(`${size} of 20 judges. Sign-in IDs only work for RIXON 26.`)).toBeDefined()
   const first = within(screen.getByRole('row', { name: 'Panelist 1' }))
-  expect(first.getByText('Submitted ballots prevent removal.')).toBeDefined()
+  expect(first.queryByText('Has submitted ballots.')).toBeNull()
   fireEvent.click(first.getByRole('button', { name: 'Actions for Panelist 1' }))
-  expect(first.queryByRole('button', { name: 'Remove judge' })).toBeNull()
+  expect(first.getByRole('menuitem', { name: 'Remove' }).getAttribute('aria-disabled')).toBe('true')
+  expect(first.getByText('Has submitted ballots.')).toBeDefined()
   if (size === 20) {
     expect(screen.queryByRole('button', { name: 'Add judge' })).toBeNull()
     expect(screen.getByText('This event already has 20 judges.')).toBeDefined()
@@ -281,9 +274,9 @@ it.each([7, 20])('lists a panel of %i judges and explains removal and capacity l
 it('confirms regeneration of a judge login ID', async () => {
   const update = renderSetup('judges')
   fireEvent.click(screen.getByRole('button', { name: 'Actions for Alex Rivera' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Regenerate login ID' }))
-  const confirm = within(screen.getByRole('dialog', { name: 'Regenerate login ID for Alex Rivera?' }))
-  fireEvent.click(confirm.getByRole('button', { name: 'Regenerate login ID' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Regenerate sign-in ID' }))
+  const confirm = within(screen.getByRole('dialog', { name: 'Regenerate sign-in ID for Alex Rivera?' }))
+  fireEvent.click(confirm.getByRole('button', { name: 'Regenerate sign-in ID' }))
   await waitFor(() => expect(update).toHaveBeenCalledExactlyOnceWith('/judges/judge-cove', 'PATCH', { regenerateLoginId: true }))
 })
 
@@ -291,15 +284,14 @@ it('keeps team fields editable while judging is open', async () => {
   const update = renderSetup('teams', { judging: true, team: { ...sampleTeam, registrationEntryId: '028' } })
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add team' }).disabled).toBe(false)
   expect(screen.queryByRole('button', { name: 'Import CSV' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Edit Team Cove' }))
-  const dialog = within(screen.getByRole('dialog', { name: 'Edit Team Cove' }))
+  const dialog = editCove()
   for (const label of ['Pitch number', 'Entry ID', 'Active on the roster']) {
     expect(dialog.getByLabelText<HTMLInputElement>(label).disabled).toBe(false)
   }
   fireEvent.change(dialog.getByLabelText('Pitch number'), { target: { value: '2' } })
   fireEvent.change(dialog.getByLabelText('Project title'), { target: { value: 'Updated project title' } })
   fireEvent.click(dialog.getByRole('button', { name: 'Save team details' }))
-  await screen.findByRole('status')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(update).toHaveBeenCalledExactlyOnceWith('/teams/' + sampleTeam.id, 'PATCH', {
     name: 'Team Cove', project: 'Updated project title', description: sampleTeam.description, pitchOrder: 2,
     teamLead: sampleTeam.teamLead, organization: sampleTeam.organization,
@@ -314,36 +306,25 @@ it('filters only inactive teams and reports counts', () => {
   expect(screen.queryByRole('row', { name: 'Team Cove' })).toBeNull()
   const inactive = within(screen.getByRole('row', { name: 'Team Dune' }))
   expect(inactive.getByText('Inactive')).toBeDefined()
-  expect(inactive.getByText('1/1')).toBeDefined()
   fireEvent.click(inactive.getByRole('button', { name: 'Actions for Team Dune' }))
-  expect(inactive.getByRole('button', { name: 'Activate Team Dune' })).toBeDefined()
+  expect(inactive.getByRole('menuitem', { name: 'Activate' })).toBeDefined()
 })
 
-it('deactivates a scored team from the blocked delete dialog', async () => {
+it('disables Delete and explains the reason for a scored team', () => {
   const update = renderSetup('teams', { judging: true, team: { ...sampleTeam, submittedBallots: 2 } })
-  const row = within(screen.getByRole('row', { name: 'Team Cove' }))
-  expect(row.getByRole('button', { name: 'Edit Team Cove' })).toBeDefined()
-  expect(row.queryByRole('button', { name: 'Delete Team Cove' })).toBeNull()
-  fireEvent.click(row.getByRole('button', { name: 'Actions for Team Cove' }))
-  expect(row.getByRole('button', { name: 'Deactivate Team Cove' })).toBeDefined()
-  fireEvent.click(row.getByRole('button', { name: 'Delete Team Cove' }))
-  const blocked = within(screen.getByRole('dialog', { name: "Team Cove can't be deleted" }))
-  expect(blocked.getByText(/Two judges have/)).toBeDefined()
-  fireEvent.click(blocked.getByRole('button', { name: 'Deactivate Team Cove' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(update).toHaveBeenCalledExactlyOnceWith('/teams/' + sampleTeam.id, 'PATCH', { active: false })
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Team Cove' }))
+  const deleteItem = screen.getByRole('menuitem', { name: 'Delete' })
+  expect(deleteItem.getAttribute('aria-disabled')).toBe('true')
+  expect(screen.getByText('Has submitted ballots.')).toBeDefined()
+  fireEvent.click(deleteItem)
+  expect(update).not.toHaveBeenCalled()
 })
 
 it('confirms deletion of an unscored team', async () => {
   const update = renderSetup('teams', { judging: true, team: { ...sampleTeam, submittedBallots: 0 } })
-  const row = within(screen.getByRole('row', { name: 'Team Cove' }))
-  expect(row.getByRole('button', { name: 'Edit Team Cove' })).toBeDefined()
-  expect(row.queryByRole('button', { name: 'Delete Team Cove' })).toBeNull()
-  fireEvent.click(row.getByRole('button', { name: 'Actions for Team Cove' }))
-  expect(row.getByRole('button', { name: 'Deactivate Team Cove' })).toBeDefined()
-  fireEvent.click(row.getByRole('button', { name: 'Delete Team Cove' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Team Cove' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
   const confirm = within(screen.getByRole('dialog', { name: 'Delete Team Cove?' }))
-  expect(confirm.getByText(/This can’t be undone/)).toBeDefined()
   fireEvent.click(confirm.getByRole('button', { name: 'Delete team' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(update).toHaveBeenCalledExactlyOnceWith('/teams/' + sampleTeam.id, 'DELETE')
@@ -351,10 +332,10 @@ it('confirms deletion of an unscored team', async () => {
 
 it.each([
   ['teams', ['Add team', 'Import CSV', 'Edit Team Cove', 'Delete Team Cove', 'Deactivate Team Cove']],
-  ['judges', ['Add judge', 'Edit judge details', 'Pause access', 'Reset password', 'Copy judge ID']],
+  ['judges', ['Add judge', 'Edit judge details', 'Pause access', 'Reset password', 'Actions for Alex Rivera']],
 ] as const)('keeps the completed %s list read-only', (section, actions) => {
   const update = renderSetup(section, { completed: true })
-  expect(screen.getByRole('heading', { name: section === 'teams' ? 'Teams' : 'Judges for RIXON 26' })).toBeDefined()
+  expect(screen.getByRole('heading', { name: section === 'teams' ? 'Teams' : 'Judges' })).toBeDefined()
   for (const action of actions) expect(screen.queryByRole('button', { name: action })).toBeNull()
   expect(update).not.toHaveBeenCalled()
 })
@@ -367,7 +348,7 @@ it('masks a judge ID and copies the complete value', async () => {
     expect(screen.getByText('PR-••••••••89AB')).toBeDefined()
     expect(screen.queryByText(sampleJudge.loginId)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Copy judge ID' }))
-    expect((await screen.findByRole('status')).textContent).toBe('Judge ID copied.')
+    expect((await screen.findByRole('status')).textContent).toBe('Copied')
     expect(clipboard).toHaveBeenCalledExactlyOnceWith(sampleJudge.loginId)
   } finally { Reflect.deleteProperty(navigator, 'clipboard') }
 })
@@ -375,7 +356,7 @@ it('masks a judge ID and copies the complete value', async () => {
 it('validates a reset password before updating the judge account', async () => {
   const update = renderSetup('judges', { judging: true })
   fireEvent.click(screen.getByRole('button', { name: 'Actions for Alex Rivera' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Reset password' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Reset password' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Reset password for Alex Rivera' }))
   const field = dialog.getByLabelText('New password')
   fireEvent.change(field, { target: { value: 'short' } })
@@ -385,7 +366,7 @@ it('validates a reset password before updating the judge account', async () => {
   expect(update).not.toHaveBeenCalled()
   fireEvent.change(field, { target: { value: 'fixture-reset-1234' } })
   fireEvent.click(dialog.getByRole('button', { name: 'Reset password' }))
-  await screen.findByRole('status')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(update).toHaveBeenCalledExactlyOnceWith('/judges/judge-cove', 'PATCH', { password: 'fixture-reset-1234' })
 })
 
@@ -432,13 +413,17 @@ function renderRosterRoute(path: string, { ballotArrives = false } = {}) {
 it('redirects legacy teams and sends live activation changes to the current event', async () => {
   const { fetcher, router } = renderRosterRoute('/organizer/teams')
   fireEvent.click(await screen.findByRole('button', { name: 'Actions for Team Cove' }))
-  const deactivate = screen.getByRole('button', { name: 'Deactivate Team Cove' })
   expect(router.state.location.pathname).toBe(teamsPath)
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add team' }).disabled).toBe(false)
   expect(screen.queryByRole('button', { name: 'Import CSV' })).toBeNull()
-  fireEvent.click(deactivate)
-  fireEvent.click(await screen.findByRole('button', { name: 'Activate Team Cove' }))
-  await screen.findByRole('button', { name: 'Deactivate Team Cove' })
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Deactivate' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }))
+  await screen.findByText('Inactive')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Team Cove' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Activate' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Activate' }))
+  await screen.findByText('Active', { exact: true })
   const teamPath = setupPath + '/teams/' + sampleTeam.id
   expect(fetcher.mock.calls.filter(([path]) => path === teamPath).map(([, options]) => [options?.method, options?.body]))
     .toEqual([['PATCH', '{"active":false}'], ['PATCH', '{"active":true}']])
@@ -446,21 +431,20 @@ it('redirects legacy teams and sends live activation changes to the current even
 
 it('redirects legacy setup judge links to the current event', async () => {
   const { router } = renderRosterRoute('/organizer/setup?section=judges')
-  expect(await screen.findByRole('heading', { name: 'Judges for RIXON 26' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Judges' })).toBeDefined()
   expect(router.state.location.pathname).toBe('/organizer/events/' + eventId + '/judges')
 })
 
 it('switches a delete confirmation to deactivation when a ballot arrives', async () => {
   const { fetcher } = renderRosterRoute(teamsPath, { ballotArrives: true })
   fireEvent.click(await screen.findByRole('button', { name: 'Actions for Team Cove' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Team Cove' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
   const confirm = within(screen.getByRole('dialog', { name: 'Delete Team Cove?' }))
   fireEvent.click(confirm.getByRole('button', { name: 'Delete team' }))
-  const blocked = within(await screen.findByRole('dialog', { name: "Team Cove can't be deleted" }))
-  expect(document.activeElement).toBe(blocked.getByRole('button', { name: 'Cancel' }))
+  const blocked = within(await screen.findByRole('dialog', { name: 'Deactivate Team Cove?' }))
   expect(blocked.queryByRole('button', { name: 'Delete team' })).toBeNull()
-  fireEvent.click(blocked.getByRole('button', { name: 'Deactivate Team Cove' }))
-  await screen.findByRole('button', { name: 'Activate Team Cove' })
+  fireEvent.click(blocked.getByRole('button', { name: 'Deactivate' }))
+  await screen.findByText('Inactive')
   const teamPath = setupPath + '/teams/' + sampleTeam.id
   expect(fetcher.mock.calls.filter(([path]) => path === teamPath).map(([, options]) => [options?.method, options?.body]))
     .toEqual([['DELETE', undefined], ['PATCH', '{"active":false}']])

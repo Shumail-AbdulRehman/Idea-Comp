@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it } from 'vitest'
 import type { DashboardData } from '@pitchrank/contracts/dashboard'
@@ -56,108 +56,60 @@ function row(list: HTMLElement, name: string) {
   return within(list).getByText(name).closest('li')!
 }
 
-it('labels shared ranks and displays ranked scores against one maximum', () => {
+it('labels shared ranks and displays ranked totals against one maximum', () => {
   render(board())
-  const ranked = screen.getByRole('list', { name: 'Ranked 3' })
-  expect(within(ranked).getAllByText('tied', { exact: true })).toHaveLength(2)
-  expect(row(ranked, alpha.name).querySelector('.pr-board-bar span')).toHaveStyle({ width: '90%' })
-  expect(row(ranked, nexus.name).querySelector('.pr-board-bar span')).toHaveStyle({ width: '90%' })
-  expect(row(ranked, orbit.name).querySelector('.pr-board-bar span')).toHaveStyle({ width: '60%' })
-  expect(screen.getByText('Combined score, common scale to 150')).toBeInTheDocument()
-  expect(screen.getByRole('progressbar', { name: 'Ballots submitted' })).toHaveAttribute('value', '12')
+  const ranked = screen.getByRole('list', { name: 'Ranked teams' })
+  expect(within(ranked).getAllByText(/· tied/)).toHaveLength(2)
+  for (const [entry, points] of [[alpha, 135], [nexus, 135], [orbit, 90]] as const) {
+    const bar = within(ranked).getByRole('progressbar', { name: 'Score for ' + entry.name })
+    expect(bar).toHaveAttribute('value', String(points))
+    expect(bar).toHaveAttribute('max', '150')
+    expect(row(ranked, entry.name)).toHaveTextContent(`${points} / 150`)
+  }
 })
 
-it('shows only points marked visible in standings, including in the compact disclosure', () => {
+it('keeps per-judge hidden scores out of both ranked and waiting rows', () => {
   render(board())
-  const ranked = screen.getByRole('list', { name: 'Ranked 3' })
-  const first = row(ranked, alpha.name)
-  expect(first).toHaveTextContent('You 44')
-  expect(first).toHaveTextContent('OF 46')
-  expect(first).toHaveTextContent('TR 45')
-  const limited = row(ranked, orbit.name)
-  expect(limited).toHaveTextContent('You 41')
-  expect(limited.querySelector('details')).toHaveTextContent('You 41')
-  expect(limited).not.toHaveTextContent(/OF|TR|49/)
-  expect(screen.getByRole('list', { name: 'Awaiting ballots 4' })).not.toHaveTextContent('49')
+  expect(row(screen.getByRole('list', { name: 'Ranked teams' }), orbit.name)).not.toHaveTextContent(/49|Owen Flores/)
+  expect(screen.getByRole('list', { name: 'Waiting for ballots' })).not.toHaveTextContent('49')
 })
 
-it('shows four awaiting reasons and links an overdue ballot to its scorecard', () => {
+it('shows waiting ballot counts and offers Score only to judges with an owed ballot', () => {
   render(board())
-  const awaiting = screen.getByRole('list', { name: 'Awaiting ballots 4' })
+  const awaiting = screen.getByRole('list', { name: 'Waiting for ballots' })
   const missing = within(row(awaiting, nova.name))
-  expect(missing.getByRole('link', { name: 'Your ballot is missing' })).toHaveAttribute('href', '/judge/evaluate/z')
-  const dots = missing.getByRole('img', { name: '1 of 3 ballots in' })
-  expect(dots.children).toHaveLength(3)
-  expect(dots.querySelectorAll('[data-submitted]')).toHaveLength(1)
-  expect(row(awaiting, vector.name)).toHaveTextContent('2 of 3 in')
+  expect(missing.getByRole('link', { name: 'Score Team Nova' })).toHaveAttribute('href', '/judge/evaluate/z')
+  expect(missing.getByText('1 of 3 ballots in')).toBeInTheDocument()
+  expect(row(awaiting, vector.name)).toHaveTextContent('You scored')
+  expect(within(row(awaiting, vector.name)).queryByRole('link')).toBeNull()
   expect(row(awaiting, civic.name)).toHaveTextContent('On stage now')
-  expect(row(awaiting, local.name)).toHaveTextContent('Not pitched yet')
+  expect(within(row(awaiting, civic.name)).queryByRole('link')).toBeNull()
+  expect(screen.queryByText(local.name)).toBeNull()
 })
 
-it('filters ranked and awaiting teams and searches by team or pitch', () => {
-  render(board())
-  fireEvent.click(screen.getByRole('button', { name: 'Ranked 3' }))
-  expect(screen.getByRole('list', { name: 'Ranked 3' })).toBeInTheDocument()
-  expect(screen.queryByText(nova.name)).toBeNull()
-  const search = screen.getByRole('searchbox', { name: 'Search teams' })
-  fireEvent.change(search, { target: { value: ' aLPhA ' } })
-  expect(screen.getByRole('list', { name: 'Ranked 1' })).toHaveTextContent(alpha.name)
-  expect(screen.getByText('tied')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Awaiting 4' }))
-  expect(screen.getByRole('status')).toHaveTextContent('No teams match your search.')
-  fireEvent.change(search, { target: { value: 'Pitch 04' } })
-  expect(screen.getByRole('list', { name: 'Awaiting ballots 1' })).toHaveTextContent(nova.name)
-  expect(screen.queryByText(alpha.name)).toBeNull()
-  expect(screen.queryByText(civic.name)).toBeNull()
-  fireEvent.change(search, { target: { value: 'Garden' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
-  expect(screen.getByRole('list', { name: 'Ranked 3' })).toBeInTheDocument()
-  expect(screen.getByRole('list', { name: 'Awaiting ballots 4' })).toBeInTheDocument()
-})
-
-it('keeps existing row order and DOM nodes while applying refresh data', () => {
+it('updates ranks in server order without replacing an existing team row', () => {
   const view = render(board())
-  const before = row(screen.getByRole('list', { name: 'Ranked 3' }), alpha.name)
+  const before = row(screen.getByRole('list', { name: 'Ranked teams' }), alpha.name)
   const promoted = { ...nova, total: 147, rank: 1, submitted: 3 }
   const refreshedAlpha = { ...alpha, rank: 2 }
   view.rerender(board({ ...data, teams: [promoted, nexus, refreshedAlpha, orbit, local, civic, vector] }))
-  const ranked = screen.getByRole('list', { name: 'Ranked 4' })
-  const rows = within(ranked).getAllByRole('listitem')
-  expect(rows[0]).toHaveTextContent(nova.name)
-  expect(rows[1]).toBe(before)
-  expect(rows[1]).toHaveTextContent('Rank 2')
-  expect(rows[2]).toHaveTextContent(nexus.name)
-  const awaiting = within(screen.getByRole('list', { name: 'Awaiting ballots 3' })).getAllByRole('listitem')
-  expect(awaiting[0]).toHaveTextContent(vector.name)
-  expect(awaiting[1]).toHaveTextContent(civic.name)
-  expect(awaiting[2]).toHaveTextContent(local.name)
+  const rows = within(screen.getByRole('list', { name: 'Ranked teams' })).getAllByRole('listitem')
+  expect(rows[0]).toHaveTextContent(nexus.name)
+  expect(rows[1]).toHaveTextContent(nova.name)
+  expect(rows[2]).toBe(before)
+  expect(rows[2]).toHaveTextContent('Rank 2')
 })
 
-it('says the standings are provisional while judging is open and final once it closes', () => {
-  render(board())
-  expect(screen.getByText('Provisional. A team is ranked once every judge has submitted.')).toBeInTheDocument()
-  cleanup()
+it('uses Final and hides waiting actions once judging closes', () => {
   render(board({ ...data, status: 'COMPLETED' }))
-  expect(screen.getByText('Final. Judging has closed and every ballot is counted.')).toBeInTheDocument()
-  expect(screen.queryByText(/Provisional/)).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Final' })).toBeInTheDocument()
+  expect(screen.queryByRole('list', { name: 'Waiting for ballots' })).toBeNull()
 })
 
-it.each([1, 7, 20])('shows the actual progress for a panel of %i', (size) => {
+it.each([1, 7, 20])('shows the actual progress for a panel of %i', size => {
   const panel = Array.from({ length: size }, (_, index) => ({
-    id: 'judge-' + index, name: 'Panel Judge', seat: index + (size === 7 ? 2 : 1), viewer: index === 0,
+    id: 'judge-' + index, name: 'Panel Judge', seat: index + 1, viewer: index === 0,
   }))
-  const submitted = size - 1
-  render(board({ ...data, panel, teams: [{
-    ...nova, submitted,
-    scores: panel.map((judge, index) => ({ judgeId: judge.id, score: index ? hidden : pending })),
-  }] }))
-  expect(screen.queryByText(/\bJ\d+\b|\bthree\b/i)).toBeNull()
-  if (size > 7) {
-    expect(screen.getByText('19 of 20 in')).toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: /ballots in/ })).toBeNull()
-  } else {
-    const dots = screen.getByRole('img', { name: `${submitted} of ${size} ballots in` })
-    expect(dots.children).toHaveLength(size)
-    expect(dots.querySelectorAll('[data-submitted]')).toHaveLength(submitted)
-  }
+  render(board({ ...data, panel, teams: [{ ...nova, submitted: size - 1 }] }))
+  expect(screen.getByText(`${size - 1} of ${size} ballots in`)).toBeInTheDocument()
 })

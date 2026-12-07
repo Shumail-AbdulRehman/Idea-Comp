@@ -63,8 +63,10 @@ function choose(group: HTMLElement, option = '5 Excellent') {
   fireEvent.click(within(group).getByRole('radio', { name: option }))
 }
 
-function sendButton(container = screen.getByRole('complementary', { name: 'Ballot summary' })) {
-  return within(container).getByRole<HTMLButtonElement>('button', { name: 'Submit ballot' })
+function sendButton(container?: HTMLElement) {
+  return container ? within(container).getByRole<HTMLButtonElement>('button', { name: 'Submit ballot' })
+    : within(screen.getByRole('complementary', { name: 'Ballot summary' }))
+      .getByRole<HTMLButtonElement>('button', { name: /Review and submit|Submit ballot/ })
 }
 
 it('shows the ten rubric rows, the remaining count, and no pitch clock', () => {
@@ -84,6 +86,17 @@ it('shows the ten rubric rows, the remaining count, and no pitch clock', () => {
 
   criteria().slice(1, 9).forEach(group => choose(group))
   expect(screen.getByText('1 criterion left to score.')).toBeDefined()
+})
+
+it('keeps the phone dock total and scored count in sync with the form', () => {
+  show({ data: mixedBallot })
+  choose(criterionGroup(0), '3 Average')
+  fireEvent.click(screen.getByRole('button', { name: /^Criterion 2,/ }))
+  fireEvent.keyDown(document.activeElement!, { key: '0' })
+  const dock = document.querySelector<HTMLElement>('.pr-evaluation-dock-summary')
+  assert(dock)
+  expect(dock.querySelector('.pr-evaluation-dock-total')?.textContent).toBe('13 / 55')
+  expect(dock.querySelector('.pr-evaluation-dock-count')?.textContent).toBe('2 of 10 scored')
 })
 
 it('keeps all five labels and the rating legend for legacy ballots', () => {
@@ -132,12 +145,12 @@ it('scores the active criterion by key, then focuses and scrolls to the next uns
   fireEvent.click(screen.getByRole('button', { name: /^Criterion 1,/ }))
   scrollIntoView.mockClear()
 
-  fireEvent.keyDown(document.activeElement!, { key: '4' })
-  expect(within(criterionGroup(0)).getByRole<HTMLInputElement>('radio', { name: '4 Good' }).checked).toBe(true)
+  fireEvent.keyDown(document.activeElement!, { key: '3' })
+  expect(within(criterionGroup(0)).getByRole<HTMLInputElement>('radio', { name: '3 Average' }).checked).toBe(true)
   expect(screen.getByRole('button', { name: /^Criterion 3,/ }).getAttribute('aria-current')).toBe('step')
   expect(document.activeElement).toBe(screen.getAllByRole('group')[2])
   expect(scrollIntoView).toHaveBeenCalledOnce()
-  expect(readUnsentScores(storageScope, ids)?.picks).toEqual({ 0: 4, 1: 5 })
+  expect(readUnsentScores(storageScope, ids)?.picks).toEqual({ 0: 3, 1: 5 })
 })
 
 it('ignores scoring shortcuts in private remarks and while the confirmation is open', () => {
@@ -150,8 +163,7 @@ it('ignores scoring shortcuts in private remarks and while the confirmation is o
   criteria().forEach(group => choose(group))
   fireEvent.click(sendButton())
   const dialog = screen.getByRole('dialog')
-  const cancel = within(dialog).getByRole('button', { name: 'Keep scoring' })
-  expect(document.activeElement).toBe(cancel)
+  const cancel = within(dialog).getByRole('button', { name: 'Keep editing' })
   fireEvent.keyDown(cancel, { key: '1' })
   fireEvent.keyDown(document.body, { key: '2' })
   expect(within(dialog).getByText('50 / 50')).toBeDefined()
@@ -169,7 +181,7 @@ it('restores device picks, confirms every criterion and total, and clears picks 
   expect(screen.getByText('10 of 10 criteria scored')).toBeDefined()
 
   fireEvent.click(sendButton())
-  const dialog = screen.getByRole('dialog', { name: 'Submit ballot for Team Nova?' })
+  const dialog = screen.getByRole('dialog', { name: 'Submit Team Nova?' })
   expect(within(dialog).getByText('46 / 55')).toBeDefined()
   expect(within(dialog).getByText(/Submitting makes your scores final/)).toBeDefined()
   const review = within(dialog).getAllByRole('listitem')
@@ -225,7 +237,7 @@ it('keeps device picks and remarks available after a failed submission', async (
   fireEvent.click(sendButton(screen.getByRole('dialog')))
   expect((await screen.findByRole('alert')).textContent).toBe('Judging service is temporarily unavailable.')
   expect(screen.getByText('10 of 10 criteria scored')).toBeDefined()
-  expect(sendButton().disabled).toBe(false)
+  expect(sendButton(screen.getByRole('dialog')).disabled).toBe(false)
   expect(submit).toHaveBeenNthCalledWith(1, expect.objectContaining({ remarks: 'Private' }))
   expect(Object.keys(readUnsentScores(storageScope, ids)?.picks ?? {})).toHaveLength(10)
 })

@@ -1,0 +1,39 @@
+.pr-event-setup { display: grid; gap: var(--gap); }
+.pr-setup-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--gap);
+}
+.pr-setup-step {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: var(--pad);
+}
+.pr-setup-step + .pr-setup-step { border-top: 1px solid var(--line); }
+.pr-setup-step h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 16px; font-weight: 680; }
+.pr-setup-step p { margin-top: 4px; font-size: 14px; color: var(--text-2); overflow-wrap: anywhere; }
+.pr-setup-step .pr-setup-reason { display: flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--text-3); }
+.pr-setup-reason svg { flex: none; }
+.pr-setup-step-number { font: 800 30px/1 var(--font-display); color: var(--gray-300); }
+.pr-setup-step[data-next] .pr-setup-step-number { color: var(--text); }
+.pr-setup-check { color: var(--ok); }
+.pr-setup-readiness { display: grid; gap: 8px; padding: var(--pad); color: var(--text-2); }
+.pr-setup-readiness h2 { font-size: 13px; font-weight: 650; }
+.pr-setup-readiness p { font-size: 18px; }
+.pr-setup-readiness strong { font: 800 44px/1 var(--font-display); color: var(--text); }
+.pr-setup-pips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.pr-setup-pips span { height: 8px; border-radius: var(--r-sm); background: var(--gray-200); }
+.pr-setup-pips span[data-done] { background: var(--ok); }
+.pr-setup-facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px var(--pad); border-top: 1px solid var(--line); font-size: 14px; }
+.pr-setup-facts dt { color: var(--text-2); }
+.pr-setup-facts dd { font-weight: 650; text-align: end; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .pr-setup-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .pr-setup-step { grid-template-columns: 32px minmax(0, 1fr); }
+  .pr-setup-step-action { grid-column: 2; }
+}

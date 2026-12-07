@@ -34,7 +34,7 @@ const view: Presentation = {
   required: 12, submitted: 6,
 }
 
-const ready: Presentation = {
+const complete: Presentation = {
   ...view,
   submitted: view.required,
   teams: view.teams.map(team => ({ ...team, ballots: team.ballots.map(ballot => ({ ...ballot, status: 'SUBMITTED' })) })),
@@ -54,131 +54,74 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('brings the next team on stage and reports the updated presenter to the organizer', async () => {
-  const send = vi.fn(async () => ({ ...view, currentTeamId: 'd' }))
-  render(<PresentationPage view={view} send={send} />)
+function renderPresentation(data: Presentation, send = vi.fn(async (): Promise<Presentation | void> => {})) {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })))
+  const client = new QueryClient()
+  const page = (value: Presentation) => <QueryClientProvider client={client}><MemoryRouter>
+    <PresentationPage view={value} send={send} />
+  </MemoryRouter></QueryClientProvider>
+  const result = render(page(data))
+  return { send, rerender: (value: Presentation) => result.rerender(page(value)) }
+}
 
-  expect(screen.getByText('On stage · Pitch 03 of 4')).toBeDefined()
-  expect(screen.getByRole('heading', { name: 'Gamma' })).toBeDefined()
-  expect(screen.getByText('Gamma project')).toBeDefined()
-  expect(screen.queryByText(/timer|countdown|\d+:\d{2}/i)).toBeNull()
-
+it('advances, clears from the stage menu, and searches the jump dialog', async () => {
+  const { send } = renderPresentation(view)
   fireEvent.click(screen.getByRole('button', { name: 'Bring Delta on stage' }))
-
-  expect(send).toHaveBeenCalledWith({ type: 'presenter', command: { action: 'next' } })
-  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Delta is on stage. Judges see it within 4 seconds.'))
-})
-
-it('offers previous, clear and an explicit team jump', async () => {
-  const send = vi.fn(async () => {})
-  render(<PresentationPage view={view} send={send} />)
-
-  fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
-  expect(send).toHaveBeenLastCalledWith({ type: 'presenter', command: { action: 'previous' } })
-  await waitFor(() => expect((screen.getByRole('button', { name: 'Clear stage' }) as HTMLButtonElement).disabled).toBe(false))
-  fireEvent.click(screen.getByRole('button', { name: 'Clear stage' }))
+  expect(send).toHaveBeenLastCalledWith({ type: 'presenter', command: { action: 'next' } })
+  await screen.findByText(/Delta is on stage/)
+  fireEvent.click(screen.getByRole('button', { name: 'More stage actions' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: /Clear stage/ }))
   expect(send).toHaveBeenLastCalledWith({ type: 'presenter', command: { action: 'select', teamId: null } })
-  await waitFor(() => expect((screen.getByRole('button', { name: 'Jump to…' }) as HTMLButtonElement).disabled).toBe(false))
-
+  await screen.findByText('Stage cleared.')
   fireEvent.click(screen.getByRole('button', { name: 'Jump to…' }))
-  const dialog = screen.getByRole('dialog', { name: 'Jump to a team' })
-  expect(within(dialog).getAllByRole('listitem')).toHaveLength(view.teams.length)
-  expect((within(dialog).getByRole('button', { name: /Gamma/ }) as HTMLButtonElement).disabled).toBe(true)
-  fireEvent.click(within(dialog).getByRole('button', { name: /Alpha/ }))
-
+  const jump = within(screen.getByRole('dialog', { name: 'Jump to a team' }))
+  fireEvent.change(jump.getByRole('searchbox'), { target: { value: 'Alpha' } })
+  expect(jump.getAllByRole('listitem')).toHaveLength(1)
+  expect(jump.getByText('3/3 in')).toBeDefined()
+  fireEvent.click(jump.getByRole('button', { name: /Alpha/ }))
   expect(send).toHaveBeenLastCalledWith({ type: 'presenter', command: { action: 'select', teamId: 'a' } })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-it('shows a visible reason beside stage controls that cannot be used', () => {
-  render(<PresentationPage view={{ ...view, currentTeamId: null, teams: [] }} send={vi.fn()} />)
-  for (const [name, reason] of [
-    ['Previous', 'No previous pitch.'], ['Clear stage', 'Stage already clear.'], ['Jump to…', 'No teams in the order.'],
-  ] as const) {
-    const action = screen.getByRole<HTMLButtonElement>('button', { name })
-    expect(action.disabled).toBe(true)
-    expect(document.getElementById(action.getAttribute('aria-describedby') ?? '')).toBe(screen.getByText(reason))
-  }
-})
-
-it('shows the failure inline and leaves the toast hidden when bringing a team on stage fails', async () => {
-  const send = vi.fn(async () => { throw new Error('The stage could not be updated.') })
-  render(<PresentationPage view={view} send={send} />)
-
+it('shows write errors next to the stage controls', async () => {
+  renderPresentation(view, vi.fn(async () => { throw new ApiError(409, 'EVENT_NOT_CURRENT', 'Stage update failed.') }))
   fireEvent.click(screen.getByRole('button', { name: 'Bring Delta on stage' }))
-
-  expect((await screen.findByRole('alert')).textContent).toBe('The stage could not be updated.')
-  expect(screen.queryByRole('status')).toBeNull()
-  expect((screen.getByRole('button', { name: 'Bring Delta on stage' }) as HTMLButtonElement).disabled).toBe(false)
+  expect((await screen.findByRole('alert')).textContent).toBe('Stage update failed.')
 })
 
-it('shows judge progress, debts for earlier pitches and a working ballot filter', () => {
-  render(<PresentationPage view={view} send={vi.fn()} />)
-
-  const panel = screen.getByRole('region', { name: 'Judges' })
-  expect(screen.queryByText(/seat/i)).toBeNull()
-  expect(within(panel).getByText('Owes 1').getAttribute('title')).toBe('Pitches 02')
-  expect(within(panel).getAllByText('Up to date')).toHaveLength(2)
-  const progress = within(panel).getByRole('progressbar', { name: 'Submissions by Bilal' }) as HTMLProgressElement
-  expect([progress.value, progress.max]).toEqual([1, 4])
-
-  const alpha = screen.getByRole('row', { name: /Alpha/ })
-  expect(within(alpha).getByText('3/3')).toBeDefined()
-  const beta = screen.getByRole('row', { name: /Beta/ })
-  expect(within(beta).getByText('Owed')).toBeDefined()
-  const gamma = screen.getByRole('row', { name: /Gamma/ })
-  expect(gamma.hasAttribute('data-on-stage')).toBe(true)
-  expect(within(gamma).getByText('On stage')).toBeDefined()
-  expect(within(gamma).getAllByText('Not yet')).toHaveLength(2)
-
-  fireEvent.click(screen.getByRole('button', { name: 'Missing only' }))
-  expect(screen.queryByRole('row', { name: /Alpha/ })).toBeNull()
-  expect(screen.getByRole('row', { name: /Beta/ })).toBeDefined()
-  expect(screen.getByRole('row', { name: /Delta/ })).toBeDefined()
-  fireEvent.click(screen.getByRole('button', { name: 'All teams' }))
-  expect(screen.getByRole('row', { name: /Alpha/ })).toBeDefined()
+it('lists only judges with owed ballots and names their teams', () => {
+  renderPresentation(view)
+  const owed = within(screen.getByRole('list', { name: 'Judges with owed ballots' }))
+  expect(owed.getByText('Bilal')).toBeDefined()
+  expect(owed.getByText('Beta', { exact: false })).toBeDefined()
+  expect(owed.queryByText('Amira')).toBeNull()
+  expect(owed.queryByText('Chloe')).toBeNull()
+  expect(screen.getByText('2 judges are up to date')).toBeDefined()
+  const strip = within(screen.getByRole('region', { name: 'Run of show' }))
+  expect(strip.getByRole('link', { name: '02 Beta' }).getAttribute('href')).toBe('/organizer/events/event/teams?team=b')
 })
 
-it('keeps closing locked with an explanation until every ballot is submitted, then asks for confirmation', async () => {
-  const send = vi.fn(async () => {})
-  const { rerender } = render(<PresentationPage view={view} send={send} />)
-  const close = screen.getByRole('button', { name: 'Close judging' }) as HTMLButtonElement
-
-  expect(close.disabled).toBe(true)
-  const progress = within(screen.getByRole('region', { name: 'Ballot progress' }))
-  expect(progress.getByRole('heading').textContent).toBe('6 of 12 ballots in')
-  expect(progress.getByRole('button', { name: 'Close judging' })).toBe(close)
-  expect(progress.getByText(/6 ballots are still missing/)).toBeDefined()
-  expect(document.getElementById(close.getAttribute('aria-describedby')!)?.textContent).toMatch(/haven’t finished pitching/)
-  expect(screen.queryByRole('button', { name: /unlock/i })).toBeNull()
-
-  rerender(<PresentationPage view={ready} send={send} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Close judging' }))
-  const dialog = screen.getByRole('dialog', { name: 'Close judging' })
+it('explains the close lock, then confirms the lifecycle write when full', async () => {
+  const { send, rerender } = renderPresentation(view)
+  const ballots = within(screen.getByRole('region', { name: 'Ballots' }))
+  const action = ballots.getByRole<HTMLButtonElement>('button', { name: 'Close judging · 6 ballots to go' })
+  expect(action.disabled).toBe(true)
+  expect(ballots.getByText(/It unlocks when all 12 ballots are in/)).toBeDefined()
+  rerender(complete)
+  fireEvent.click(ballots.getByRole('button', { name: 'Close judging' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Close judging' }))
   expect(send).not.toHaveBeenCalled()
-  expect(within(dialog).getByText(/makes the standings final/)).toBeDefined()
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Close judging' }))
-
-  expect(send).toHaveBeenCalledWith({ type: 'lifecycle', command: { action: 'close' } })
+  expect(dialog.getByText(/publishes final results/)).toBeDefined()
+  fireEvent.click(dialog.getByRole('button', { name: 'Close judging' }))
+  expect(send).toHaveBeenLastCalledWith({ type: 'lifecycle', command: { action: 'close' } })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-it('retains the start action in setup and links to results after closing', async () => {
-  const send = vi.fn(async () => {})
-  const { rerender } = render(<MemoryRouter><PresentationPage view={{ ...view, status: 'SETUP' }} send={send} /></MemoryRouter>)
-
-  expect(screen.queryByRole('button', { name: 'Bring Delta on stage' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Start judging' }))
-  const start = screen.getByRole('dialog', { name: 'Start judging' })
-  fireEvent.click(within(start).getByRole('button', { name: 'Start judging' }))
-  expect(send).toHaveBeenLastCalledWith({ type: 'lifecycle', command: { action: 'start' } })
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-
-  rerender(<MemoryRouter><PresentationPage view={{ ...ready, status: 'COMPLETED' }} send={send} /></MemoryRouter>)
-  expect(screen.getByRole('link', { name: 'View Results' }).getAttribute('href')).toBe('/organizer/events/event/results')
+it('retains reopen confirmation for a completed current view', async () => {
+  const { send } = renderPresentation({ ...complete, status: 'COMPLETED' })
   fireEvent.click(screen.getByRole('button', { name: 'Reopen judging' }))
-  const reopen = screen.getByRole('dialog', { name: 'Reopen judging' })
-  fireEvent.click(within(reopen).getByRole('button', { name: 'Reopen judging' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Reopen judging' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Reopen judging' }))
   expect(send).toHaveBeenLastCalledWith({ type: 'lifecycle', command: { action: 'reopen' } })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
@@ -232,9 +175,9 @@ function renderControlRoom(path: string, events: EventSummary[]) {
 
 it('redirects the organizer entry to the current event and renders the stage and close panel', async () => {
   const { router } = renderControlRoom('/organizer', [current, upcoming])
-  expect(await screen.findByRole('heading', { name: 'Gamma' })).toBeDefined()
-  expect(screen.getByRole('heading', { level: 1, name: 'Control room' })).toBeDefined()
-  expect(screen.getByRole('region', { name: 'Ballot progress' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: /Gamma/ })).toBeDefined()
+  expect(screen.getByRole('heading', { level: 1, name: /Gamma/ })).toBeDefined()
+  expect(screen.getByRole('region', { name: 'Ballots' })).toBeDefined()
   expect(router.state.location.pathname).toBe(eventPaths(current.id).controlRoom)
 })
 
@@ -244,10 +187,10 @@ it('redirects the organizer entry to Events when no event exists', async () => {
   expect(router.state.location.pathname).toBe('/organizer/events')
 })
 
-it('opens Teams for a non-current Setup event without requesting presentation data', async () => {
+it('opens the checklist for a non-current Setup event without requesting presentation data', async () => {
   const { router, fetchMock } = renderControlRoom(eventPaths(upcoming.id).controlRoom, [current, upcoming])
-  expect(await screen.findByRole('heading', { name: 'Teams' })).toBeDefined()
-  expect(router.state.location.pathname).toBe(eventPaths(upcoming.id).teams)
+  expect(await screen.findByRole('heading', { name: 'Get Regional Final ready' })).toBeDefined()
+  expect(router.state.location.pathname).toBe(eventPaths(upcoming.id).controlRoom)
   expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/organizer/presentation')
 })
 
@@ -259,39 +202,22 @@ it('opens Results for a completed past event without requesting presentation dat
   expect(fetchMock.mock.calls.map(([url]) => url)).not.toContain('/api/organizer/presentation')
 })
 
-it('shows the API message when judging cannot start', async () => {
-  const message = 'Add at least one active criterion before starting judging.'
-  const send = vi.fn(async () => { throw new ApiError(409, 'SETUP_INCOMPLETE', message) })
-  render(<PresentationPage view={{ ...view, status: 'SETUP' }} send={send} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Start judging' }))
-  const dialog = screen.getByRole('dialog', { name: 'Start judging' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Start judging' }))
-  expect((await within(dialog).findByRole('alert')).textContent).toBe(message)
-})
-
-it.each([1, 7, 14])('uses all %i judges for progress, matrix and closing', size => {
+it.each([1, 8, 20])('renders all %i judge columns and filters complete rows', size => {
   const panel = Array.from({ length: size }, (_, index) => ({ id: `judge-${index}`, name: `Judge ${index + 1}`, seat: index + 1 }))
-  const complete = panel.map(judge => ({ judgeId: judge.id, status: 'SUBMITTED' as const }))
+  const full = panel.map(judge => ({ judgeId: judge.id, status: 'SUBMITTED' as const }))
   const staged = panel.map((judge, index) => ({
     judgeId: judge.id, status: index === size - 1 ? 'NOT_STARTED' as const : 'SUBMITTED' as const,
   }))
   const teams = [
-    { ...view.teams[0]!, ballots: complete },
+    { ...view.teams[0]!, ballots: full },
     { ...view.teams[1]!, ballots: staged },
   ]
-  render(<PresentationPage view={{
+  renderPresentation({
     ...view, judges: panel, teams, currentTeamId: teams[1]!.id, required: 2 * size, submitted: 2 * size - 1,
-  }} send={vi.fn()} />)
-  const progress = within(screen.getByRole('region', { name: 'Ballot progress' }))
-  expect(progress.getByRole('heading').textContent).toBe(`${2 * size - 1} of ${2 * size} ballots in`)
-  expect(progress.getByRole<HTMLButtonElement>('button', { name: 'Close judging' }).disabled).toBe(true)
-  const list = screen.getByRole('list', { name: 'Judge ballot progress' })
-  expect(list.hasAttribute('data-scrollable')).toBe(size > 8)
-  expect(within(list).getAllByRole('listitem')).toHaveLength(size)
+  })
   expect(screen.getAllByRole('columnheader', { name: /^Judge / })).toHaveLength(size)
   expect(within(screen.getByRole('row', { name: /Beta/ })).getByText(`${size - 1}/${size}`)).toBeDefined()
-  fireEvent.click(screen.getByRole('button', { name: 'Missing only' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Missing only 1' }))
   expect(screen.queryByRole('row', { name: /Alpha/ })).toBeNull()
   expect(screen.getByRole('row', { name: /Beta/ })).toBeDefined()
-  expect(screen.queryByText(/seat/i)).toBeNull()
 })

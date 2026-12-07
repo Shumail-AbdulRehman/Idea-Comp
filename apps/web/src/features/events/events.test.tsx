@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, useRoutes } from 'react-router-dom'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import type { EventSummary } from '@pitchrank/contracts/events'
@@ -37,6 +37,7 @@ const setup: EventSummary = {
   startedAt: null,
   teamCount: 6,
   activeTeamCount: 6,
+  judgeCount: 0,
   activeCriterionCount: 6,
   highestCriterionPoints: 10,
   submittedBallots: 0,
@@ -78,15 +79,15 @@ afterEach(() => {
 
 function EventsRoutes() {
   return useRoutes([...routes, {
-    path: '/organizer/events/' + created.id + '/criteria',
-    element: <h1>Event criteria</h1>,
+    path: '/organizer/events/' + created.id,
+    element: <h1>Event setup</h1>,
   }, {
     path: '/organizer/events/' + setup.id,
     element: <h1>Setup event landing</h1>,
   }])
 }
 
-function renderEvents(events = [live, setup, past], mutate?: (url: string, init: RequestInit) => Response) {
+function renderEvents(events = [live, setup, past]) {
   let list = events
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/session') return Response.json({
@@ -96,16 +97,10 @@ function renderEvents(events = [live, setup, past], mutate?: (url: string, init:
     })
     if (url === listPath && init?.method !== 'POST') return Response.json(list)
     if (init?.method === 'POST') {
-      if (mutate) return mutate(url, init)
       if (url === listPath) {
         const newEvent = list.length ? created : { ...created, isCurrent: true }
         list = [...list, newEvent]
         return Response.json(newEvent, { status: 201 })
-      }
-      if (url === listPath + '/' + setup.id + '/current') {
-        const current = { ...setup, isCurrent: true }
-        list = [current, { ...past, isCurrent: false }]
-        return Response.json(current)
       }
     }
     throw new Error('Unexpected request to ' + url)
@@ -118,55 +113,42 @@ function renderEvents(events = [live, setup, past], mutate?: (url: string, init:
   return fetchMock
 }
 
-it('shows the current event first and links each other event name to its event page', async () => {
+it('shows all four current stats and links every event row to its event root', async () => {
   renderEvents()
-  const currentPanel = await screen.findByRole('region', { name: 'RIXON 27' })
-  const otherEvents = screen.getByRole('region', { name: 'Other events' })
-  expect(currentPanel.compareDocumentPosition(otherEvents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  expect(within(currentPanel).getByText('Judging open')).toBeDefined()
-  expect(within(currentPanel).getByText('Ballots').nextElementSibling?.textContent).toBe('33 of 57')
-  expect(within(currentPanel).getByRole('link', { name: 'Open control room' }).getAttribute('href'))
+  const current = within(await screen.findByRole('region', { name: live.name }))
+  for (const [label, count] of Object.entries({ Teams: '19 active of 20', Judges: '3', Criteria: '10', Ballots: '33 of 57' })) {
+    expect(current.getByText(label).nextElementSibling?.textContent).toBe(count)
+  }
+  expect(current.getByRole('link', { name: 'Open control room' }).getAttribute('href'))
     .toBe('/organizer/events/' + live.id)
-
-  const setupRow = within(otherEvents).getByText('Health-Tech Sprint').closest('li')
-  const pastRow = within(otherEvents).getByText('RIXON 26').closest('li')
-  if (!setupRow || !pastRow) throw new Error('Expected both events in the list')
-  expect(within(setupRow).getByText('Setup')).toBeDefined()
-  expect(within(pastRow).getByText('Completed')).toBeDefined()
-  expect(within(setupRow).getByRole('button', { name: 'Make current' })).toBeDefined()
-  expect(within(setupRow).getByRole('link', { name: setup.name }).getAttribute('href'))
-    .toBe('/organizer/events/' + setup.id)
-  expect(within(pastRow).getByRole('link', { name: past.name }).getAttribute('href'))
-    .toBe('/organizer/events/' + past.id)
-})
-
-it('uses one link for the event row and opens Make current without leaving Events', async () => {
-  renderEvents()
-  const list = within(await screen.findByRole('region', { name: 'Other events' }))
-  const row = within(list.getByRole('link', { name: setup.name }).closest('li')!)
-  expect(row.getAllByRole('link')).toHaveLength(1)
-  fireEvent.click(row.getByRole('button', { name: 'Make current' }))
-  const dialog = within(screen.getByRole('dialog', { name: 'Make ' + setup.name + ' current?' }))
-  expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeDefined()
-  fireEvent.click(dialog.getByRole('button', { name: 'Keep ' + live.name }))
-  fireEvent.click(row.getByRole('link', { name: setup.name }))
+  const table = within(screen.getByRole('table', { name: 'All events' }))
+  for (const event of [live, setup, past]) {
+    expect(table.getByRole('link', { name: event.name }).getAttribute('href')).toBe('/organizer/events/' + event.id)
+  }
+  expect(table.getByText('33 of 57 ballots')).toBeDefined()
+  expect(table.getByText('Needs judges')).toBeDefined()
+  expect(table.getByText('ShipLane')).toBeDefined()
+  expect(table.queryByRole('button', { name: 'Make current' })).toBeNull()
+  fireEvent.click(table.getByRole('link', { name: setup.name }))
   expect(await screen.findByRole('heading', { name: 'Setup event landing' })).toBeDefined()
 })
 
-it('creates an event using the selected criteria source and opens its Criteria page', async () => {
+it('offers setup for a current Setup event with judges', async () => {
+  renderEvents([{ ...setup, isCurrent: true, judgeCount: 1 }, past])
+  expect(await screen.findByRole('link', { name: 'Open setup' })).toBeDefined()
+  expect(screen.getByText('Ready to judge')).toBeDefined()
+})
+
+it('creates an event from a selected criteria source and opens Setup', async () => {
   const fetchMock = renderEvents()
   fireEvent.click(await screen.findByRole('button', { name: 'New event' }))
   const dialog = within(screen.getByRole('dialog', { name: 'New event' }))
-  expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Cancel' }))
-  expect(dialog.getByRole('option', { name: 'Health-Tech Sprint · 6 criteria · 1–10' })).toBeDefined()
-  expect(dialog.getByRole('option', { name: 'RIXON 26 · 10 criteria · 1–5' })).toBeDefined()
-  expect(dialog.getByRole('option', { name: 'RIXON 27 · 10 criteria · 1–5' })).toBeDefined()
-  fireEvent.change(dialog.getByRole('combobox', { name: 'Copy criteria from' }), { target: { value: setup.id } })
+  expect(dialog.getByRole('option', { name: 'Copy from Health-Tech Sprint (6 criteria)' })).toBeDefined()
+  fireEvent.change(dialog.getByRole('combobox', { name: 'Judging criteria' }), { target: { value: setup.id } })
   fireEvent.change(dialog.getByRole('textbox', { name: 'Event name' }), { target: { value: ' Fintech Demo Day ' } })
   fireEvent.change(dialog.getByRole('textbox', { name: /Edition or track/ }), { target: { value: 'Early stage' } })
   fireEvent.click(dialog.getByRole('button', { name: 'Create event' }))
-
-  expect(await screen.findByRole('heading', { name: 'Event criteria' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Event setup' })).toBeDefined()
   expect(fetchMock).toHaveBeenCalledWith(listPath, expect.objectContaining({
     method: 'POST',
     headers: expect.objectContaining({ 'X-CSRF-Token': csrfToken }),
@@ -174,75 +156,26 @@ it('creates an event using the selected criteria source and opens its Criteria p
   }))
 })
 
-it('keeps New event open with an inline error when the name is empty', async () => {
+it('keeps the dialog open and focuses the empty name field', async () => {
   const fetchMock = renderEvents()
   fireEvent.click(await screen.findByRole('button', { name: 'New event' }))
-  const dialog = screen.getByRole('dialog', { name: 'New event' })
-  const name = within(dialog).getByRole('textbox', { name: 'Event name' })
-  fireEvent.change(name, { target: { value: '  ' } })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Create event' }))
-
-  expect(dialog.hasAttribute('open')).toBe(true)
-  expect(within(dialog).getByRole('alert').textContent?.trim()).toBe('Enter an event name.')
-  expect(document.activeElement).toBe(name)
+  const dialog = within(screen.getByRole('dialog', { name: 'New event' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Create event' }))
+  expect(dialog.getByRole('alert').textContent).toBe('Enter an event name.')
+  expect(document.activeElement).toBe(dialog.getByRole('textbox', { name: 'Event name' }))
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
 })
 
-it('explains why Make current is disabled while the current event is judging', async () => {
-  const fetchMock = renderEvents()
-  const trigger = await screen.findByRole('button', { name: 'Make current' })
-  expect(screen.getByText('After judging closes').id).toBe(trigger.getAttribute('aria-describedby'))
-  fireEvent.click(trigger)
-  const dialog = within(screen.getByRole('dialog', { name: 'Make Health-Tech Sprint current?' }))
-  const confirm = dialog.getByRole<HTMLButtonElement>('button', { name: 'Make current' })
-  expect(confirm.disabled).toBe(true)
-  expect(dialog.getByText('Available once RIXON 27 is completed.').id).toBe(confirm.getAttribute('aria-describedby'))
-  expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Keep RIXON 27' }))
-  fireEvent.click(confirm)
-  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
-})
-
-it('makes a Setup event current when the previous event is completed', async () => {
-  const fetchMock = renderEvents([{ ...past, isCurrent: true }, setup])
-  fireEvent.click(await screen.findByRole('button', { name: 'Make current' }))
-  const dialog = within(screen.getByRole('dialog', { name: 'Make Health-Tech Sprint current?' }))
-  expect(dialog.getByText(/replaces RIXON 26/)).toBeDefined()
-  fireEvent.click(dialog.getByRole('button', { name: 'Make current' }))
-
-  expect(await screen.findByRole('region', { name: 'Health-Tech Sprint' })).toBeDefined()
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(fetchMock).toHaveBeenCalledWith(listPath + '/' + setup.id + '/current', expect.objectContaining({
-    method: 'POST',
-    headers: expect.objectContaining({ 'X-CSRF-Token': csrfToken }),
-  }))
-})
-
-it('keeps Make current open and shows the server refusal', async () => {
-  renderEvents([{ ...past, isCurrent: true }, setup], () => Response.json({
-    error: { code: 'EVENT_JUDGING', message: 'Another event is now judging.' },
-  }, { status: 409 }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Make current' }))
-  const dialog = within(screen.getByRole('dialog', { name: 'Make Health-Tech Sprint current?' }))
-  fireEvent.click(dialog.getByRole('button', { name: 'Make current' }))
-  expect((await dialog.findByRole('alert')).textContent).toBe('Another event is now judging.')
-})
-
-it('opens Criteria when the first event is created from the empty state', async () => {
+it('creates a first event without criteria from the empty state', async () => {
   const fetchMock = renderEvents([])
   const empty = within(await screen.findByRole('region', { name: 'No events yet' }))
-  const switcher = screen.getByRole('button', { name: 'All events' })
-  fireEvent.click(switcher)
-  expect(screen.getByRole('menuitem', { name: 'All events' })).toBeDefined()
-  fireEvent.keyDown(screen.getByRole('menuitem', { name: 'All events' }), { key: 'Escape' })
-  expect(screen.getAllByRole('button', { name: 'New event' })).toHaveLength(1)
+  expect(screen.queryByRole('table')).toBeNull()
   fireEvent.click(empty.getByRole('button', { name: 'New event' }))
   const dialog = within(screen.getByRole('dialog', { name: 'New event' }))
-  expect(dialog.getByRole<HTMLInputElement>('radio', { name: /Start with none/ }).checked).toBe(true)
-  expect(dialog.queryByRole('combobox')).toBeNull()
+  expect(dialog.getByRole<HTMLSelectElement>('combobox').value).toBe('')
   fireEvent.change(dialog.getByRole('textbox', { name: 'Event name' }), { target: { value: created.name } })
   fireEvent.click(dialog.getByRole('button', { name: 'Create event' }))
-
-  expect(await screen.findByRole('heading', { name: 'Event criteria' })).toBeDefined()
+  expect(await screen.findByRole('heading', { name: 'Event setup' })).toBeDefined()
   expect(fetchMock).toHaveBeenCalledWith(listPath, expect.objectContaining({
     method: 'POST',
     body: JSON.stringify({ name: created.name, criteriaSource: { type: 'none' } }),

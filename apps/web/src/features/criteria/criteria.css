@@ -1,260 +1,52 @@
-.pr-criteria-totals {
+.pr-criteria-page { display: grid; gap: var(--gap); }
+.pr-criteria-note {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 28px;
-  padding: 12px 18px;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px var(--pad);
+  border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--sunken);
   color: var(--text-2);
-  font-size: 14px;
 }
-
-.pr-criteria-totals strong {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.pr-criteria-totals [data-score-total] {
-  display: inline-block;
-}
-
-.pr-criteria-totals .pr-badge {
-  min-height: 25px;
-  margin-inline-start: auto;
-  background: var(--surface);
-}
-
-.pr-criteria-list {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-  overflow: hidden;
-}
-
+.pr-criteria-note svg { flex: none; margin-top: 3px; }
 .pr-criteria-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 80px auto;
+  grid-template-columns: 42px minmax(0, 1fr) auto auto;
+  gap: 12px;
   align-items: center;
-  gap: 16px;
-  padding: 14px 20px;
-}
-
-.pr-criteria-row + .pr-criteria-row {
-  border-block-start: 1px solid var(--line);
-}
-
-.pr-criteria-number {
-  display: grid;
-  place-items: center;
-  min-height: 26px;
-  padding-inline: 6px;
-  border-radius: var(--r-sm);
-  background: var(--sunken);
-  color: var(--text-2);
-  font-size: 12.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.pr-criteria-text {
+  padding: var(--pad);
   overflow-wrap: anywhere;
 }
-
-.pr-criteria-text strong {
-  display: block;
-  font-size: 15px;
+.pr-criteria-row + .pr-criteria-row { border-top: 1px solid var(--line); }
+.pr-criteria-number, .pr-criteria-empty-count { font: 800 30px/1 var(--font-display); color: var(--gray-500); }
+.pr-criteria-text h2, .pr-criteria-empty h2 { font-size: 16px; font-weight: 680; }
+.pr-criteria-text p, .pr-criteria-form p:not(.pr-error) { color: var(--text-2); font-size: 14px; }
+.pr-criteria-scale { display: flex; flex-wrap: wrap; gap: 4px; }
+.pr-criteria-scale span {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding-inline: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--canvas);
+  font-size: 12px;
   font-weight: 650;
 }
+.pr-criteria-empty { display: grid; justify-items: center; gap: 10px; padding: 40px var(--pad); text-align: center; }
+.pr-criteria-empty-count { font-size: 46px; }
+.pr-criteria-form { display: grid; gap: 12px; }
+.pr-criteria-order { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.pr-criteria-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.pr-criteria-text p {
-  margin-top: 2px;
-  color: var(--text-2);
-  font-size: 13px;
+@media (max-width: 900px) {
+  .pr-criteria-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .pr-criteria-scale { grid-column: 2; }
+  .pr-criteria-row > .pr-button { grid-column: 3; grid-row: 1 / span 2; }
 }
-
-.pr-criteria-points {
-  grid-column: 3;
-  text-align: end;
-  font-variant-numeric: tabular-nums;
-}
-
-.pr-criteria-points span {
-  display: block;
-  color: var(--text-2);
-  font-size: 12px;
-}
-
-.pr-criteria-actions {
-  display: grid;
-  gap: 0;
-}
-
-.pr-criteria-action-buttons {
-  display: flex;
-  gap: 4px;
-}
-
-.pr-criteria-actions small {
-  padding-inline: 6px;
-  color: var(--text-2);
-  font-size: 12px;
-}
-
-.pr-criteria-actions .pr-button.pr-button-default {
-  width: 36px;
-  min-height: 36px;
-  padding: 0;
-  border-radius: var(--r-sm);
-  color: var(--text-2);
-}
-
-.pr-criteria-actions .pr-button.pr-button-default:disabled {
-  background: transparent;
-  opacity: .35;
-}
-
-.pr-criteria-actions .pr-button.pr-criteria-wording {
-  width: auto;
-  padding-inline: 10px;
-}
-
-.pr-criteria-row.pr-criteria-editing {
-  align-items: start;
-  background: var(--sunken);
-}
-
-.pr-criteria-editing .pr-criteria-number {
-  margin-block-start: 30px;
-}
-
-.pr-criteria-form {
-  grid-column: 2 / -1;
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-
-.pr-criteria-form .pr-field :is(input, textarea, select) {
-  border-color: var(--line-strong);
-}
-
-.pr-criteria-form .pr-criteria-score-field {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pr-criteria-form textarea {
-  resize: vertical;
-}
-
-.pr-criteria-form select {
-  width: 96px;
-}
-
-.pr-criteria-form-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px 18px;
-}
-
-.pr-criteria-form-footer p {
-  color: var(--text-2);
-  font-size: 13px;
-  padding-block-end: 10px;
-}
-
-.pr-criteria-form-actions {
-  display: flex;
-  gap: 8px;
-  margin-inline-start: auto;
-}
-
-.pr-criteria-empty {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 48px 24px;
-  text-align: center;
-}
-
-.pr-criteria-empty-icon {
-  display: grid;
-  place-items: center;
-  width: var(--target);
-  height: var(--target);
-  border-radius: 50%;
-  background: var(--sunken);
-  color: var(--text-2);
-}
-
-.pr-criteria-empty h2 {
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.pr-criteria-empty p {
-  color: var(--text-2);
-}
-
-.pr-criteria-empty .pr-criteria-add { margin-top: 8px; }
-
-.pr-criteria-dialog.pr-dialog {
-  width: min(520px, calc(100vw - 32px));
-  box-shadow: var(--shadow-pop);
-}
-
-.pr-criteria-dialog.pr-dialog h2 {
-  margin-block-end: 8px;
-  overflow-wrap: anywhere;
-  font: 800 24px/1.12 var(--font-display);
-}
-
-.pr-criteria-dialog p + p {
-  margin-block-start: 8px;
-}
-
-.pr-criteria-dialog .pr-dialog-actions {
-  margin-block-start: 22px;
-}
-
 @media (max-width: 640px) {
-  .pr-criteria-row {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 8px 10px;
-    padding: 12px 14px;
-  }
-
-  .pr-criteria-actions {
-    grid-column: 2 / -1;
-  }
-
-  .pr-criteria-action-buttons {
-    gap: 8px;
-  }
-
-  .pr-criteria-actions:has(.pr-criteria-wording) {
-    justify-self: end;
-  }
-
-  .pr-criteria-actions .pr-button.pr-button-default {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .pr-criteria-empty { padding-block: 36px; }
-
-  .pr-criteria-totals .pr-badge, .pr-criteria-form-actions {
-    margin-inline-start: 0;
-  }
-
-  .pr-criteria-form-footer p {
-    flex-basis: 100%;
-    padding-block-end: 0;
-  }
+  .pr-criteria-row { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
+  .pr-criteria-row > .pr-button { grid-column: 2; grid-row: auto; justify-self: start; }
 }
