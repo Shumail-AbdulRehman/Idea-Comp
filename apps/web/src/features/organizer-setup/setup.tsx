@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleAlert, Copy, LockKeyhole, Pause, Pencil, Play, Plus, Search, Trash2, Users, X } from 'lucide-react'
+import { ArrowLeft, CircleAlert, Copy, Ellipsis, Pause, Pencil, Play, Plus, Search, Trash2, Users, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -7,10 +7,12 @@ import type { z } from 'zod'
 import { judgeChanges, judgeInput, registeredTeamInput, teamChanges } from '@pitchrank/contracts/configuration'
 import type { Setup, csvPreviewSchema } from '@pitchrank/contracts/configuration'
 import { businessModelFields } from '@pitchrank/contracts/registration'
+import { MAX_PANEL_SIZE } from '@pitchrank/contracts/ranking'
 import { ApiError } from '../../shared/http/client'
 import { Badge } from '../../shared/ui/badge'
 import { Button } from '../../shared/ui/button'
 import { Panel } from '../../shared/ui/panel'
+import { PageHead } from '../../shared/ui/page-head'
 import { Segmented } from '../../shared/ui/segmented'
 import { eventPaths } from '../organizer-event/event-api'
 import { TeamProfileSummary } from '../team-profile/team-profile'
@@ -24,7 +26,7 @@ export type RosterSection = 'teams' | 'judges'
 
 function text(data: FormData, field: string) { return String(data.get(field) ?? '') }
 
-function EditorDialog({ label, title, icon, children, busy, variant = 'secondary', wide = false, triggerHost }: {
+function EditorDialog({ label, title, icon, children, busy, variant = 'secondary', wide = false, triggerHost, triggerText }: {
   label: string
   title: string
   icon?: ReactNode
@@ -33,6 +35,7 @@ function EditorDialog({ label, title, icon, children, busy, variant = 'secondary
   variant?: 'primary' | 'secondary' | 'quiet'
   wide?: boolean
   triggerHost?: HTMLElement | null
+  triggerText?: string
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -42,7 +45,7 @@ function EditorDialog({ label, title, icon, children, busy, variant = 'secondary
         dialog.current?.showModal()
         dialog.current?.querySelector<HTMLElement>('input:not([type="hidden"]), textarea')?.focus({ preventScroll: true })
       }}>
-    {icon}{variant !== 'quiet' && label}
+    {icon}{triggerText ?? (variant !== 'quiet' && label)}
   </Button>
   return <>
     {triggerHost === undefined ? trigger : triggerHost && createPortal(trigger, triggerHost)}
@@ -59,13 +62,11 @@ function EditorDialog({ label, title, icon, children, busy, variant = 'secondary
   </>
 }
 
-function ConfirmAction({ label, title, description, action, disabled, reasonId, destructive = false }: {
+function ConfirmAction({ label, title, description, action, destructive = false }: {
   label: string
   title: string
   description: string
   action: () => Promise<void>
-  disabled?: boolean
-  reasonId?: string
   destructive?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -86,7 +87,7 @@ function ConfirmAction({ label, title, description, action, disabled, reasonId, 
     } finally { setBusy(false) }
   }
   return <>
-    <Button variant="secondary" type="button" disabled={disabled} aria-describedby={reasonId}
+    <Button variant="quiet" type="button"
       onClick={() => { setError(''); dialog.current?.showModal() }}>{label}</Button>
     <dialog ref={dialog} className="pr-dialog pr-setup-confirm" aria-labelledby={titleId} aria-describedby={descriptionId}
       onCancel={event => { if (busy) event.preventDefault() }}>
@@ -248,7 +249,7 @@ function TeamEditor({ team, update, nextPitch, compact = false, triggerHost }: {
   const firstError = Object.keys(fieldErrors)[0]
   return <EditorDialog label={team ? compact ? 'Edit ' + team.name : 'Edit team details' : 'Add team'} title={team ? 'Edit ' + team.name : 'Add team'}
     variant={compact ? 'quiet' : team ? 'secondary' : 'primary'} busy={busy} wide triggerHost={triggerHost}
-    icon={compact ? <Pencil size={16} aria-hidden="true" /> : !team ? <Plus size={16} aria-hidden="true" /> : undefined}>
+    triggerText={compact ? 'Edit' : undefined} icon={compact ? <Pencil size={16} aria-hidden="true" /> : !team ? <Plus size={16} aria-hidden="true" /> : undefined}>
     <form aria-label={team ? 'Edit ' + team.name : 'New team'} className="pr-setup-form" noValidate
       onSubmit={event => void submit(event)} onChange={event => {
         const control = event.target
@@ -338,9 +339,9 @@ function TeamDeleteAction({ team, eventName, update, disabled }: {
   }
 
   return <>
-    <Button variant="quiet" type="button" className="pr-setup-icon" aria-label={label} title={label} disabled={disabled}
+    <Button variant="quiet" type="button" aria-label={label} disabled={disabled}
       onClick={() => { setError(''); dialog.current?.showModal() }}>
-      <Trash2 size={16} aria-hidden="true" />
+      <Trash2 size={16} aria-hidden="true" /> Delete
     </Button>
     <dialog ref={dialog} className="pr-dialog pr-setup-confirm pr-team-delete-dialog" aria-labelledby={titleId} aria-describedby={descriptionId}
       onCancel={event => { if (busy) event.preventDefault() }}>
@@ -371,13 +372,35 @@ function TeamDeleteAction({ team, eventName, update, disabled }: {
   </>
 }
 
-function TeamEntry({ team, eventName, teamRosterPath, editable, update, hidden }: {
+function RowActions({ name, children }: { name: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const id = useId()
+  return <div className="pr-row-action-menu"
+    onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    }}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !open || (event.target instanceof Element && event.target.closest('dialog[open]'))) return
+      setOpen(false)
+      trigger.current?.focus()
+    }}>
+    <Button variant="quiet" type="button" className="pr-setup-icon" ref={trigger}
+      aria-label={'Actions for ' + name} aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
+      <Ellipsis size={18} aria-hidden="true" />
+    </Button>
+    <div className="pr-row-action-popover" id={id} hidden={!open}>{open && children}</div>
+  </div>
+}
+
+function TeamEntry({ team, eventName, teamRosterPath, editable, update, hidden, panelSize }: {
   team: Setup['teams'][number]
   eventName: string
   teamRosterPath: string
   editable: boolean
   update: Update
   hidden: boolean
+  panelSize: number
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -412,33 +435,34 @@ function TeamEntry({ team, eventName, teamRosterPath, editable, update, hidden }
     <td role="cell" className="pr-roster-status">
       <div>
         {!team.active && <Badge>Inactive</Badge>}
-        <span className="pr-roster-ballots" title="Submitted ballots">{team.submittedBallots ?? 0}/3 <span className="sr-only">ballots submitted</span>
+        <span className="pr-roster-ballots" title="Submitted ballots">{team.submittedBallots ?? 0}/{panelSize} <span className="sr-only">ballots submitted</span>
           <span className="pr-roster-ballot-label" aria-hidden="true">ballots</span>
         </span>
       </div>
     </td>
     {editable && <td role="cell" className="pr-roster-action-cell">
       <div className="pr-roster-actions">
-        <Button className="pr-roster-toggle" variant="secondary" type="button" aria-label={activationLabel + ' ' + team.name}
-          disabled={busy} onClick={() => void toggleActive()}>
-          {team.active ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}{busy ? 'Updating…' : activationLabel}
-        </Button>
         <TeamEditor team={team} update={update} compact />
-        <TeamDeleteAction team={team} eventName={eventName} update={update} disabled={busy} />
+        <RowActions name={team.name}>
+          <Button variant="quiet" type="button" aria-label={activationLabel + ' ' + team.name}
+            disabled={busy} onClick={() => void toggleActive()}>
+            {team.active ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}{busy ? 'Updating…' : activationLabel}
+          </Button>
+          <TeamDeleteAction team={team} eventName={eventName} update={update} disabled={busy} />
+        </RowActions>
       </div>
       {error && <p className="pr-error pr-roster-action-error" role="alert">{error}</p>}
     </td>}
   </tr>
 }
 
-function JudgeEditor({ judge, update, resetPassword = false, lockReason, triggerHost }: {
-  judge?: Setup['judges'][number]; update: Update; resetPassword?: boolean; lockReason?: string; triggerHost?: HTMLElement | null
+function JudgeEditor({ judge, update, resetPassword = false, triggerHost }: {
+  judge?: Setup['judges'][number]; update: Update; resetPassword?: boolean; triggerHost?: HTMLElement | null
 }) {
   const [error, setError] = useState('')
   const [field, setField] = useState<'displayName' | 'password'>()
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
-  const lockId = useId()
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
@@ -474,7 +498,8 @@ function JudgeEditor({ judge, update, resetPassword = false, lockReason, trigger
   const label = resetPassword ? 'Reset password' : judge ? 'Edit judge details' : 'Add judge'
   return <EditorDialog label={label} title={judge ? label + ' for ' + judge.displayName : label}
     icon={resetPassword ? undefined : judge ? <Pencil size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-    variant={resetPassword ? 'secondary' : judge ? 'quiet' : 'primary'} busy={busy} triggerHost={triggerHost}>
+    variant={judge ? 'quiet' : 'primary'} triggerText={judge ? (resetPassword ? label : 'Rename') : undefined}
+    busy={busy} triggerHost={triggerHost}>
     <form aria-label={resetPassword ? 'Reset password' : judge ? 'Edit ' + judge.displayName : 'New judge'} className="pr-judge-form" noValidate
       onChange={event => {
         if (event.target instanceof HTMLInputElement && event.target.name === field) {
@@ -494,12 +519,6 @@ function JudgeEditor({ judge, update, resetPassword = false, lockReason, trigger
         {status && <p role="status">{status}</p>}
       </div>
     </form>
-    {judge && !resetPassword && <div className="pr-setup-account-actions">
-      {lockReason && <p id={lockId} className="pr-setup-lock"><LockKeyhole size={14} aria-hidden="true" />{lockReason}</p>}
-      <ConfirmAction label="Remove judge" title={'Remove ' + judge.displayName + '?'}
-        description="This removes the judge from the competition and frees a place on the panel."
-        action={() => update('/judges/' + judge.id, 'DELETE')} disabled={busy || Boolean(lockReason)} reasonId={lockReason ? lockId : undefined} destructive />
-    </div>}
   </EditorDialog>
 }
 
@@ -525,27 +544,43 @@ function JudgeLoginId({ loginId, editable }: { loginId: string; editable: boolea
   </div>
 }
 
-function JudgeEntry({ judge, seat, update, lockReason, editable }: {
-  judge?: Setup['judges'][number]; seat: number; update: Update; lockReason?: string; editable: boolean
+function JudgeEntry({ judge, teamCount, update, editable }: {
+  judge: Setup['judges'][number]; teamCount: number; update: Update; editable: boolean
 }) {
-  const accountAction = judge?.active ? 'Pause access' : 'Resume access'
-  return <article className="pr-panel pr-judge-seat" aria-label={judge?.displayName ?? 'Seat ' + seat} data-unassigned={!judge || undefined}>
-    <p className="pr-seat-number">Seat {seat}</p>
-    {judge ? <>
-      <header className="pr-judge-seat-heading">
-        <h2>{judge.displayName}</h2>
-        {editable && <JudgeEditor judge={judge} update={update} lockReason={lockReason} />}
-      </header>
-      {judge.loginId && <JudgeLoginId key={judge.loginId} loginId={judge.loginId} editable={editable} />}
-      <p><Badge tone={judge.active ? 'ok' : 'neutral'}>{judge.active ? 'Sign-in enabled' : 'Sign-in paused'}</Badge></p>
-      {editable && <div className="pr-judge-seat-actions">
+  const accountAction = judge.active ? 'Pause access' : 'Resume access'
+  const path = '/judges/' + judge.id
+  const ballotsReceived = judge.activeTeamBallots ?? judge.submittedBallots ?? 0
+  const hasSubmitted = (judge.submittedBallots ?? ballotsReceived) > 0
+  return <tr role="row" className="pr-judge-row" aria-label={judge.displayName}>
+    <th role="rowheader" scope="row" className="pr-judge-name">
+      <strong>{judge.displayName}</strong>
+      <Badge tone={judge.active ? 'ok' : 'neutral'}>{judge.active ? 'Sign-in enabled' : 'Sign-in paused'}</Badge>
+    </th>
+    <td role="cell" className="pr-judge-credentials">
+      {judge.loginId ? <JudgeLoginId key={judge.loginId} loginId={judge.loginId} editable={editable} /> : 'No judge ID'}
+    </td>
+    <td role="cell" className="pr-judge-ballots">
+      <span>{ballotsReceived}/{teamCount}<span className="pr-judge-ballot-label"> ballots received</span></span>
+      <progress aria-label={`Ballots received from ${judge.displayName}`} aria-valuetext={`${ballotsReceived} of ${teamCount}`}
+        max={teamCount || 1} value={ballotsReceived} />
+    </td>
+    {editable && <td role="cell" className="pr-judge-actions">
+      <RowActions name={judge.displayName}>
+        <JudgeEditor judge={judge} update={update} />
         <JudgeEditor judge={judge} update={update} resetPassword />
+        <ConfirmAction label="Regenerate login ID" title={'Regenerate login ID for ' + judge.displayName + '?'}
+          description="This signs the judge out and replaces their sign-in ID. Their password stays the same."
+          action={() => update(path, 'PATCH', { regenerateLoginId: true })} />
         <ConfirmAction label={accountAction} title={accountAction + ' for ' + judge.displayName + '?'}
           description={judge.active ? 'The judge will be signed out and their submitted evaluations will still count.' : 'The judge can sign in again with their existing credentials.'}
-          action={() => update('/judges/' + judge.id, 'PATCH', { active: !judge.active })} destructive={judge.active} />
-      </div>}
-    </> : <h2>Unassigned</h2>}
-  </article>
+          action={() => update(path, 'PATCH', { active: !judge.active })} destructive={judge.active} />
+        {!hasSubmitted && <ConfirmAction label="Remove judge" title={'Remove ' + judge.displayName + '?'}
+          description="This removes the judge from the competition and frees a place on the panel."
+          action={() => update(path, 'DELETE')} destructive />}
+      </RowActions>
+      {hasSubmitted && <p className="pr-judge-remove-reason">Submitted ballots prevent removal.</p>}
+    </td>}
+  </tr>
 }
 
 function RosterEmpty({ title, detail, action }: { title: string; detail: string; action?: ReactNode }) {
@@ -565,15 +600,14 @@ export function OrganizerRosterPage({ data, section, teamId, update, preview }: 
   const [reviewOnly, setReviewOnly] = useState(false)
   const [addTriggerHost, setAddTriggerHost] = useState<HTMLSpanElement | null>(null)
   const teamSearchInput = useRef<HTMLInputElement>(null)
-  const lockId = useId()
   const activeSetup = data.competition.status === 'SETUP'
   const judging = data.competition.status === 'JUDGING'
   const editable = activeSetup || judging
   const teamRosterPath = eventPaths(data.competition.id).teams
-  const judgeLockReason = judging ? 'Assignments are locked while judging is open.' : undefined
   const noTeams = data.teams.length === 0
   const noJudges = data.judges.length === 0
-  const canAddJudges = activeSetup && data.judges.length < 3
+  const fullPanel = data.judges.length >= MAX_PANEL_SIZE
+  const canAddJudges = editable && !fullPanel
   if (section === 'teams' && teamId) {
     const team = data.teams.find(item => item.id === teamId)
     return <>
@@ -603,26 +637,17 @@ export function OrganizerRosterPage({ data, section, teamId, update, preview }: 
   // The dialog stays mounted when its trigger moves from the empty state to the page heading.
   const addTrigger = <span className="pr-setup-action-slot" ref={setAddTriggerHost} />
   return <div className="pr-setup-page">
-    <header className="pr-setup-heading">
-      <div className="pr-setup-title">
-        <h1>{section === 'teams' ? 'Teams' : 'Judges for ' + data.competition.name}</h1>
-        {section === 'teams' ? <p>{judging
-          ? 'Roster changes reach judges within a few seconds.'
-          : activeSetup ? 'Manage teams and their pitch order.' : 'Team roster for the completed event.'}</p>
-          : <p>Each event has its own judges. Judge IDs from other events don't work here.</p>}
-      </div>
-      {section === 'teams' && editable && (activeSetup || !noTeams) && <div className="pr-setup-head-actions">
-        {activeSetup && <RosterImport preview={preview} update={update} />}
-        {!noTeams && addTrigger}
-      </div>}
-      {section === 'judges' && canAddJudges && !noJudges && <div className="pr-setup-head-actions">{addTrigger}</div>}
-      {section === 'judges' && judging && data.judges.length < 3 && <div className="pr-setup-locked-action">
-        <Button variant="secondary" disabled aria-describedby={lockId}>
-          <LockKeyhole size={16} aria-hidden="true" />Add judge
-        </Button>
-        <p id={lockId}>{judgeLockReason}</p>
-      </div>}
-    </header>
+    {section === 'teams'
+      ? <PageHead title="Teams" help={judging
+        ? 'Roster changes reach judges within a few seconds.'
+        : activeSetup ? 'Manage teams and their pitch order.' : 'Team roster for the completed event.'}
+        action={editable && (activeSetup || !noTeams) && <div className="pr-setup-head-actions">
+          {activeSetup && <RosterImport preview={preview} update={update} />}
+          {!noTeams && addTrigger}
+        </div>} />
+      : <PageHead title={'Judges for ' + data.competition.name}
+        help="Each event has its own judges. Judge IDs from other events don't work here."
+        action={canAddJudges && !noJudges && addTrigger} />}
     {section === 'teams' && (noTeams ? <RosterEmpty title="No teams yet"
       detail={editable ? 'Add a team to start the pitch order.' : 'This event has no team records.'}
       action={editable && addTrigger} /> : <>
@@ -654,7 +679,7 @@ export function OrganizerRosterPage({ data, section, teamId, update, preview }: 
             {editable && <th role="columnheader" scope="col">Actions</th>}
           </tr></thead>
           <tbody role="rowgroup">{data.teams.map(team => <TeamEntry key={team.id} team={team} eventName={data.competition.name}
-            teamRosterPath={teamRosterPath} editable={editable} update={update} hidden={!visibleTeamIds.has(team.id)} />)}</tbody>
+            teamRosterPath={teamRosterPath} panelSize={data.judges.length} editable={editable} update={update} hidden={!visibleTeamIds.has(team.id)} />)}</tbody>
         </table>
         {!visibleCount && <div className="pr-team-roster-empty">
           <h2>No matching teams</h2>
@@ -669,13 +694,25 @@ export function OrganizerRosterPage({ data, section, teamId, update, preview }: 
       </Panel>
     </>)}
     {section === 'judges' && <>
-      {noJudges && <RosterEmpty title="No judges yet"
-        detail={activeSetup ? 'Add a judge to assign the first of three seats.' : 'This event has no assigned judges.'}
-        action={canAddJudges && addTrigger} />}
-      <div className="pr-judge-seats" data-all-unassigned={noJudges || undefined}>{[1, 2, 3].map(seat => {
-        const judge = data.judges.find(item => item.seat === seat)
-        return <JudgeEntry key={judge?.id ?? seat} seat={seat} judge={judge} editable={editable} lockReason={judgeLockReason} update={update} />
-      })}</div>
+      <div className="pr-judge-capacity">
+        <strong>{data.judges.length} of {MAX_PANEL_SIZE} judges</strong>
+        {editable && fullPanel && <p>This event already has {MAX_PANEL_SIZE} judges.</p>}
+      </div>
+      {noJudges ? <RosterEmpty title="No judges yet"
+        detail={editable ? 'Add a judge to start the panel.' : 'This event has no assigned judges.'}
+        action={canAddJudges && addTrigger} />
+        : <Panel padded={false}>
+          <table role="table" aria-label="Judge panel" className="pr-judge-table">
+            <thead role="rowgroup"><tr role="row">
+              <th role="columnheader" scope="col">Judge</th>
+              <th role="columnheader" scope="col">Login ID</th>
+              <th role="columnheader" scope="col">Ballots received</th>
+              {editable && <th role="columnheader" scope="col">Actions</th>}
+            </tr></thead>
+            <tbody role="rowgroup">{data.judges.map(judge =>
+              <JudgeEntry key={judge.id} judge={judge} teamCount={activeCount} editable={editable} update={update} />)}</tbody>
+          </table>
+        </Panel>}
     </>}
     {section === 'teams' && editable && <TeamEditor update={update} triggerHost={addTriggerHost}
       nextPitch={nextPitch <= 500 ? nextPitch : undefined} />}

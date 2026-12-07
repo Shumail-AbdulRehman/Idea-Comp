@@ -10,7 +10,7 @@ function CriteriaResource({ csrfToken }: { csrfToken: string }) {
 
   return <OrganizerShell event={event} currentEvent={currentEvent}>
     {eventQuery.isPending ? <LoadingPage layout="roster" label="Loading event" />
-      : event ? <CriteriaPage key={event.id} eventId={event.id} csrfToken={csrfToken} />
+      : event ? <CriteriaPage key={event.id} eventId={event.id} csrfToken={csrfToken} panelSize={event.judgeCount} />
         : <ReadingState title="Could not load event" error={eventQuery.error} retry={() => void eventQuery.refetch()} />}
   </OrganizerShell>
 }

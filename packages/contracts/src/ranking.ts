@@ -1,3 +1,5 @@
+export const MAX_PANEL_SIZE = 20
+
 export interface RankingBallot {
   judgeId: string
   submitted: boolean
@@ -69,6 +71,7 @@ export function rankResults(
       return [{
         teamId: team.id,
         ...placing,
+        average: Math.round(placing.total * 10 / judgeIds.length) / 10,
         tied,
         judgeTotals: judgeIds.map(judgeId => ({ judgeId, total: ready.get(judgeId)! })),
       }]
@@ -77,7 +80,7 @@ export function rankResults(
 }
 
 function validRubric(judgeIds: readonly string[], criterionCount: number, maximumPerJudge?: number) {
-  return judgeIds.length > 0 && judgeIds.length === new Set(judgeIds).size && Number.isInteger(criterionCount) && criterionCount > 0
+  return judgeIds.length > 0 && judgeIds.length <= MAX_PANEL_SIZE && judgeIds.length === new Set(judgeIds).size && Number.isInteger(criterionCount) && criterionCount > 0
     && (maximumPerJudge === undefined || (
       Number.isInteger(maximumPerJudge) && maximumPerJudge >= criterionCount * 2 && maximumPerJudge <= criterionCount * 10
     ))

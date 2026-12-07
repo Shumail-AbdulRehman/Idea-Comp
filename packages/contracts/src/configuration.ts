@@ -54,7 +54,7 @@ export const judgeInput = z.object({
   password: passwordInput,
 }).strict()
 export const judgeChanges = z.object({
-  displayName: z.string().trim().min(1).max(100), password: passwordInput, active: z.boolean(),
+  displayName: z.string().trim().min(1).max(100), password: passwordInput, active: z.boolean(), regenerateLoginId: z.literal(true),
 }).partial().strict()
 export const brandingInput = z.object({
   name: z.string().trim().min(1).max(120),
@@ -78,7 +78,11 @@ export const setupSchema = z.object({
     legacyMemberNotes: z.string().nullish(),
     submittedBallots: z.number().int().nonnegative().optional(),
   })),
-  judges: z.array(z.object({ id: z.uuid(), displayName: z.string(), loginId: judgeLoginId.nullable(), seat: z.number().int(), active: z.boolean() })),
+  judges: z.array(z.object({
+    id: z.uuid(), displayName: z.string(), loginId: judgeLoginId.nullable(), seat: z.number().int(), active: z.boolean(),
+    submittedBallots: z.number().int().nonnegative().optional(),
+    activeTeamBallots: z.number().int().nonnegative().optional(),
+  })),
   rubric: z.array(z.object({ id: z.uuid(), name: z.string(), description: z.string().nullable(), displayOrder: z.number().int() })),
 })
 

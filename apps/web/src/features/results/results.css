@@ -3,25 +3,7 @@
   gap: 24px;
 }
 
-.pr-results-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.pr-results-head h1 {
-  font: 800 34px/1.1 var(--font-display);
-  letter-spacing: -.01em;
-}
-
-.pr-results-head p,
-.pr-results-standings .pr-panel-action {
-  color: var(--text-2);
-}
-
-.pr-results-head h1 { margin-block-end: 8px; }
+.pr-results-standings .pr-panel-action { color: var(--text-2); }
 .pr-results-event { display: none; }
 
 .pr-results-actions {
@@ -60,7 +42,8 @@
 .pr-results-place,
 .pr-results-project,
 .pr-results-score small { color: var(--text-2); }
-.pr-results-first :is(.pr-results-place, .pr-results-project, .pr-results-score small) { color: var(--stage-text); }
+.pr-results-podium-average { color: var(--text-2); font-size: 13px; margin-block-start: 6px; }
+.pr-results-first :is(.pr-results-place, .pr-results-project, .pr-results-score small, .pr-results-podium-average) { color: var(--stage-text); }
 .pr-results-place { font-size: 13px; font-weight: 700; }
 .pr-results-podium h2 { font: 800 28px/1.15 var(--font-display); letter-spacing: -.01em; margin-block: 3px 4px; }
 .pr-results-project { font-size: 13px; }
@@ -84,7 +67,13 @@
 .pr-results-table thead th:first-child { width: 15%; }
 .pr-results-table thead th:nth-child(2) { width: 24%; }
 .pr-results-table :is(th, td):nth-child(n+3) { text-align: right; }
-.pr-results-table th { overflow-wrap: break-word; }
+.pr-results-table th { overflow-wrap: anywhere; }
+.pr-results-average { font-variant-numeric: tabular-nums; }
+@media screen {
+  .pr-results-table thead th:first-child, .pr-results-summary-heading { white-space: nowrap; }
+  .pr-results-table:not(.pr-results-card-table) .pr-results-judge-heading { min-width: 82px; }
+  .pr-results-table:not(.pr-results-card-table) thead th:nth-child(2) { min-width: 118px; }
+}
 .pr-results-standings .pr-results-table small { color: var(--text-2); font-size: 13px; }
 .pr-results-table tbody th small { font-weight: inherit; }
 .pr-results-rank { white-space: nowrap; }
@@ -118,9 +107,8 @@
 
 @media (max-width: 640px) {
   .pr-results { gap: 20px; }
-  .pr-results-head h1 { font-size: 28px; }
-  .pr-results-actions { width: 100%; }
-  .pr-results-actions > * { flex: 1 0 0; }
+  .pr-results-actions { display: grid; grid-template-columns: minmax(0, 1fr); reading-flow: grid-rows; }
+  .pr-results-export { grid-row: 1; }
   .pr-results-podium { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .pr-results-podium li { padding: 16px; }
   .pr-results-podium h2 { font-size: 22px; }
@@ -130,14 +118,14 @@
   .pr-results-standings .pr-panel-action { margin-inline-start: 0; }
 }
 
-/* Phones: each team becomes a card. Row 1: rank, team, total. Row 2: the three judges and %, under the name. */
+/* Keep compact phone rows for small panels. Larger panels keep the scrollable table. */
 @media screen and (max-width: 640px) {
-  .pr-results-standings .pr-results-table { min-width: 0; }
-  .pr-results-table, .pr-results-table tbody { display: block; }
-  .pr-results-table thead {
+  .pr-results-standings .pr-results-card-table { min-width: 0; }
+  .pr-results-card-table, .pr-results-card-table tbody { display: block; }
+  .pr-results-card-table thead {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
-  .pr-results-table tbody tr {
+  .pr-results-card-table tbody tr {
     display: grid;
     grid-template-columns: 40px repeat(4, minmax(0, 1fr));
     column-gap: 8px;
@@ -146,18 +134,26 @@
     padding-block: 14px;
     border-top: 1px solid var(--line);
   }
-  .pr-results-table tbody tr:first-child { border-top: 0; }
-  .pr-results-standings .pr-results-table tbody :is(th, td) { display: block; padding: 0; border: 0; text-align: left; }
-  .pr-results-table tbody .pr-results-rank { grid-area: 1 / 1; }
-  .pr-results-table tbody .pr-results-rank small { display: block; margin: 2px 0 0; }
-  .pr-results-table tbody th { grid-area: 1 / 2 / 2 / 5; }
-  .pr-results-table tbody th small { display: block; }
-  .pr-results-standings .pr-results-table tbody .pr-results-total { grid-area: 1 / 5; text-align: right; font-size: 20px; }
-  .pr-results-table tbody tr > :nth-child(3) { grid-area: 2 / 2; }
-  .pr-results-table tbody tr > :nth-child(4) { grid-area: 2 / 3; }
-  .pr-results-table tbody tr > :nth-child(5) { grid-area: 2 / 4; }
-  .pr-results-standings .pr-results-table tbody .pr-results-percent { grid-area: 2 / 5; text-align: right; }
-  .pr-results-standings .pr-results-table tbody :is(.pr-results-judge, .pr-results-percent) {
+  .pr-results-card-table tbody tr:first-child { border-top: 0; }
+  .pr-results-standings .pr-results-card-table tbody :is(th, td) { display: block; padding: 0; border: 0; text-align: left; }
+  .pr-results-card-table tbody .pr-results-rank { grid-area: 1 / 1; }
+  .pr-results-card-table tbody .pr-results-rank small { display: block; margin: 2px 0 0; }
+  .pr-results-card-table tbody th { grid-area: 1 / 2 / 2 / 5; }
+  .pr-results-card-table tbody th small { display: block; }
+  .pr-results-standings .pr-results-card-table tbody .pr-results-total { grid-area: 1 / 5; align-self: start; min-height: 44px; text-align: right; font-size: 20px; }
+  .pr-results-standings .pr-results-card-table tbody .pr-results-average {
+    grid-area: 1 / 5;
+    align-self: end;
+    color: var(--text-2);
+    font-size: 12px;
+    text-align: right;
+  }
+  .pr-results-card-table tbody .pr-results-average::before { content: 'Avg '; }
+  .pr-results-card-table tbody tr > .pr-results-judge:nth-child(3) { grid-area: 2 / 2; }
+  .pr-results-card-table tbody tr > .pr-results-judge:nth-child(4) { grid-area: 2 / 3; }
+  .pr-results-card-table tbody tr > .pr-results-judge:nth-child(5) { grid-area: 2 / 4; }
+  .pr-results-standings .pr-results-card-table tbody .pr-results-percent { grid-area: 2 / 5; text-align: right; }
+  .pr-results-standings .pr-results-card-table tbody :is(.pr-results-judge, .pr-results-percent) {
     display: flex;
     flex-direction: column;
     align-self: stretch;
@@ -165,7 +161,7 @@
     gap: 2px;
     font-variant-numeric: tabular-nums;
   }
-  .pr-results-table tbody :is(.pr-results-judge, .pr-results-percent)::before {
+  .pr-results-card-table tbody :is(.pr-results-judge, .pr-results-percent)::before {
     content: attr(data-label);
     display: block;
     color: var(--text-3);
@@ -179,7 +175,7 @@
 @media print {
   body:has(.pr-results) { background: var(--white); }
   body:has(.pr-results) :is(.pr-skip, .pr-shell-bar, .pr-event-header, .pr-event-tab-bar, .pr-organizer-logout),
-  .pr-results :is(.pr-results-actions, .pr-segmented) { display: none; }
+  .pr-results :is(.pr-page-head-action, .pr-segmented) { display: none; }
   .pr-shell-main.pr-main:has(.pr-results) { display: block; max-width: none; padding: 0; }
   .pr-results { display: block; }
   .pr-results-event { display: block; font-weight: 700; }
@@ -189,11 +185,12 @@
     break-inside: avoid;
   }
   .pr-results-podium .pr-results-first { border-color: var(--line); background: var(--white); color: var(--text); }
-  .pr-results-first :is(.pr-results-place, .pr-results-project, .pr-results-score small) { color: var(--text-2); }
+  .pr-results-first :is(.pr-results-place, .pr-results-project, .pr-results-score small, .pr-results-podium-average) { color: var(--text-2); }
   .pr-results-standings { background: var(--white); border: 0; padding: 0; }
   .pr-results-standings .pr-table-scroll { overflow: visible; }
   .pr-results-standings .pr-results-table { min-width: 0; }
   .pr-results-table thead { display: table-header-group; }
+  .pr-results-standings .pr-results-table:not(.pr-results-card-table) :is(th, td) { padding: 6px 3px; font-size: 10px; }
   .pr-results-table tr { break-inside: avoid; }
   .pr-results-rank .pr-results-top-rank { background: var(--sunken); color: var(--text); }
 }

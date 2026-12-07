@@ -15,7 +15,7 @@ export const feature: FeatureRegistration = {
       const result = await retrySerializable(storage.serializable, async db => {
         const event = await requireCurrentEvent(db)
         await requireJudgeAssignment(principal, db, event.id)
-        const assignments = await db.judgeAssignment.findMany({ where: { competitionId: event.id, judge: { role: 'JUDGE', ...(event.status === 'SETUP' ? { active: true } : {}) } },
+        const assignments = await db.judgeAssignment.findMany({ where: { competitionId: event.id, judge: { role: 'JUDGE' } },
           orderBy: { seat: 'asc' }, include: { judge: { select: { displayName: true } } } })
         const { _count: criterionCount, _sum } = await db.criterion.aggregate({
           where: { competitionId: event.id, active: true }, _count: true, _sum: { maxPoints: true },

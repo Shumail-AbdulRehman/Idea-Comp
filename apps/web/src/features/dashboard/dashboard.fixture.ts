@@ -22,16 +22,16 @@ const campusly = team(7, 'Campusly', 'Hostel maintenance requests for universiti
 
 export const fixtureTeams = judgeTeamsSchema.parse({
   competitionId,
-  panelSize: 3,
+  panelSize: 7,
   teamSummaries: [ortus, kiln, medrel, civicDesk, haulr, pocketbook, campusly].map(item => ({
     ...item,
     ballotStatus: item === ortus || item === medrel ? 'SUBMITTED' : 'NOT_STARTED',
-    panelSubmitted: item === ortus || item === medrel ? 3 : 0,
+    panelSubmitted: item === ortus || item === medrel ? 7 : 0,
   })),
 })
 
 export const fixtureDashboard = dashboardSchema.parse({
-  viewer: { name: 'Amira Reyes', role: 'JUDGE', seat: 1, panelSize: 3 },
+  viewer: { name: 'Amira Reyes', role: 'JUDGE', seat: 1, panelSize: 7 },
   event: { id: competitionId, name: 'RIXON 26', status: 'JUDGING', criterionCount: 10 },
   progress: { total: 7, submitted: 2, untouched: 5 },
   presenter: { ...civicDesk, ballotStatus: 'NOT_STARTED' },

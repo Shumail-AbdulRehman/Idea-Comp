@@ -159,7 +159,7 @@ describe('organizer events API', () => {
         highestCriterionPoints: 8, submittedBallots: 4, requiredBallots: 6, winnerTeamName: null,
       })
       expect(summaries[1]).toMatchObject({
-        teamCount: 1, activeTeamCount: 1, judgeCount: 2, requiredBallots: 2, highestCriterionPoints: null,
+        teamCount: 1, activeTeamCount: 1, judgeCount: 3, requiredBallots: 3, highestCriterionPoints: null,
       })
       expect(summaries[2]).toMatchObject({ winnerTeamName: 'Earlier pitch', completedAt: past.completedAt!.toISOString() })
 

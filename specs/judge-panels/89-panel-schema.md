@@ -1,6 +1,6 @@
 # Spec 89 — Panel schema: up to 20 judges
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 88
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -27,7 +27,11 @@ The database accepts judge places 1–20 per event.
 
 ## Done when
 
-- [ ] `npx prisma migrate deploy` on a fresh `pitchrank_test` applies cleanly, and a `JudgeAssignment` insert with seat 20 succeeds while seat 21 fails (unit test in `apps/api/src/features/configuration/configuration.test.ts` or a migration test). [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npx prisma migrate deploy` on a fresh `pitchrank_test` applies cleanly, and a `JudgeAssignment` insert with seat 20 succeeds while seat 21 fails (unit test in `apps/api/src/features/configuration/configuration.test.ts` or a migration test). [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — All six migrations deployed to a fresh schema in pitchrank_test. The new migration also deployed over the existing public schema. 336 unit tests passed, including the PostgreSQL seat bounds; typecheck, lint and build passed.

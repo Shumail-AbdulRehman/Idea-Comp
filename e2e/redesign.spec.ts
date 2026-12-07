@@ -207,7 +207,8 @@ test('the control room advances the judge desk within one refresh and locks clos
   await page.goto(organizerEventPath)
   const close = page.getByRole('button', { name: 'Close judging', exact: true })
   await expect(close).toBeDisabled()
-  await expect(page.getByText('7 ballots', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Ballot progress', exact: true }))
+    .toContainText('7 ballots are still missing.')
   const judgeContext = await openAccount(browser, sessions.observer)
   try {
     const desk = await judgeContext.newPage()
@@ -243,7 +244,7 @@ test('closing unlocks Results, exports one row per team, and keeps the endpoint 
   try {
     expect(download.suggestedFilename()).toBe('RIXON-26-results.csv')
     const [header, ...rows] = (await readFile(await download.path(), 'utf8')).trim().split('\r\n')
-    expect(header).toBe('"Rank","Pitch","Team","Project","Amira Reyes","Noah Chen","Leila Hassan","Total","Percentage"')
+    expect(header).toBe('"Rank","Pitch","Team","Project","Amira Reyes","Noah Chen","Leila Hassan","Total","Avg / judge","Percentage"')
     expect(rows).toHaveLength(teams.length)
     for (const team of teams) expect(rows.filter(row => row.includes(`,"${team.name}","${team.project}",`))).toHaveLength(1)
   } finally {

@@ -80,6 +80,9 @@ function EventsRoutes() {
   return useRoutes([...routes, {
     path: '/organizer/events/' + created.id + '/criteria',
     element: <h1>Event criteria</h1>,
+  }, {
+    path: '/organizer/events/' + setup.id,
+    element: <h1>Setup event landing</h1>,
   }])
 }
 
@@ -135,6 +138,19 @@ it('shows the current event first and links each other event name to its event p
     .toBe('/organizer/events/' + setup.id)
   expect(within(pastRow).getByRole('link', { name: past.name }).getAttribute('href'))
     .toBe('/organizer/events/' + past.id)
+})
+
+it('uses one link for the event row and opens Make current without leaving Events', async () => {
+  renderEvents()
+  const list = within(await screen.findByRole('region', { name: 'Other events' }))
+  const row = within(list.getByRole('link', { name: setup.name }).closest('li')!)
+  expect(row.getAllByRole('link')).toHaveLength(1)
+  fireEvent.click(row.getByRole('button', { name: 'Make current' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Make ' + setup.name + ' current?' }))
+  expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeDefined()
+  fireEvent.click(dialog.getByRole('button', { name: 'Keep ' + live.name }))
+  fireEvent.click(row.getByRole('link', { name: setup.name }))
+  expect(await screen.findByRole('heading', { name: 'Setup event landing' })).toBeDefined()
 })
 
 it('creates an event using the selected criteria source and opens its Criteria page', async () => {

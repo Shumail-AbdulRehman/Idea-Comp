@@ -6,7 +6,7 @@ export async function loadPresentation(db: Prisma.TransactionClient, event: Comp
   const [teams, assignments, ballots] = await Promise.all([
     db.team.findMany({ where: { competitionId: event.id, active: true }, orderBy: { pitchOrder: 'asc' },
       select: { id: true, name: true, project: true, pitchOrder: true } }),
-    db.judgeAssignment.findMany({ where: { competitionId: event.id, judge: { role: 'JUDGE', ...(event.status === 'SETUP' ? { active: true } : {}) } },
+    db.judgeAssignment.findMany({ where: { competitionId: event.id, judge: { role: 'JUDGE' } },
       orderBy: { seat: 'asc' }, include: { judge: { select: { displayName: true } } } }),
     db.ballot.findMany({ where: { competitionId: event.id, status: 'SUBMITTED' }, select: { teamId: true, judgeId: true } }),
   ])
@@ -37,14 +37,14 @@ export function selectPresenter(view: Pick<Presentation, 'currentTeamId' | 'team
 
 export function nextCompetitionState(view: Presentation, action: LifecycleCommand['action'], criterionCount: number) {
   if (action === 'start' && view.status === 'SETUP') {
-    if (view.judges.length !== 3 || !view.teams.length || !criterionCount) {
-      throw new HttpError(409, 'SETUP_INCOMPLETE', 'Add three judges, at least one active team and at least one criterion.')
+    if (!view.judges.length || !view.teams.length || !criterionCount) {
+      throw new HttpError(409, 'SETUP_INCOMPLETE', 'Add at least one judge, one active team and one criterion.')
     }
     return 'JUDGING' as const
   }
   if (action === 'close' && view.status === 'JUDGING') {
-    if (view.judges.length !== 3 || !view.required || view.submitted !== view.required) {
-      throw new HttpError(409, 'BALLOTS_OUTSTANDING', 'Every team needs all three submissions before judging can close.')
+    if (!view.required || view.submitted !== view.required) {
+      throw new HttpError(409, 'BALLOTS_OUTSTANDING', 'Every assigned judge must submit a ballot for every active team before judging can close.')
     }
     return 'COMPLETED' as const
   }

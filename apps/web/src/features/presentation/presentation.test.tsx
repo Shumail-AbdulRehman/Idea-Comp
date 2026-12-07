@@ -116,9 +116,8 @@ it('shows judge progress, debts for earlier pitches and a working ballot filter'
   render(<PresentationPage view={view} send={vi.fn()} />)
 
   const panel = screen.getByRole('region', { name: 'Judges' })
-  expect(within(panel).getByText('6 of 12 ballots in')).toBeDefined()
-  expect(within(panel).getByText('Seat 2')).toBeDefined()
-  expect(within(panel).getByText('Owes 02')).toBeDefined()
+  expect(screen.queryByText(/seat/i)).toBeNull()
+  expect(within(panel).getByText('Owes 1').getAttribute('title')).toBe('Pitches 02')
   expect(within(panel).getAllByText('Up to date')).toHaveLength(2)
   const progress = within(panel).getByRole('progressbar', { name: 'Submissions by Bilal' }) as HTMLProgressElement
   expect([progress.value, progress.max]).toEqual([1, 4])
@@ -146,7 +145,10 @@ it('keeps closing locked with an explanation until every ballot is submitted, th
   const close = screen.getByRole('button', { name: 'Close judging' }) as HTMLButtonElement
 
   expect(close.disabled).toBe(true)
-  expect(screen.getByText(/Closing unlocks when every team has three/)).toBeDefined()
+  const progress = within(screen.getByRole('region', { name: 'Ballot progress' }))
+  expect(progress.getByRole('heading').textContent).toBe('6 of 12 ballots in')
+  expect(progress.getByRole('button', { name: 'Close judging' })).toBe(close)
+  expect(progress.getByText(/6 ballots are still missing/)).toBeDefined()
   expect(document.getElementById(close.getAttribute('aria-describedby')!)?.textContent).toMatch(/haven’t finished pitching/)
   expect(screen.queryByRole('button', { name: /unlock/i })).toBeNull()
 
@@ -232,7 +234,7 @@ it('redirects the organizer entry to the current event and renders the stage and
   const { router } = renderControlRoom('/organizer', [current, upcoming])
   expect(await screen.findByRole('heading', { name: 'Gamma' })).toBeDefined()
   expect(screen.getByRole('heading', { level: 1, name: 'Control room' })).toBeDefined()
-  expect(screen.getByRole('region', { name: 'Close judging' })).toBeDefined()
+  expect(screen.getByRole('region', { name: 'Ballot progress' })).toBeDefined()
   expect(router.state.location.pathname).toBe(eventPaths(current.id).controlRoom)
 })
 
@@ -265,4 +267,31 @@ it('shows the API message when judging cannot start', async () => {
   const dialog = screen.getByRole('dialog', { name: 'Start judging' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Start judging' }))
   expect((await within(dialog).findByRole('alert')).textContent).toBe(message)
+})
+
+it.each([1, 7, 14])('uses all %i judges for progress, matrix and closing', size => {
+  const panel = Array.from({ length: size }, (_, index) => ({ id: `judge-${index}`, name: `Judge ${index + 1}`, seat: index + 1 }))
+  const complete = panel.map(judge => ({ judgeId: judge.id, status: 'SUBMITTED' as const }))
+  const staged = panel.map((judge, index) => ({
+    judgeId: judge.id, status: index === size - 1 ? 'NOT_STARTED' as const : 'SUBMITTED' as const,
+  }))
+  const teams = [
+    { ...view.teams[0]!, ballots: complete },
+    { ...view.teams[1]!, ballots: staged },
+  ]
+  render(<PresentationPage view={{
+    ...view, judges: panel, teams, currentTeamId: teams[1]!.id, required: 2 * size, submitted: 2 * size - 1,
+  }} send={vi.fn()} />)
+  const progress = within(screen.getByRole('region', { name: 'Ballot progress' }))
+  expect(progress.getByRole('heading').textContent).toBe(`${2 * size - 1} of ${2 * size} ballots in`)
+  expect(progress.getByRole<HTMLButtonElement>('button', { name: 'Close judging' }).disabled).toBe(true)
+  const list = screen.getByRole('list', { name: 'Judge ballot progress' })
+  expect(list.hasAttribute('data-scrollable')).toBe(size > 8)
+  expect(within(list).getAllByRole('listitem')).toHaveLength(size)
+  expect(screen.getAllByRole('columnheader', { name: /^Judge / })).toHaveLength(size)
+  expect(within(screen.getByRole('row', { name: /Beta/ })).getByText(`${size - 1}/${size}`)).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Missing only' }))
+  expect(screen.queryByRole('row', { name: /Alpha/ })).toBeNull()
+  expect(screen.getByRole('row', { name: /Beta/ })).toBeDefined()
+  expect(screen.queryByText(/seat/i)).toBeNull()
 })

@@ -152,7 +152,7 @@ describe('current event control room', () => {
     const { status, body } = await requestPresentation(storage, '/lifecycle', { method: 'POST', action: 'start' })
     expect(status).toBe(409)
     expect(body).toMatchObject({ error: {
-      code: 'SETUP_INCOMPLETE', message: 'Add three judges, at least one active team and at least one criterion.',
+      code: 'SETUP_INCOMPLETE', message: 'Add at least one judge, one active team and one criterion.',
     } })
     expect(db.competition.update).not.toHaveBeenCalled()
     expect(db.auditEvent.create).not.toHaveBeenCalled()

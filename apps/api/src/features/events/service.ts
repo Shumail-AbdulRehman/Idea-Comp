@@ -46,7 +46,7 @@ async function summarizeEvents(db: Prisma.TransactionClient, events: readonly Co
     }),
     db.judgeAssignment.findMany({
       where: { competitionId, judge: { role: 'JUDGE' } },
-      select: { competitionId: true, judgeId: true, judge: { select: { active: true } } },
+      select: { competitionId: true, judgeId: true },
     }),
     db.criterion.findMany({
       where: { competitionId, active: true },
@@ -61,7 +61,6 @@ async function summarizeEvents(db: Prisma.TransactionClient, events: readonly Co
     const eventTeams = teamsByEvent.get(event.id) ?? []
     const activeTeams = eventTeams.filter(team => team.active)
     const judgeIds = new Set((judgesByEvent.get(event.id) ?? [])
-      .filter(assignment => event.status !== 'SETUP' || assignment.judge.active)
       .map(assignment => assignment.judgeId))
     const maxima = (criteriaByEvent.get(event.id) ?? []).map(criterion => criterion.maxPoints)
     const submittedBallots = activeTeams.reduce((count, team) =>

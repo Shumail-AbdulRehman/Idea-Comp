@@ -3,7 +3,7 @@ import {
   criteria, event, judges, nextEvent, organizerEventPath, presenter, sampleBusinessModel, sampleRegistration, teams,
 } from './data'
 import {
-  addNextEvent, captureLayouts, expect, finishOutstandingBallots, openAccount, origin, preparePastEvent, session,
+  addNextEvent, captureLayouts, expect, finishOutstandingBallots, openAccount, openRowActions, origin, preparePastEvent, session,
   submitCredentials, test, useAccount,
 } from './fixtures'
 
@@ -228,12 +228,15 @@ test('adds, deactivates and reactivates a live team within one judge roster refr
     await expectRosterRefresh(true)
 
     await page.bringToFront()
+    await openRowActions(team, name)
     await team.getByRole('button', { name: 'Deactivate ' + name, exact: true }).click()
     await expect(team.getByText('Inactive', { exact: true })).toBeVisible()
     await expectRosterRefresh(false)
 
     await page.bringToFront()
+    await openRowActions(team, name)
     await team.getByRole('button', { name: 'Activate ' + name, exact: true }).click()
+    await openRowActions(team, name)
     await expect(team.getByRole('button', { name: 'Deactivate ' + name, exact: true })).toBeVisible()
     await expectRosterRefresh(true)
   } finally {
@@ -246,6 +249,7 @@ test('offers deactivation instead of deleting a scored team and keeps its ballot
   await useAccount(context, sessions.organizer)
   await page.goto(teamsPath)
   const row = page.getByRole('row', { name, exact: true })
+  await openRowActions(row, name)
   await row.getByRole('button', { name: 'Delete ' + name, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: name + " can't be deleted", exact: true })
   await expect(dialog).toContainText('Three judges have already submitted scores')
@@ -262,6 +266,7 @@ test('permanently deletes an unscored team while judging is open', async ({ page
   await useAccount(context, sessions.organizer)
   await page.goto(teamsPath)
   const row = page.getByRole('row', { name, exact: true })
+  await openRowActions(row, name)
   await row.getByRole('button', { name: 'Delete ' + name, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Delete ' + name + '?', exact: true })
   await expect(dialog).toContainText('No judge has submitted scores for ' + name)
@@ -315,7 +320,7 @@ test('opens a past event from Events and keeps its roster read-only', async ({ p
 
 test('Events, Criteria, Teams and past results fit desktop, tablet and phone widths', async ({ page, context, sessions }) => {
   await useAccount(context, sessions.organizer)
-  const output = 'output/multi-event/e2e-layouts'
+  const output = 'output/judge-panels/97/multi-event'
 
   for (const [path, heading, capture] of [
     [criteriaPath, 'Criteria', 'criteria'],

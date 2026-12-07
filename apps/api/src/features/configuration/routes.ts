@@ -4,6 +4,7 @@ import { z } from 'zod'
 import {
   brandingInput, csvInput, csvPreviewSchema, judgeChanges, judgeInput, registeredTeamInput, setupSchema, teamChanges, teamMemberRecord,
 } from '@pitchrank/contracts/configuration'
+import { MAX_PANEL_SIZE } from '@pitchrank/contracts/ranking'
 import { registrationSchema } from '@pitchrank/contracts/registration'
 import { HttpError, type FeatureRegistration } from '../../app/host.js'
 import type { Competition, Prisma } from '../../generated/prisma/client.js'
@@ -16,6 +17,10 @@ function read<T>(schema: z.ZodType<T>, value: unknown) {
   const result = schema.safeParse(value)
   if (!result.success) throw new HttpError(400, 'INVALID_SETUP_INPUT', 'Check the required fields and input lengths.')
   return result.data
+}
+
+function generateJudgeLoginId() {
+  return 'PR-' + randomBytes(6).toString('hex').toUpperCase()
 }
 
 function teamHasScores(teamName: string) {
@@ -147,13 +152,14 @@ export const feature: FeatureRegistration = {
     router.post('/:eventId/judges', async (request, response) => {
       const actorId = principalOf(response).account.id
       const view = await changeSetup(request.params.eventId, async (db, event) => {
-        assertSetup(event.status, 'Adding judges')
         const { displayName, password } = read(judgeInput, request.body)
         const seats = await db.judgeAssignment.findMany({ where: { competitionId: event.id }, select: { seat: true } })
-        const seat = [1, 2, 3].find(candidate => !seats.some(assignment => assignment.seat === candidate))
-        if (!seat) throw new HttpError(409, 'PANEL_FULL', 'The three judge places are filled. Remove a judge before adding another.')
+        const occupied = new Set(seats.map(assignment => assignment.seat))
+        const places = Array.from({ length: MAX_PANEL_SIZE }, (_, index) => index + 1)
+        const seat = places.find(candidate => !occupied.has(candidate))
+        if (seat === undefined) throw new HttpError(409, 'PANEL_FULL', 'This event already has 20 judges.')
         const judgeId = randomUUID()
-        const loginId = 'PR-' + randomBytes(6).toString('hex').toUpperCase()
+        const loginId = generateJudgeLoginId()
         const passwordHash = await bcrypt.hash(password, 12)
         await db.user.create({ data: { id: judgeId, loginId, displayName, passwordHash, role: 'JUDGE' } })
         await db.judgeAssignment.create({ data: { competitionId: event.id, judgeId, seat } })
@@ -166,16 +172,18 @@ export const feature: FeatureRegistration = {
       const actorId = principalOf(response).account.id
       const view = await changeSetup(request.params.eventId, async (db, event) => {
         const judgeId = read(z.uuid(), request.params.id)
-        const { displayName, password, active } = read(judgeChanges, request.body)
+        const { displayName, password, active, regenerateLoginId } = read(judgeChanges, request.body)
         const assignment = await db.judgeAssignment.findUnique({ where: { competitionId_judgeId: { competitionId: event.id, judgeId } } })
         if (!assignment) throw new HttpError(404, 'JUDGE_NOT_FOUND', 'This judge is unavailable.')
         const passwordHash = password ? await bcrypt.hash(password, 12) : undefined
-        await db.user.update({ where: { id: judgeId }, data: { displayName, passwordHash, active } })
-        if (passwordHash || active === false) await db.session.updateMany({
+        const loginId = regenerateLoginId ? generateJudgeLoginId() : undefined
+        await db.user.update({ where: { id: judgeId }, data: { displayName, passwordHash, active, loginId } })
+        if (passwordHash || loginId || active === false) await db.session.updateMany({
           where: { userId: judgeId, revokedAt: null }, data: { revokedAt: new Date() },
         })
-        await db.auditEvent.create({ data: { competitionId: event.id, actorId,
-          operation: active === false ? 'DISABLE_JUDGE' : active === true ? 'ENABLE_JUDGE' : passwordHash ? 'RESET_JUDGE_PASSWORD' : 'EDIT_JUDGE', reference: judgeId } })
+        const operation = loginId ? 'REGENERATE_JUDGE_LOGIN' : active === false ? 'DISABLE_JUDGE'
+          : active === true ? 'ENABLE_JUDGE' : passwordHash ? 'RESET_JUDGE_PASSWORD' : 'EDIT_JUDGE'
+        await db.auditEvent.create({ data: { competitionId: event.id, actorId, operation, reference: judgeId } })
         return readSetup(db, event)
       })
       response.json(setupSchema.parse(view))
@@ -184,10 +192,16 @@ export const feature: FeatureRegistration = {
     router.delete('/:eventId/judges/:id', async (request, response) => {
       const actorId = principalOf(response).account.id
       const view = await changeSetup(request.params.eventId, async (db, event) => {
-        assertSetup(event.status, 'Removing judges')
         const judgeId = read(z.uuid(), request.params.id)
-        const result = await db.judgeAssignment.deleteMany({ where: { competitionId: event.id, judgeId } })
-        if (!result.count) throw new HttpError(404, 'JUDGE_NOT_FOUND', 'This judge is unavailable.')
+        const where = { competitionId: event.id, judgeId }
+        const assignment = await db.judgeAssignment.findUnique({
+          where: { competitionId_judgeId: where },
+          select: { _count: { select: { ballots: { where: { status: 'SUBMITTED' } } } } },
+        })
+        if (!assignment) throw new HttpError(404, 'JUDGE_NOT_FOUND', 'This judge is unavailable.')
+        if (assignment._count.ballots) throw new HttpError(409, 'JUDGE_HAS_SCORES', 'This judge has submitted ballots and cannot be removed.')
+        await db.ballot.deleteMany({ where: { ...where, status: 'DRAFT' } })
+        await db.judgeAssignment.delete({ where: { competitionId_judgeId: where } })
         await db.user.deleteMany({ where: { id: judgeId, role: 'JUDGE', assignments: { none: {} }, auditEvents: { none: {} } } })
         await db.auditEvent.create({ data: { competitionId: event.id, actorId, operation: 'REMOVE_JUDGE', reference: judgeId } })
         return readSetup(db, event)

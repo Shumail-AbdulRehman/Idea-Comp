@@ -1,10 +1,4 @@
 .pr-setup-page { display: grid; gap: 24px; min-width: 0; }
-.pr-setup-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
-.pr-setup-title { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-.pr-setup-title h1 { font: 800 34px/1.1 var(--font-display); letter-spacing: -.01em; }
-.pr-setup-title p { color: var(--text-2); }
-.pr-setup-lock { display: flex; align-items: baseline; gap: 8px; color: var(--text-2); font-size: 14px; }
-.pr-setup-lock svg { flex: none; align-self: start; margin-top: 3px; }
 
 .pr-setup-head-actions,
 .pr-team-roster-toolbar,
@@ -17,8 +11,6 @@
 }
 .pr-setup-head-actions { flex: none; }
 .pr-setup-action-slot { display: contents; }
-.pr-setup-locked-action { display: grid; justify-items: end; gap: 4px; }
-.pr-setup-locked-action p { color: var(--text-2); font-size: 13px; text-align: end; }
 .pr-team-roster-toolbar { justify-content: space-between; gap: 12px; }
 .pr-team-search { position: relative; width: min(280px, 100%); }
 .pr-team-search svg {
@@ -69,15 +61,12 @@
 .pr-roster-team > a, .pr-roster-pitch { transition: color 180ms ease; }
 .pr-team-roster-row[data-inactive] .pr-roster-team > a { color: var(--text-2); }
 .pr-team-roster-row[data-inactive] .pr-roster-pitch { background: var(--canvas); }
-.pr-roster-actions, .pr-judge-seat-actions { display: flex; align-items: center; }
-.pr-roster-actions { gap: 4px; }
-.pr-judge-seat-actions { flex-wrap: wrap; gap: 8px; }
-.pr-roster-actions > .pr-button-default, .pr-judge-seat-actions > .pr-button-default {
+.pr-roster-actions { display: flex; align-items: center; gap: 4px; }
+.pr-roster-actions > .pr-button-default {
   padding-inline: 12px;
   min-height: 34px;
   font-size: 13px;
 }
-.pr-roster-actions > .pr-roster-toggle { width: 118px; flex: none; }
 .pr-roster-action-error { max-width: 24ch; margin-block-start: 4px; font-size: 13px; overflow-wrap: anywhere; }
 .pr-team-roster-empty, .pr-roster-empty { display: grid; justify-items: center; gap: 8px; padding: 40px 24px; text-align: center; }
 .pr-team-roster-empty h2, .pr-roster-empty h2 { font: 800 24px/1.15 var(--font-display); }
@@ -94,17 +83,52 @@
   color: var(--text-2);
 }
 
-.pr-judge-seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.pr-judge-seat { display: grid; align-content: start; gap: 12px; padding: 24px; overflow-wrap: anywhere; }
-.pr-seat-number { color: var(--text-3); font-size: 13px; font-weight: 650; }
-.pr-judge-seat h2 {
-  min-width: 0;
-  font: 800 24px/1.1 var(--font-display);
-  letter-spacing: -.01em;
+.pr-judge-capacity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.pr-judge-capacity p, .pr-judge-remove-reason { color: var(--text-2); font-size: 13px; }
+.pr-judge-table { width: 100%; text-align: start; border-collapse: collapse; }
+.pr-judge-table :is(th, td) { padding: 12px; text-align: start; }
+.pr-judge-table thead { color: var(--text-2); font-size: 13px; }
+.pr-judge-table tr > :first-child { padding-inline-start: 20px; }
+.pr-judge-table tr > :last-child { padding-inline-end: 20px; }
+.pr-judge-row { border-top: 1px solid var(--line); }
+.pr-judge-name > strong { display: block; margin-block-end: 4px; overflow-wrap: anywhere; }
+.pr-judge-name .pr-badge { font-weight: 650; }
+.pr-judge-credentials { width: 30%; }
+.pr-judge-ballots { width: 24%; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pr-judge-ballots progress {
+  appearance: none;
+  display: block;
+  width: min(100%, 140px);
+  height: 6px;
+  margin-block-start: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
 }
-.pr-judge-seat-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.pr-judge-seat[data-unassigned] { background: var(--canvas); border-style: dashed; }
-.pr-judge-seat[data-unassigned] h2 { color: var(--text-2); }
+.pr-judge-ballots progress::-webkit-progress-bar { border-radius: 999px; background: var(--line); }
+.pr-judge-ballots progress::-webkit-progress-value { border-radius: 999px; background: var(--ok); }
+.pr-judge-ballots progress::-moz-progress-bar { border-radius: 999px; background: var(--ok); }
+.pr-judge-ballot-label { display: none; }
+.pr-judge-actions { width: 24%; }
+.pr-judge-actions .pr-row-action-menu { width: max-content; }
+.pr-judge-remove-reason { margin-block-start: 4px; }
+.pr-row-action-menu { position: relative; }
+.pr-row-action-popover {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 2;
+  display: grid;
+  width: max-content;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.pr-row-action-popover[hidden] { display: none; }
+.pr-row-action-popover > .pr-button { width: 100%; justify-content: start; padding-inline: 12px; }
+
 .pr-setup-icon.pr-button-default, .pr-copy-id.pr-button-default {
   flex: none;
   min-width: 36px;
@@ -226,7 +250,6 @@
 .pr-setup-check { font-size: 14px; }
 .pr-setup-actions { justify-content: flex-end; }
 .pr-setup-actions p { color: var(--ok-ink); }
-.pr-setup-account-actions { display: grid; justify-items: start; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
 .pr-setup-back { justify-self: start; }
 .pr-team-members > p { margin-bottom: 12px; color: var(--text-2); font-size: 14px; }
 .pr-member-row {
@@ -252,22 +275,32 @@
   .pr-member-remove { margin-top: 25px; }
 }
 
-@media (min-width: 641px) {
-  .pr-judge-seat-heading > .pr-setup-icon.pr-button-default { min-height: 26px; }
-}
-
-@media (max-width: 900px) {
-  .pr-judge-seats { grid-template-columns: minmax(0, 1fr); }
-}
-
 @media (max-width: 640px) {
   .pr-setup-page { gap: 20px; }
-  .pr-setup-heading { flex-direction: column; align-items: stretch; gap: 16px; }
-  .pr-setup-title h1 { font-size: 28px; }
-  .pr-setup-head-actions > .pr-button,
-  .pr-setup-head-actions > .pr-setup-action-slot > .pr-button { flex: 1; }
-  .pr-setup-locked-action { justify-items: start; }
-  .pr-setup-locked-action p { text-align: start; }
+  .pr-setup-head-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    reading-flow: grid-rows;
+  }
+  .pr-setup-head-actions .pr-setup-action-slot > .pr-button { grid-row: 1; }
+  .pr-setup-page .pr-page-head-action .pr-setup-action-slot > .pr-button { width: 100%; }
+  .pr-judge-table, .pr-judge-table tbody { display: block; }
+  .pr-judge-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pr-judge-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px 14px; }
+  .pr-judge-row:first-child { border-top: 0; }
+  .pr-judge-table .pr-judge-row > :is(th, td) { width: auto; padding: 0; }
+  .pr-judge-credentials, .pr-judge-ballots { grid-column: 1 / -1; }
+  .pr-judge-ballot-label { display: inline; }
+  .pr-judge-actions { grid-column: 2; grid-row: 1; }
+  .pr-judge-actions .pr-row-action-menu { margin-inline-start: auto; }
+  .pr-judge-actions .pr-judge-remove-reason { max-width: 14ch; text-align: end; }
+  .pr-roster-actions > .pr-button-default { min-height: var(--target); }
   .pr-team-search { width: 100%; }
   .pr-team-search input[type='search'], .pr-setup-head-actions > .pr-button { min-height: var(--target); }
   .pr-team-roster-table, .pr-team-roster-table tbody { display: block; }
@@ -286,13 +319,8 @@
   .pr-roster-ballot-label { display: block; font-size: 12px; }
   .pr-roster-action-cell { grid-column: 2 / -1; }
   .pr-roster-actions { gap: 8px; }
-  .pr-roster-actions > .pr-button-default, .pr-judge-seat-actions > .pr-button-default,
   .pr-setup-icon.pr-button-default, .pr-copy-id.pr-button-default { min-height: var(--target); }
   .pr-setup-icon.pr-button-default, .pr-copy-id.pr-button-default { min-width: var(--target); }
-  .pr-judge-seat { gap: 8px; padding: 16px; }
-  .pr-judge-seats[data-all-unassigned] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .pr-judge-seats[data-all-unassigned] .pr-judge-seat { padding: 12px 8px; text-align: center; }
-  .pr-judge-seats[data-all-unassigned] .pr-judge-seat h2 { font: 650 13px/1.2 var(--font-ui); }
   .pr-judge-login-id { padding-block: 0; }
   .pr-setup-dialog-heading { padding-inline: 16px; }
   .pr-setup-dialog-body, .pr-setup-confirm.pr-dialog { padding: 16px; }

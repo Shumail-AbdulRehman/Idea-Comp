@@ -5,13 +5,13 @@ import type { DashboardData } from '@pitchrank/contracts/dashboard'
 import type { Standings } from '@pitchrank/contracts/standings'
 import { Button } from '../../shared/ui/button'
 import { Segmented } from '../../shared/ui/segmented'
+import { nameInitials } from '../../shared/ui/utils'
 import './leaderboard.css'
 
 type Standing = Standings['teams'][number]
 type Presenter = DashboardData['presenter']
 type Filter = 'all' | 'ranked' | 'awaiting'
 
-const panelSize = 3
 const pitchLabel = (pitch: number) => String(pitch).padStart(2, '0')
 
 function keepOrder(rows: Standing[], previous: Standing[]) {
@@ -50,9 +50,11 @@ function RankedRow({ team, panel, maximum, tied }: {
   const scores = panel.flatMap(judge => {
     const score = team.scores.find(ballot => ballot.judgeId === judge.id)?.score
     if (score?.state !== 'VISIBLE') return []
-    return <span key={judge.id} title={judge.name}>{judge.viewer ? 'You' : `J${judge.seat}`} <b>{score.points}</b></span>
+    return <span key={judge.id} title={judge.name}>
+      {judge.viewer ? 'You' : <><span className="sr-only">{judge.name}</span><span aria-hidden="true">{nameInitials(judge.name)}</span></>} <b>{score.points}</b>
+    </span>
   })
-  return <li className="pr-board-row" data-top-rank={rank <= 3 || undefined}>
+  return <li className="pr-board-row" data-top-rank={rank <= 3 || undefined} data-large-panel={panel.length > 7 || undefined}>
     <span className="pr-board-rank"><span className="sr-only">Rank </span>{rank}{tied && <small>tied</small>}</span>
     <div className="pr-board-team"><b>{team.name}</b><small title={team.project}>Pitch {pitchLabel(team.pitchOrder)} · {team.project}</small></div>
     <div className="pr-board-bar" aria-hidden="true"><span style={{ width: `${maximum ? total / maximum * 100 : 0}%` }} /></div>
@@ -73,20 +75,23 @@ function AwaitingCard({ team, panel, presenter }: {
   const viewerSubmitted = viewer && judgeStatuses.get(viewer.id) === 'VISIBLE'
   const onStage = presenter?.id === team.id
   const hasPitched = team.submitted > 0 || (presenter !== null && team.pitchOrder < presenter.pitchOrder)
-  return <li className="pr-board-awaiting-card">
+  const panelSize = panel.length
+  const compactCount = panelSize > 7
+  const ballotCount = `${team.submitted} of ${panelSize} in`
+  return <li className="pr-board-awaiting-card" data-wide-panel={panelSize > 4 || undefined}>
     <span className="pr-board-pitch"><span className="sr-only">Pitch </span>{pitchLabel(team.pitchOrder)}</span>
     <b>{team.name}</b>
-    <span className="pr-board-ballot-dots" role="img" aria-label={`${team.submitted} of ${panelSize} ballots in`}>
-      {Array.from({ length: panelSize }, (_, index) => {
-        const judge = panel.find(judge => judge.seat === index + 1)
-        const state = judge && judgeStatuses.get(judge.id)
-        return <span key={index} data-submitted={state === 'VISIBLE' || state === 'HIDDEN' || undefined} />
-      })}
-    </span>
-    <span className="pr-board-reason">{viewerSubmitted ? `${team.submitted} of ${panelSize} in`
+    {compactCount ? <span className="pr-board-reason">{ballotCount}</span>
+      : <span className="pr-board-ballot-dots" role="img" aria-label={`${team.submitted} of ${panelSize} ballots in`}>
+        {panel.map(judge => {
+          const state = judgeStatuses.get(judge.id)
+          return <span key={judge.id} data-submitted={state === 'VISIBLE' || state === 'HIDDEN' || undefined} />
+        })}
+      </span>}
+    {(!compactCount || !viewerSubmitted) && <span className="pr-board-reason pr-board-awaiting-reason">{viewerSubmitted ? ballotCount
       : onStage ? 'On stage now'
         : hasPitched ? <Link to={`/judge/evaluate/${team.id}`}>Your ballot is missing</Link>
-          : 'Not pitched yet'}</span>
+          : 'Not pitched yet'}</span>}
   </li>
 }
 
@@ -117,7 +122,7 @@ export function Leaderboard({ standings, presenter = null }: { standings: Standi
     <header className="pr-board-header">
       <div><h1>Leaderboard</h1><p>{standings.status === 'COMPLETED'
         ? 'Final. Judging has closed and every ballot is counted.'
-        : 'Provisional. A team is ranked once all three judges have submitted.'}</p></div>
+        : 'Provisional. A team is ranked once every judge has submitted.'}</p></div>
       <div className="pr-board-tally">
         <b>{submittedBallots}</b><span>of {expectedBallots} ballots in</span>
         <progress aria-label="Ballots submitted" value={submittedBallots} max={expectedBallots || 1} />
@@ -144,7 +149,7 @@ export function Leaderboard({ standings, presenter = null }: { standings: Standi
       </ul>
     </section>}
     {!ranked.length && !awaiting.length && <div className="pr-board-empty">
-      <p role="status">{search.trim() ? 'No teams match your search.' : filter === 'ranked' ? 'No teams have received all three ballots yet.' : filter === 'awaiting' ? 'No teams are awaiting ballots.' : 'No teams are on the leaderboard yet.'}</p>
+      <p role="status">{search.trim() ? 'No teams match your search.' : filter === 'ranked' ? 'No teams have received every ballot yet.' : filter === 'awaiting' ? 'No teams are awaiting ballots.' : 'No teams are on the leaderboard yet.'}</p>
       {(search || filter !== 'all') && <Button variant="quiet" onClick={() => { setSearch(''); setFilter('all') }}>Reset filters</Button>}
     </div>}
   </div>

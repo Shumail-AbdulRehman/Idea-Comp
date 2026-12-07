@@ -86,7 +86,7 @@ test('the Judges tab explains event-specific judge IDs and offers the first assi
   await expect(main.getByRole('heading', { name: 'Judges for ' + nextEvent.name, level: 1, exact: true })).toBeVisible()
   await expect(main.getByText("Each event has its own judges. Judge IDs from other events don't work here.", { exact: true })).toBeVisible()
   await expect(main.getByRole('heading', { name: 'No judges yet', exact: true })).toBeVisible()
-  await expect(main.getByRole('article')).toHaveCount(3)
+  await expect(main.getByText('0 of 20 judges', { exact: true })).toBeVisible()
   const addJudge = main.getByRole('button', { name: 'Add judge', exact: true })
   await expect(addJudge).toHaveCount(1)
   await expect(addJudge).toBeEnabled()
@@ -104,7 +104,7 @@ test('organizer pages fit three viewport widths and only the event tabs scroll s
   ] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title, level: 1, exact: true })).toBeVisible()
-    await captureLayouts(page, capture, 'output/nav-redesign/85')
+    await captureLayouts(page, capture, 'output/judge-panels/97/navigation')
   }
 
   await page.setViewportSize({ width: 390, height: 844 })

@@ -19,8 +19,13 @@ describe('judge dashboard contract', () => {
     expect(dashboardSchema.safeParse({ ...dashboard, progress: { ...dashboard.progress, untouched: 15 } }).success).toBe(false)
   })
 
+  it('accepts a full panel and rejects a panel of 21', () => {
+    expect(dashboardSchema.safeParse({ ...dashboard, viewer: { ...dashboard.viewer, seat: 20, panelSize: 20 } }).success).toBe(true)
+    expect(dashboardSchema.safeParse({ ...dashboard, viewer: { ...dashboard.viewer, panelSize: 21 } }).success).toBe(false)
+  })
+
   it('rejects a judge outside the panel or a role other than judge', () => {
-    expect(dashboardSchema.safeParse({ ...dashboard, viewer: { ...dashboard.viewer, seat: 4 } }).success).toBe(false)
+    expect(dashboardSchema.safeParse({ ...dashboard, viewer: { ...dashboard.viewer, seat: 21 } }).success).toBe(false)
     expect(dashboardSchema.safeParse({ ...dashboard, viewer: { ...dashboard.viewer, role: 'ORGANIZER' } }).success).toBe(false)
   })
 })

@@ -1,6 +1,6 @@
 # Spec 93 — Judges and Teams screens
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 91, Spec 92
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -32,7 +32,18 @@ Keep the current look exactly: same tokens, type, colours, radii (see `DESIGN-SY
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/features/organizer-setup/setup.test.tsx` passes, covering: 7 judges render as 7 rows with no "Seat" text; Add judge is shown during Judging and hidden at 20 with "20 of 20 judges"; a judge with submitted ballots shows the removal reason; a team row has Edit plus a menu with Deactivate and Delete. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/features/organizer-setup/setup.test.tsx` passes, covering: 7 judges render as 7 rows with no "Seat" text; Add judge is shown during Judging and hidden at 20 with "20 of 20 judges"; a judge with submitted ballots shows the removal reason; a team row has Edit plus a menu with Deactivate and Delete. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — 43 focused roster and configuration tests and 356 full-suite tests passed. Typecheck, lint and build passed. The login regeneration action required extending the existing judge PATCH and setup contract. Verified six responsive page captures and both phone menus under output/judge-panels/93/ against the Nav Redesign baseline. Verified Escape and the team delete dialog in Chrome.
+
+| Finding | Fix |
+| --- | --- |
+| Three seat cards crowded the account controls and could hide judges | Used a roster with masked IDs, ballot progress and a row actions disclosure. Menu content mounts on demand. |
+| Submitted ballots prevented removal without an explanation in the roster | Displayed the reason on the row, including ballots for inactive teams. |
+| Team row actions competed with the roster information | Kept Edit visible and moved activation and deletion into the disclosure. |
+| Import CSV took the first position in the phone page head | Moved the full-width Add team above the import action. Verified the updated captures at all three widths. |

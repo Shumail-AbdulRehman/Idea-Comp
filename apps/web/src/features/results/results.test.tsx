@@ -5,6 +5,7 @@ import type { EventSummary } from '@pitchrank/contracts/events'
 import type { Results } from '@pitchrank/contracts/results'
 import { MemoryRouter, useLocation, useRoutes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { FinalResults } from './results'
 import { resultsCsv, resultsCsvFilename } from './results-csv'
 import { eventPaths } from '../organizer-event/event-api'
 import { routes } from './route'
@@ -26,6 +27,7 @@ const final: Results = {
   ].map(({ scores, ...team }, index) => ({
     ...team,
     id: 'af671bee-a624-44e9-8001-00000000003' + index,
+    average: Number((team.total / panel.length).toFixed(1)),
     percentage: team.total / 165 * 100,
     judgeTotals: panel.map((judge, index) => ({ judgeId: judge.id, total: scores[index]! })).reverse(),
   })),
@@ -158,7 +160,7 @@ describe('Organizer results', () => {
 
     const table = within(screen.getByRole('table', { name: 'Full standings' }))
     expect(table.getAllByRole('columnheader').map(element => element.textContent)).toEqual([
-      'Rank', 'Team', ...panel.map(judge => judge.name), 'Total', '%',
+      'Rank', 'Team', ...panel.map(judge => judge.name), 'Total', 'Avg / judge', '%',
     ])
     const rows = table.getAllByRole('row').slice(1)
     expect(rows.map(row => within(row).getByRole('rowheader').textContent)).toEqual([
@@ -166,20 +168,42 @@ describe('Organizer results', () => {
     ])
     expect(table.getAllByText('tied')).toHaveLength(2)
     const scores = rows.map(row => within(row).getAllByRole('cell').slice(1).map(cell => cell.textContent))
-    expect(scores[0]).toEqual(['43', '45', '44', '132', '80.0'])
+    expect(scores[0]).toEqual(['43', '45', '44', '132', '44.0', '80.0'])
     const csvRows = resultsCsv(final).trimEnd().split('\r\n').slice(1)
     expect(csvRows).toHaveLength(rows.length)
-    expect(csvRows.map(row => row.split(',').slice(-5).map(cell => cell.replaceAll('"', '')))).toEqual(scores)
+    expect(csvRows.map(row => row.split(',').slice(-6).map(cell => cell.replaceAll('"', '')))).toEqual(scores)
 
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
     fireEvent.click(screen.getByRole('button', { name: 'Print' }))
     expect(print).toHaveBeenCalledOnce()
   })
 
+  it('shows seven named judge totals, the average column and CSV average', () => {
+    const expanded = Array.from({ length: 7 }, (_, index) => ({
+      id: 'judge-' + index, name: `Panelist ${index + 1}`, seat: index + 1,
+    }))
+    const result: Results = {
+      ...final, panel: expanded, maximum: 385,
+      teams: [{
+        ...final.teams[0]!, total: 303, average: 43.3, percentage: 303 / 385 * 100,
+        judgeTotals: expanded.map((judge, index) => ({ judgeId: judge.id, total: 40 + index + Number(index > 4) })),
+      }],
+    }
+    render(<FinalResults results={result} />)
+    const table = within(screen.getByRole('table', { name: 'Full standings' }))
+    expect(table.getAllByRole('columnheader').slice(2, 9).map(cell => cell.textContent)).toEqual(expanded.map(judge => judge.name))
+    expect(table.getByRole('columnheader', { name: 'Avg / judge' })).toBeDefined()
+    const cells = table.getAllByRole('cell')
+    expect(cells.slice(1, 8).map(cell => cell.textContent)).toEqual(['40', '41', '42', '43', '44', '46', '47'])
+    expect(cells[9]?.textContent).toBe('43.3')
+    expect(screen.getByText('43.3 avg / judge')).toBeDefined()
+    expect(resultsCsv(result).split('\r\n')[0]).toContain('"Total","Avg / judge","Percentage"')
+  })
+
   it('escapes commas, quotes and multiline fields and protects formula-like cells', () => {
     const team = final.teams[0]!
     expect(resultsCsv({ ...final, teams: [team] })).toContain(
-      '1,3,"FieldSense, Inc.","A ""field"" monitor",43,45,44,132,"80.0"\r\n',
+      '1,3,"FieldSense, Inc.","A ""field"" monitor",43,45,44,132,"44.0","80.0"\r\n',
     )
     expect(resultsCsv({
       ...final,

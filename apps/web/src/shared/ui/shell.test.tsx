@@ -39,7 +39,10 @@ describe('Organizer shell', () => {
     const bar = within(screen.getByRole('banner'))
     const globalNav = within(bar.getByRole('navigation', { name: 'Organizer workspace' }))
     expect(globalNav.getAllByRole('link').map(link => link.textContent)).toEqual(['Events'])
-    expect(globalNav.getByRole('link', { name: 'Events' }).hasAttribute('aria-current')).toBe(false)
+    const events = globalNav.getByRole('link', { name: 'Events' })
+    expect(events.hasAttribute('aria-current')).toBe(false)
+    expect(events.classList.contains('pr-button-secondary')).toBe(true)
+    expect(events.querySelector('svg[aria-hidden="true"]')).toBeTruthy()
     expect(bar.getByRole('link', { name: 'PitchRank' }).getAttribute('href')).toBe(eventsPath)
     const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
     expect(crumbs.getByRole('link', { name: 'Events' }).getAttribute('href')).toBe(eventsPath)
@@ -50,7 +53,9 @@ describe('Organizer shell', () => {
     )
     expect(nav.getByRole('link', { name: 'Criteria', current: 'page' })).toBeDefined()
     expect(screen.getByText('Spring cohort')).toBeDefined()
-    expect(screen.getByText('Current event')).toBeDefined()
+    const title = within(screen.getAllByText('Health-Tech Sprint').find(element => element.tagName === 'STRONG')!.parentElement!)
+    expect(title.getByText('Current event')).toBeDefined()
+    expect(title.getByRole('status').textContent).toBe('Setup')
     expect(screen.getByRole('status').textContent).toBe('Setup')
     expect(screen.getByRole('status').classList.contains('pr-badge-neutral')).toBe(true)
   })
@@ -62,7 +67,7 @@ describe('Organizer shell', () => {
       </WorkspaceShell>
     </MemoryRouter>)
 
-    expect(screen.getByRole('link', { name: 'Events', current: 'page' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Events', current: 'page' }).classList.contains('pr-button-primary')).toBe(true)
     expect(screen.queryByRole('status')).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
     expect(screen.queryByRole('navigation', { name: 'Event workspace' })).toBeNull()
@@ -83,7 +88,8 @@ describe('Judge shell', () => {
     expect(screen.getByText('RIXON 26')).toBeDefined()
     expect(screen.getByText('Software entry')).toBeDefined()
     expect(screen.getByText('Amira Reyes')).toBeDefined()
-    expect(screen.getByText('Judge 1')).toBeDefined()
+    expect(screen.getByText('Judge')).toBeDefined()
+    expect(screen.queryByText('Judge 1')).toBeNull()
   })
 
   it('keeps Teams current on a team brief', () => {

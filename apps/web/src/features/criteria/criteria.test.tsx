@@ -43,8 +43,8 @@ function expectWrite(path: string, method: string, body?: unknown) {
   }))
 }
 
-async function openPage() {
-  render(<QueryClientProvider client={client}><CriteriaPage eventId={eventId} csrfToken={csrfToken} /></QueryClientProvider>)
+async function openPage(panelSize = 3) {
+  render(<QueryClientProvider client={client}><CriteriaPage eventId={eventId} csrfToken={csrfToken} panelSize={panelSize} /></QueryClientProvider>)
   await screen.findByRole('heading', { name: 'Criteria' })
 }
 
@@ -86,6 +86,12 @@ describe('criteria editor', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Move Problem and market up' })).toBeEnabled())
     expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Buyer profile')
     expectWrite(endpoint + '/order', 'PUT', { criterionIds: reordered.map(criterion => criterion.id) })
+  })
+
+  it('scales the team maximum with the current panel size', async () => {
+    respond(view())
+    await openPage(7)
+    expect(screen.getByRole('status')).toHaveTextContent('A team can reach 385 with 7 judges')
   })
 
   it('saves the selected highest score and refreshes the maximum', async () => {

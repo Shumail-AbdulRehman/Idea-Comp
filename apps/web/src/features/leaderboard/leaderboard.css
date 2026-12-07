@@ -97,7 +97,6 @@
 }
 .pr-board-judge-points { grid-area: points; flex-wrap: wrap; }
 .pr-board-judge-points b, .pr-board-score-values b { color: var(--text); font-weight: 650; }
-.pr-board-score-details { display: none; }
 .pr-board-total { grid-area: total; text-align: end; }
 .pr-board-total b { font: 800 24px/1 var(--font-display); }
 .pr-board-total small { display: block; color: var(--text-3); font-size: 12px; }
@@ -126,6 +125,8 @@
 .pr-board-ballot-dots { display: flex; gap: 4px; }
 .pr-board-ballot-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
 .pr-board-ballot-dots [data-submitted] { background: var(--ok); }
+.pr-board-awaiting-card[data-wide-panel] { grid-template-columns: auto minmax(0, 1fr) auto; }
+.pr-board-awaiting-card[data-wide-panel] .pr-board-awaiting-reason { grid-column: 2 / -1; }
 .pr-board-reason { color: var(--text-2); font-size: 12px; }
 .pr-board-reason a { display: inline-flex; align-items: center; min-height: 36px; color: var(--warn-ink); font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
 .pr-board-empty { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text-2); }
@@ -136,25 +137,35 @@
     grid-template-areas: 'rank team bar total';
   }
   .pr-board-judge-points { display: none; }
-  .pr-board-score-details, .pr-board-score-details::details-content { display: contents; }
-  .pr-board-score-details:not([open]) .pr-board-score-values { display: none; }
-  .pr-board-score-details summary {
-    grid-area: total;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    min-height: var(--control);
-    padding-inline: 8px;
-    border-radius: var(--r-sm);
-    color: var(--text-3);
-    cursor: pointer;
-    list-style: none;
-  }
-  .pr-board-score-details summary::-webkit-details-marker { display: none; }
-  .pr-board-score-details summary:hover { color: var(--text); }
-  .pr-board-score-details[open] svg { transform: rotate(180deg); }
-  .pr-board-score-values { grid-column: 2 / -1; flex-wrap: wrap; }
 }
+
+@media (width > 1100px) {
+  .pr-board-row:not([data-large-panel]) .pr-board-score-details,
+  .pr-board-row[data-large-panel] .pr-board-judge-points { display: none; }
+  .pr-board-row[data-large-panel] {
+    grid-template-columns: 56px minmax(0, 1.1fr) minmax(0, 1.3fr) 88px;
+    grid-template-areas: 'rank team bar total';
+  }
+}
+
+.pr-board-score-details, .pr-board-score-details::details-content { display: contents; }
+.pr-board-score-details:not([open]) .pr-board-score-values { display: none; }
+.pr-board-score-details summary {
+  grid-area: total;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-height: var(--control);
+  padding-inline: 8px;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  cursor: pointer;
+  list-style: none;
+}
+.pr-board-score-details summary::-webkit-details-marker { display: none; }
+.pr-board-score-details summary:hover { color: var(--text); }
+.pr-board-score-details[open] svg { transform: rotate(180deg); }
+.pr-board-score-values { grid-column: 2 / -1; flex-wrap: wrap; }
 
 @media (width < 640px) {
   .pr-board { gap: 20px; }
@@ -175,5 +186,5 @@
 
 @media (width < 360px) {
   .pr-board-awaiting-card { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .pr-board-reason { grid-column: 2 / -1; }
+  .pr-board-awaiting-reason { grid-column: 2 / -1; }
 }

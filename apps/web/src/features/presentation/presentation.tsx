@@ -1,11 +1,13 @@
 import { ArrowRight, Check, ChevronLeft, LockKeyhole } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { LifecycleCommand, Presentation, PresenterCommand } from '@pitchrank/contracts/lifecycle'
 import { Badge } from '../../shared/ui/badge'
 import { Button } from '../../shared/ui/button'
 import { Panel } from '../../shared/ui/panel'
+import { PageHead } from '../../shared/ui/page-head'
+import { nameInitials } from '../../shared/ui/utils'
 import { Segmented } from '../../shared/ui/segmented'
 import { Toast } from '../../shared/ui/toast'
 import { eventPaths } from '../organizer-event/event-api'
@@ -18,10 +20,9 @@ type Team = Presentation['teams'][number]
 type BallotRow = { team: Team; submittedBy: Set<string>; onStage: boolean; pitched: boolean }
 type Dialog = LifecycleCommand['action'] | 'jump'
 
-const judgeCount = 3
 const actionLabel = { start: 'Start judging', close: 'Close judging', reopen: 'Reopen judging', jump: 'Jump to a team' }
 const actionDescription = {
-  start: 'Judges can begin scoring. The judge panel and criterion order and point values will be locked.',
+  start: 'Judges can begin scoring. Criterion order and point values will be locked.',
   close: 'All ballots are submitted. Closing judging makes the standings final and opens Results.',
   reopen: 'Presentation controls will be available again. Submitted evaluations stay final.',
 }
@@ -38,21 +39,23 @@ function PitchNumber({ team }: { team: Team }) {
   return <span className="pr-control-pitch">{formatPitch(team.pitchOrder)}</span>
 }
 
-function JudgeProgress({ judges, rows, submitted, required }: Pick<Presentation, 'judges' | 'submitted' | 'required'> & { rows: BallotRow[] }) {
-  return <Panel className="pr-control-card" heading="Judges"
-    action={<p className="pr-control-muted">{submitted} of {required} ballots in</p>}>
+function JudgeProgress({ judges, rows }: Pick<Presentation, 'judges'> & { rows: BallotRow[] }) {
+  const scrollable = judges.length > 8
+  return <Panel className="pr-control-card" heading="Judges">
     {judges.length === 0 && <p className="pr-control-muted">Assign judges to track their ballots here.</p>}
-    <ul className="pr-control-judge-list">
+    <ul className="pr-control-judge-list" data-scrollable={scrollable || undefined}
+      tabIndex={scrollable ? 0 : undefined} aria-label="Judge ballot progress">
       {judges.map(judge => {
         const done = rows.filter(row => row.submittedBy.has(judge.id)).length
         const owed = rows.filter(row => row.pitched && !row.submittedBy.has(judge.id))
         return <li key={judge.id} className="pr-control-judge">
-          <div className="pr-control-judge-name"><strong>{judge.name}</strong><small>Seat {judge.seat}</small></div>
+          <strong className="pr-control-judge-name">{judge.name}</strong>
           <progress className="pr-control-meter" value={done} max={rows.length || 1}
             aria-label={'Submissions by ' + judge.name} />
           <span className="pr-control-judge-total"><strong>{done}</strong>/{rows.length}</span>
-          <Badge className="pr-control-judge-flag" tone={owed.length ? 'warn' : 'ok'}>
-            {owed.length ? 'Owes ' + owed.map(({ team }) => formatPitch(team.pitchOrder)).join(', ') : 'Up to date'}
+          <Badge className="pr-control-judge-flag" tone={owed.length ? 'warn' : 'ok'}
+            title={owed.length ? 'Pitches ' + owed.map(({ team }) => formatPitch(team.pitchOrder)).join(', ') : undefined}>
+            {owed.length ? 'Owes ' + owed.length : 'Up to date'}
           </Badge>
         </li>
       })}
@@ -62,7 +65,7 @@ function JudgeProgress({ judges, rows, submitted, required }: Pick<Presentation,
 
 function BallotMatrix({ judges, rows }: { judges: Presentation['judges']; rows: BallotRow[] }) {
   const [filter, setFilter] = useState<'all' | 'missing'>('all')
-  const visibleRows = filter === 'missing' ? rows.filter(row => row.submittedBy.size < judgeCount) : rows
+  const visibleRows = filter === 'missing' ? rows.filter(row => row.submittedBy.size < judges.length) : rows
   return <Panel className="pr-control-card pr-control-matrix" heading="Ballot matrix"
     action={<Segmented label="Filter ballot matrix" options={matrixFilters} value={filter} onChange={setFilter} />}>
     {visibleRows.length ? <>
@@ -72,12 +75,11 @@ function BallotMatrix({ judges, rows }: { judges: Presentation['judges']; rows: 
         <li><span className="pr-control-ballot" data-status="not-yet" aria-hidden="true" />Not yet</li>
       </ul>
       <div className="pr-control-matrix-scroll" role="region" aria-label="Ballot matrix table" tabIndex={0}>
-        <table>
+        <table style={{ '--matrix-judges': judges.length } as CSSProperties}>
           <thead><tr>
             <th scope="col">Pitch</th>
             {judges.map(judge => <th scope="col" key={judge.id} aria-label={judge.name} title={judge.name}>
-              <span className="pr-control-matrix-judge" aria-hidden="true">{judge.name.split(/\s+/).find(part => part && !part.endsWith('.')) ?? judge.name}</span>
-              <span className="pr-control-matrix-seat" aria-hidden="true">Seat {judge.seat}</span>
+              <span aria-hidden="true">{nameInitials(judge.name)}</span>
             </th>)}
             <th scope="col" aria-label="Ballots in">In</th>
           </tr></thead>
@@ -95,7 +97,7 @@ function BallotMatrix({ judges, rows }: { judges: Presentation['judges']; rows: 
                 </span>
               </td>
             })}
-            <td className={submittedBy.size === judgeCount ? 'pr-control-ballot-complete' : undefined}>{submittedBy.size}/{judgeCount}</td>
+            <td className={judges.length > 0 && submittedBy.size === judges.length ? 'pr-control-ballot-complete' : undefined}>{submittedBy.size}/{judges.length}</td>
           </tr>)}</tbody>
         </table>
       </div>
@@ -122,7 +124,7 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
   const previous = view.teams[currentIndex - 1]
   const next = view.teams[currentIndex + 1]
   const outstanding = view.required - view.submitted
-  const hasPanelAndTeams = view.judges.length === judgeCount && view.teams.length > 0
+  const hasPanelAndTeams = view.judges.length > 0 && view.teams.length > 0
   const canClose = open && hasPanelAndTeams && view.required > 0 && outstanding === 0
   const canConfirm = { start: setup, close: canClose, reopen: view.status === 'COMPLETED' }
   const rows: BallotRow[] = view.teams.map((team, index) => ({
@@ -131,7 +133,7 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
     onStage: index === currentIndex,
     pitched: index < currentIndex,
   }))
-  const waitingToPitch = rows.filter(row => !row.pitched && row.submittedBy.size < judgeCount).length
+  const waitingToPitch = rows.filter(row => !row.pitched && row.submittedBy.size < view.judges.length).length
 
   async function execute(command: Command) {
     if (busy) return null
@@ -170,10 +172,14 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
   }
 
   return <>
-    <header className="pr-control-heading">
-      <h1>Control room</h1>
-      <p>Run the stage and track submitted ballots.</p>
-    </header>
+    <PageHead title="Control room" help="Run the stage and track submitted ballots."
+      action={setup
+        ? <Button size="large" disabled={busy} onClick={() => showDialog('start')}>Start judging</Button>
+        : view.status === 'COMPLETED'
+          ? <Button size="large" asChild><Link to={eventPaths(view.competitionId).results}>
+            View Results <ArrowRight size={16} aria-hidden="true" />
+          </Link></Button>
+          : undefined} />
     <Panel className="pr-control-stage" data-open={open || undefined} padded={false} aria-label="Stage console">
       <div className="pr-control-stage-now">
         {current && <p className="pr-control-stage-cue"><span aria-hidden="true" />On stage · Pitch {formatPitch(current.pitchOrder)} of {view.teams.length}</p>}
@@ -213,26 +219,28 @@ export function PresentationPage({ view, send }: { view: Presentation; send: (co
     </Panel>
     {error && !dialog && <p role="alert" className="pr-control-error">{error}</p>}
     <div className="pr-control-overview">
-      <JudgeProgress judges={view.judges} rows={rows} submitted={view.submitted} required={view.required} />
-      {setup ? <Panel className="pr-control-card pr-control-close" heading="Judging session">
-        <p>Open scorecards for this event’s judges.</p>
-        <Button size="large" disabled={busy}
-          onClick={() => showDialog('start')}>Start judging</Button>
-      </Panel> : open ? <Panel className="pr-control-card pr-control-close" heading="Close judging">
-        {canClose ? <p>All {view.required} ballots are in. Closing makes the standings final and opens Results.</p> :
-          <p><strong>{outstanding} {outstanding === 1 ? 'ballot' : 'ballots'}</strong> {outstanding === 1 ? 'is' : 'are'} still missing. Closing unlocks when every team has three.</p>}
-        <Button variant={canClose ? 'primary' : 'secondary'} size="large" disabled={busy || !canClose} aria-describedby={canClose ? undefined : lockReasonId}
-          onClick={() => showDialog('close')}>Close judging</Button>
-        {!canClose && <p className="pr-control-lock-reason" id={lockReasonId}><LockKeyhole size={14} aria-hidden="true" />
-          {!hasPanelAndTeams ? 'Closing requires three judges and at least one team.' : current && waitingToPitch > 0
-            ? waitingToPitch + (waitingToPitch === 1 ? ' team hasn’t' : ' teams haven’t') + ' finished pitching.'
-            : 'Waiting for the remaining ballots.'}
-        </p>}
-      </Panel> : <Panel className="pr-control-card pr-control-close" heading="Judging closed">
-        <p>All {view.submitted} ballots are in. The final standings are available in Results.</p>
-        <Button size="large" asChild><Link to={eventPaths(view.competitionId).results}>View Results <ArrowRight size={16} aria-hidden="true" /></Link></Button>
-        <Button variant="secondary" disabled={busy} onClick={() => showDialog('reopen')}>Reopen judging</Button>
-      </Panel>}
+      <Panel className="pr-control-card pr-control-ballots" aria-label="Ballot progress">
+        <h2><strong>{view.submitted}</strong> of {view.required} ballots in</h2>
+        <progress className="pr-control-meter" value={view.submitted} max={view.required || 1}
+          aria-label="Event ballots submitted" />
+        {setup && <p className="pr-control-muted">Add at least one judge, one active team and one criterion to start judging.</p>}
+        {open && <>
+          <Button variant={canClose ? 'primary' : 'secondary'} size="large" disabled={busy || !canClose}
+            aria-describedby={canClose ? undefined : lockReasonId} onClick={() => showDialog('close')}>Close judging</Button>
+          {canClose ? <p className="pr-control-muted">Closing makes the standings final and opens Results.</p>
+            : <p className="pr-control-lock-reason" id={lockReasonId}><LockKeyhole size={14} aria-hidden="true" />
+              {!hasPanelAndTeams ? 'Closing requires at least one judge and one active team.'
+                : `${outstanding} ${outstanding === 1 ? 'ballot is' : 'ballots are'} still missing. ${current && waitingToPitch > 0
+                  ? waitingToPitch + (waitingToPitch === 1 ? ' team hasn’t' : ' teams haven’t') + ' finished pitching.'
+                  : 'Every judge must submit for every active team.'}`}
+            </p>}
+        </>}
+        {view.status === 'COMPLETED' && <>
+          <p className="pr-control-muted">Judging closed. The final standings are available in Results.</p>
+          <Button variant="secondary" disabled={busy} onClick={() => showDialog('reopen')}>Reopen judging</Button>
+        </>}
+      </Panel>
+      <JudgeProgress judges={view.judges} rows={rows} />
     </div>
     <BallotMatrix judges={view.judges} rows={rows} />
     <dialog ref={modal} className="pr-control-dialog" aria-labelledby={dialogTitleId}

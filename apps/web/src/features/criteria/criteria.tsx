@@ -11,6 +11,7 @@ import { Badge } from '../../shared/ui/badge'
 import { Button } from '../../shared/ui/button'
 import { LoadingPage } from '../../shared/ui/loading'
 import { Panel } from '../../shared/ui/panel'
+import { PageHead } from '../../shared/ui/page-head'
 import { eventSummaryKey, eventsListKey } from '../organizer-event/event-api'
 import { ReadingState } from '../session/judge-frame'
 import './criteria.css'
@@ -19,7 +20,6 @@ const pointOptions = Array.from(
   { length: MAX_CRITERION_MAX_POINTS - MIN_CRITERION_MAX_POINTS + 1 },
   (_, index) => MIN_CRITERION_MAX_POINTS + index,
 )
-const panelSize = 3
 const defaultMaxPoints = 5
 
 type CriterionWrite =
@@ -151,7 +151,7 @@ const headings = {
   none: 'These criteria were used to score this completed event.',
 }
 
-export function CriteriaPage({ eventId, csrfToken }: { eventId: string; csrfToken: string }) {
+export function CriteriaPage({ eventId, csrfToken, panelSize }: { eventId: string; csrfToken: string; panelSize: number }) {
   const path = '/organizer/criteria/' + encodeURIComponent(eventId)
   const queryKey = ['organizer-criteria', eventId]
   const client = useQueryClient()
@@ -275,15 +275,11 @@ export function CriteriaPage({ eventId, csrfToken }: { eventId: string; csrfToke
   </Button>
 
   return <>
-    <header className="pr-criteria-head">
-      <h1>Criteria</h1>
-      {hasCriteria && <p>{headings[editable]}</p>}
-      {hasCriteria && addAction}
-    </header>
+    <PageHead title="Criteria" help={hasCriteria && headings[editable]} action={hasCriteria && addAction} />
     {hasCriteria && <div ref={totals} className="pr-criteria-totals" role="status" aria-atomic="true">
       <span><strong>{criteria.length}</strong> {criteria.length === 1 ? 'criterion' : 'criteria'}</span>
       <span>Each judge scores out of <strong data-score-total>{maximumPerJudge}</strong></span>
-      <span>A team can reach <strong data-score-total>{maximumPerJudge * panelSize}</strong> with {panelSize} judges</span>
+      <span>A team can reach <strong data-score-total>{maximumPerJudge * panelSize}</strong> with {panelSize} {panelSize === 1 ? 'judge' : 'judges'}</span>
       {editable === 'wording' && <Badge><Lock size={13} aria-hidden="true" /> Points locked</Badge>}
       {reordering && <span>Saving order…</span>}
     </div>}

@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { expect, test as base } from '@playwright/test'
-import type { APIRequestContext, Browser, BrowserContext, Page } from '@playwright/test'
+import type { APIRequestContext, Browser, BrowserContext, Locator, Page } from '@playwright/test'
 import bcrypt from 'bcrypt'
 import { Client } from 'pg'
 import { ballots, criteria, event, judges, nextEvent, organizer, organizerEventPath, presenter, teams } from './data'
@@ -175,7 +175,13 @@ export const test = base.extend<TestOptions, WorkerFixtures>({
   }, { auto: true }],
 })
 
-export async function captureLayouts(page: Page, name: string, output = 'output/ui-redesign/e2e-layouts') {
+export async function openRowActions(row: Locator, name: string) {
+  const trigger = row.getByRole('button', { name: 'Actions for ' + name, exact: true })
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+}
+
+export async function captureLayouts(page: Page, name: string, output = 'output/judge-panels/97/redesign') {
   await mkdir(output, { recursive: true })
   const original = page.viewportSize()
   try {

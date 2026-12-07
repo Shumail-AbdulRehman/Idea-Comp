@@ -66,7 +66,7 @@ async function withRoster(
   const storage = createStorage(databaseUrl!)
   const rollback = new Error('Roll back roster test data')
   try {
-    await storage.serializable(async db => {
+    await storage.prisma.$transaction(async db => {
       const event = await db.competition.create({ data: { id: randomUUID(), slug: randomUUID(), name: 'Test event', status } })
       const organizer = await db.user.create({
         data: { email: randomUUID() + '@example.test', displayName: 'Organizer', role: 'ORGANIZER', passwordHash: 'unused' },
@@ -110,7 +110,7 @@ async function withRoster(
         await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
       }
       throw rollback
-    })
+    }, { isolationLevel: 'Serializable', timeout: 45_000 })
   } catch (error) {
     if (error !== rollback) throw error
   } finally {
@@ -212,20 +212,83 @@ describe.skipIf(!databaseUrl)('event roster API', () => {
     })
   })
 
-  it('locks CSV preview, import, and adding or removing judges after judging starts', async () => {
-    await withRoster('JUDGING', async (db, eventId, request) => {
-      const judgeId = await addJudge(db, eventId, 1)
+  it('keeps CSV preview and import locked after judging starts', async () => {
+    await withRoster('JUDGING', async (_db, eventId, request) => {
       const setupOnly = [
         ['POST', '/csv/preview', 'CSV preview', { csv }],
         ['POST', '/csv/import', 'CSV import', { csv }],
-        ['POST', '/judges', 'Adding judges', judgeInputData],
-        ['DELETE', `/judges/${judgeId}`, 'Removing judges'],
       ] as const
       for (const [method, path, action, body] of setupOnly) {
         expect(await request(method, `/${eventId}${path}`, body)).toEqual({
           status: 409, body: { error: { code: 'CONFIGURATION_LOCKED', message: `${action} is locked after judging starts.` } },
         })
       }
+    })
+  })
+
+  it('allocates the 20 seats, refuses another judge and reuses the lowest free seat', { timeout: 45_000 }, async () => {
+    await withRoster('SETUP', async (_db, eventId, request) => {
+      const path = `/${eventId}/judges`
+      let judgeToRemove: string | undefined
+      for (let seat = 1; seat <= 20; seat++) {
+        const response = await request('POST', path, { ...judgeInputData, displayName: `Panelist ${seat}` })
+        expect(response.status).toBe(201)
+        const judges = setupSchema.parse(response.body).judges
+        expect(judges).toHaveLength(seat)
+        expect(judges.at(-1)).toMatchObject({ seat, displayName: `Panelist ${seat}` })
+        if (seat === 4) judgeToRemove = judges.at(-1)!.id
+      }
+      expect(await request('POST', path, judgeInputData)).toEqual({
+        status: 409, body: { error: { code: 'PANEL_FULL', message: 'This event already has 20 judges.' } },
+      })
+      expect((await request('DELETE', `${path}/${judgeToRemove}`)).status).toBe(200)
+      const replacement = await request('POST', path, { ...judgeInputData, displayName: 'Replacement' })
+      expect(replacement.status).toBe(201)
+      expect(setupSchema.parse(replacement.body).judges[3]).toMatchObject({ seat: 4, displayName: 'Replacement' })
+    })
+  })
+
+  it('adds judges during judging and removes only judges without submitted ballots', async () => {
+    await withRoster('JUDGING', async (db, eventId, request) => {
+      const team = await db.team.create({ data: { competitionId: eventId, name: 'Team', project: 'Project', pitchOrder: 1, active: false } })
+      const submittedJudge = await addJudge(db, eventId, 1)
+      const path = `/${eventId}/judges`
+      const added = await request('POST', path, judgeInputData)
+      expect(added.status).toBe(201)
+      const [first, second] = setupSchema.parse(added.body).judges
+      expect(first?.id).toBe(submittedJudge)
+      expect(second).toMatchObject({ seat: 2, submittedBallots: 0, activeTeamBallots: 0 })
+      await db.ballot.createMany({ data: [
+        { competitionId: eventId, judgeId: submittedJudge, teamId: team.id, status: 'SUBMITTED', submittedAt: new Date() },
+        { competitionId: eventId, judgeId: second!.id, teamId: team.id, status: 'DRAFT' },
+      ] })
+      const current = await request('GET', `/${eventId}`)
+      expect(setupSchema.parse(current.body).judges[0]).toMatchObject({ submittedBallots: 1, activeTeamBallots: 0 })
+      expect(await request('DELETE', `${path}/${submittedJudge}`)).toMatchObject({
+        status: 409, body: { error: { code: 'JUDGE_HAS_SCORES' } },
+      })
+      expect((await request('DELETE', `${path}/${second!.id}`)).status).toBe(200)
+      expect(await db.ballot.count({ where: { competitionId: eventId, judgeId: second!.id } })).toBe(0)
+      expect(await db.ballot.count({ where: { competitionId: eventId, judgeId: submittedJudge } })).toBe(1)
+    })
+  })
+
+  it('regenerates the judge ID without changing the password and revokes sessions', async () => {
+    await withRoster('JUDGING', async (db, eventId, request) => {
+      const judgeId = await addJudge(db, eventId, 1)
+      const oldId = 'PR-0123456789AB'
+      await db.user.update({ where: { id: judgeId }, data: { loginId: oldId } })
+      const session = await db.session.create({
+        data: { userId: judgeId, csrfTokenHash: 'unused', expiresAt: new Date(Date.now() + 60_000) },
+      })
+      const response = await request('PATCH', `/${eventId}/judges/${judgeId}`, { regenerateLoginId: true })
+      expect(response.status).toBe(200)
+      const [judge] = setupSchema.parse(response.body).judges
+      expect(judge?.loginId).toMatch(/^PR-[0-9A-F]{12}$/)
+      expect(judge?.loginId).not.toBe(oldId)
+      expect(await db.user.findUnique({ where: { loginId: oldId } })).toBeNull()
+      expect((await db.user.findUniqueOrThrow({ where: { id: judgeId } })).passwordHash).toBe('unused')
+      expect((await db.session.findUniqueOrThrow({ where: { id: session.id } })).revokedAt).toBeInstanceOf(Date)
     })
   })
 

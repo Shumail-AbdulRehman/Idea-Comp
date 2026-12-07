@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_PANEL_SIZE } from '@pitchrank/contracts/ranking'
 
 export const roleSchema = z.enum(['JUDGE', 'ORGANIZER'])
 export const competitionStatusSchema = z.enum(['SETUP', 'JUDGING', 'COMPLETED'])
@@ -18,8 +19,8 @@ export const dashboardSchema = z.object({
   viewer: z.object({
     name: displayName,
     role: z.literal('JUDGE'),
-    seat: z.number().int().positive().max(3),
-    panelSize: z.number().int().positive().max(3),
+    seat: z.number().int().positive().max(MAX_PANEL_SIZE),
+    panelSize: z.number().int().positive().max(MAX_PANEL_SIZE),
   }),
   event: z.object({
     id: z.string().min(1),

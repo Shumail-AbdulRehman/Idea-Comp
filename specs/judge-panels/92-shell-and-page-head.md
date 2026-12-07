@@ -1,6 +1,6 @@
 # Spec 92 — Events button, event header and page heads
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 88
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,8 +34,18 @@ Keep the current look exactly: same tokens, type, colours, radii (see `DESIGN-SY
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes: Events renders as a button with an icon on an event page; status chips render inside the title block; judge menu has no seat number. [unit]
-- [ ] `npm test -- apps/web/src/shared/ui/page-head.test.tsx` passes: title, help and action render; action is optional. [unit]
-- [ ] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/shell.test.tsx` passes: Events renders as a button with an icon on an event page; status chips render inside the title block; judge menu has no seat number. [unit]
+- [x] `npm test -- apps/web/src/shared/ui/page-head.test.tsx` passes: title, help and action render; action is optional. [unit]
+- [x] `npm test` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — 11 shell and PageHead tests passed. Wave 1 passed all 343 unit tests, typecheck, lint and build. Compared Events and Teams against the Nav Redesign captures at 1440 × 900, 1024 × 768 and 390 × 844. All six screenshots are in output/judge-panels/92/.
+
+| Finding | Fix |
+| --- | --- |
+| The inactive Events control looked like a label | Used the existing secondary button style and a calendar icon. The phone touch target is 48 px. |
+| Make current and the status were clustered under the title on phones | Moved status into the title group and aligned Make current on the right. No page-level horizontal overflow at the three widths. |
+| Existing feature headings aligned actions below the title | Added PageHead. Feature screens adopt it in the later specs. |

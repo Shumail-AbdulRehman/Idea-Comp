@@ -1,6 +1,6 @@
 # Spec 97 — Browser suite for judge panels and the UX fixes
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 93, Spec 94, Spec 95, Spec 96
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -35,7 +35,11 @@ Update existing tests that assumed three judges or the old button places (fix te
 
 ## Done when
 
-- [ ] `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome PITCHRANK_E2E_DATABASE_URL=postgresql://pitchrank@127.0.0.1:55433/pitchrank_e2e npm run test:e2e` passes with 0 failures including the five new flows; counts in the Log. [e2e]
-- [ ] `npm test` (whole unit suite) passes with 0 failures. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome PITCHRANK_E2E_DATABASE_URL=postgresql://pitchrank@127.0.0.1:55433/pitchrank_e2e npm run test:e2e` passes with 0 failures including the five new flows; counts in the Log. [e2e]
+- [x] `npm test` (whole unit suite) passes with 0 failures. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — 43 browser tests passed, including five new panel and placement flows. A fixture failure in the first run was fixed by removing the temporary replacement judge so the worker’s shared judge session remains valid. The rerun also passed 362 unit tests, typecheck, lint and build. Captures are under output/judge-panels/97/.

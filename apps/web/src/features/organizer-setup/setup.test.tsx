@@ -205,12 +205,12 @@ it('adds a named judge with a password', async () => {
   expect(update).toHaveBeenCalledExactlyOnceWith('/judges', 'POST', { displayName: 'Daniel Jones', password: 'fixture-pass-1234' })
 })
 
-it('names the event and offers one Add judge action when all three seats are empty', () => {
+it('names the event and offers one Add judge action when the panel is empty', () => {
   renderSetup('judges', { judges: [] })
   expect(screen.getByRole('heading', { level: 1, name: 'Judges for RIXON 26' })).toBeDefined()
   expect(screen.getByText("Each event has its own judges. Judge IDs from other events don't work here.")).toBeDefined()
   expect(screen.getByRole('heading', { name: 'No judges yet' })).toBeDefined()
-  expect(screen.getAllByRole('heading', { name: 'Unassigned' })).toHaveLength(3)
+  expect(screen.getByText('0 of 20 judges')).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'Add judge' }))
   expect(screen.getByRole('dialog', { name: 'Add judge' })).toBeDefined()
 })
@@ -243,22 +243,48 @@ it('offers Add team in the empty roster and omits its filters', () => {
   expect(screen.getByRole('dialog', { name: 'Add team' })).toBeDefined()
 })
 
-it('allows disabling sign-in after judging starts while the assigned judge remains fixed', async () => {
+it('allows adding judges during judging and keeps the account actions available', async () => {
   const update = renderSetup('judges', { judging: true })
-  const add = screen.getByRole<HTMLButtonElement>('button', { name: 'Add judge' })
-  expect(add.disabled).toBe(true)
-  expect(document.getElementById(add.getAttribute('aria-describedby') ?? '')?.textContent)
-    .toBe('Assignments are locked while judging is open.')
-  fireEvent.click(screen.getByRole('button', { name: 'Edit judge details' }))
-  const edit = within(screen.getByRole('dialog', { name: 'Edit judge details for Alex Rivera' }))
-  expect(edit.getByRole<HTMLButtonElement>('button', { name: 'Remove judge' }).disabled).toBe(true)
-  expect(edit.getByText('Assignments are locked while judging is open.')).toBeDefined()
-  fireEvent.click(edit.getByRole('button', { name: 'Close dialog' }))
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add judge' }).disabled).toBe(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Alex Rivera' }))
+  expect(screen.getByRole('button', { name: 'Remove judge' })).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'Pause access' }))
   const confirm = within(await screen.findByRole('dialog', { name: 'Pause access for Alex Rivera?' }))
   expect(confirm.getByText(/submitted evaluations will still count/)).toBeDefined()
   fireEvent.click(confirm.getByRole('button', { name: 'Pause access' }))
   await waitFor(() => expect(update).toHaveBeenCalledExactlyOnceWith('/judges/judge-cove', 'PATCH', { active: false }))
+})
+
+it.each([7, 20])('lists a panel of %i judges and explains removal and capacity limits', size => {
+  renderSetup('judges', {
+    judging: true,
+    judges: Array.from({ length: size }, (_, index) => ({
+      ...sampleJudge, id: 'judge-' + index, seat: index + 1, displayName: 'Panelist ' + (index + 1),
+      submittedBallots: index === 0 ? 1 : 0, activeTeamBallots: 0,
+    })),
+  })
+  expect(screen.getAllByRole('row', { name: /^Panelist/ })).toHaveLength(size)
+  expect(screen.queryByText(/seat/i)).toBeNull()
+  expect(screen.getByText(`${size} of 20 judges`)).toBeDefined()
+  const first = within(screen.getByRole('row', { name: 'Panelist 1' }))
+  expect(first.getByText('Submitted ballots prevent removal.')).toBeDefined()
+  fireEvent.click(first.getByRole('button', { name: 'Actions for Panelist 1' }))
+  expect(first.queryByRole('button', { name: 'Remove judge' })).toBeNull()
+  if (size === 20) {
+    expect(screen.queryByRole('button', { name: 'Add judge' })).toBeNull()
+    expect(screen.getByText('This event already has 20 judges.')).toBeDefined()
+  } else {
+    expect(screen.getByRole('button', { name: 'Add judge' })).toBeDefined()
+  }
+})
+
+it('confirms regeneration of a judge login ID', async () => {
+  const update = renderSetup('judges')
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Alex Rivera' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Regenerate login ID' }))
+  const confirm = within(screen.getByRole('dialog', { name: 'Regenerate login ID for Alex Rivera?' }))
+  fireEvent.click(confirm.getByRole('button', { name: 'Regenerate login ID' }))
+  await waitFor(() => expect(update).toHaveBeenCalledExactlyOnceWith('/judges/judge-cove', 'PATCH', { regenerateLoginId: true }))
 })
 
 it('keeps team fields editable while judging is open', async () => {
@@ -281,20 +307,26 @@ it('keeps team fields editable while judging is open', async () => {
 })
 
 it('filters only inactive teams and reports counts', () => {
-  renderSetup('teams', { teams: [sampleTeam, { ...sampleTeam, id: 'off', name: 'Team Dune', active: false, submittedBallots: 2 }] })
+  renderSetup('teams', { teams: [sampleTeam, { ...sampleTeam, id: 'off', name: 'Team Dune', active: false, submittedBallots: 1 }] })
   expect(screen.getByRole('button', { name: 'All 2' })).toBeDefined()
   expect(screen.getByRole('button', { name: 'Active 1' })).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'Inactive 1' }))
   expect(screen.queryByRole('row', { name: 'Team Cove' })).toBeNull()
   const inactive = within(screen.getByRole('row', { name: 'Team Dune' }))
   expect(inactive.getByText('Inactive')).toBeDefined()
-  expect(inactive.getByText('2/3')).toBeDefined()
+  expect(inactive.getByText('1/1')).toBeDefined()
+  fireEvent.click(inactive.getByRole('button', { name: 'Actions for Team Dune' }))
   expect(inactive.getByRole('button', { name: 'Activate Team Dune' })).toBeDefined()
 })
 
 it('deactivates a scored team from the blocked delete dialog', async () => {
   const update = renderSetup('teams', { judging: true, team: { ...sampleTeam, submittedBallots: 2 } })
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Team Cove' }))
+  const row = within(screen.getByRole('row', { name: 'Team Cove' }))
+  expect(row.getByRole('button', { name: 'Edit Team Cove' })).toBeDefined()
+  expect(row.queryByRole('button', { name: 'Delete Team Cove' })).toBeNull()
+  fireEvent.click(row.getByRole('button', { name: 'Actions for Team Cove' }))
+  expect(row.getByRole('button', { name: 'Deactivate Team Cove' })).toBeDefined()
+  fireEvent.click(row.getByRole('button', { name: 'Delete Team Cove' }))
   const blocked = within(screen.getByRole('dialog', { name: "Team Cove can't be deleted" }))
   expect(blocked.getByText(/Two judges have/)).toBeDefined()
   fireEvent.click(blocked.getByRole('button', { name: 'Deactivate Team Cove' }))
@@ -304,7 +336,12 @@ it('deactivates a scored team from the blocked delete dialog', async () => {
 
 it('confirms deletion of an unscored team', async () => {
   const update = renderSetup('teams', { judging: true, team: { ...sampleTeam, submittedBallots: 0 } })
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Team Cove' }))
+  const row = within(screen.getByRole('row', { name: 'Team Cove' }))
+  expect(row.getByRole('button', { name: 'Edit Team Cove' })).toBeDefined()
+  expect(row.queryByRole('button', { name: 'Delete Team Cove' })).toBeNull()
+  fireEvent.click(row.getByRole('button', { name: 'Actions for Team Cove' }))
+  expect(row.getByRole('button', { name: 'Deactivate Team Cove' })).toBeDefined()
+  fireEvent.click(row.getByRole('button', { name: 'Delete Team Cove' }))
   const confirm = within(screen.getByRole('dialog', { name: 'Delete Team Cove?' }))
   expect(confirm.getByText(/This can’t be undone/)).toBeDefined()
   fireEvent.click(confirm.getByRole('button', { name: 'Delete team' }))
@@ -337,6 +374,7 @@ it('masks a judge ID and copies the complete value', async () => {
 
 it('validates a reset password before updating the judge account', async () => {
   const update = renderSetup('judges', { judging: true })
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Alex Rivera' }))
   fireEvent.click(screen.getByRole('button', { name: 'Reset password' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Reset password for Alex Rivera' }))
   const field = dialog.getByLabelText('New password')
@@ -393,7 +431,8 @@ function renderRosterRoute(path: string, { ballotArrives = false } = {}) {
 
 it('redirects legacy teams and sends live activation changes to the current event', async () => {
   const { fetcher, router } = renderRosterRoute('/organizer/teams')
-  const deactivate = await screen.findByRole('button', { name: 'Deactivate Team Cove' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Team Cove' }))
+  const deactivate = screen.getByRole('button', { name: 'Deactivate Team Cove' })
   expect(router.state.location.pathname).toBe(teamsPath)
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add team' }).disabled).toBe(false)
   expect(screen.queryByRole('button', { name: 'Import CSV' })).toBeNull()
@@ -413,7 +452,8 @@ it('redirects legacy setup judge links to the current event', async () => {
 
 it('switches a delete confirmation to deactivation when a ballot arrives', async () => {
   const { fetcher } = renderRosterRoute(teamsPath, { ballotArrives: true })
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete Team Cove' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Team Cove' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Team Cove' }))
   const confirm = within(screen.getByRole('dialog', { name: 'Delete Team Cove?' }))
   fireEvent.click(confirm.getByRole('button', { name: 'Delete team' }))
   const blocked = within(await screen.findByRole('dialog', { name: "Team Cove can't be deleted" }))

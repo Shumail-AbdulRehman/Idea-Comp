@@ -1,5 +1,5 @@
 import { criteria, judges, organizerEventPath, presenter, sampleBusinessModel, sampleRegistration, setupApiPath } from './data'
-import { credentialRequest, expect, finishOutstandingBallots, fixturePassword, origin, session, test, useAccount } from './fixtures'
+import { credentialRequest, expect, finishOutstandingBallots, fixturePassword, openRowActions, origin, session, test, useAccount } from './fixtures'
 
 test('disabling a judge revokes their session and preserves standings, ties and the ballot requirement', async ({ context, page, playwright, sessions }) => {
   const viewer = await playwright.request.newContext({ baseURL: origin, storageState: sessions.observer.state })
@@ -15,11 +15,13 @@ test('disabling a judge revokes their session and preserves standings, ties and 
     await expect(page).toHaveURL(organizerEventPath + '/judges')
     const workspace = page.getByRole('navigation', { name: 'Event workspace' })
     await expect(workspace.getByRole('link', { name: 'Setup', exact: true })).toHaveCount(0)
-    const judge = page.getByRole('article').filter({ has: page.getByRole('heading', { name: judges[2]!.name, exact: true }) })
+    const judge = page.getByRole('row', { name: judges[2]!.name, exact: true })
+    await openRowActions(judge, judges[2]!.name)
     await judge.getByRole('button', { name: 'Pause access', exact: true }).click()
     const pauseDialog = page.getByRole('dialog', { name: /^Pause access for / })
     await pauseDialog.getByRole('button', { name: 'Pause access', exact: true }).click()
     await expect(pauseDialog).toBeHidden()
+    await openRowActions(judge, judges[2]!.name)
     await expect(judge.getByRole('button', { name: 'Resume access', exact: true })).toBeVisible()
     expect((await target.get('/api/judge/dashboard')).status()).toBe(401)
     expect((await credentialRequest(target, judges[2]!)).status()).toBe(401)
@@ -32,10 +34,12 @@ test('disabling a judge revokes their session and preserves standings, ties and 
       headers: sessions.organizer.headers, data: { action: 'close' },
     })).status()).toBe(409)
 
+    await openRowActions(judge, judges[2]!.name)
     await judge.getByRole('button', { name: 'Resume access', exact: true }).click()
     const resumeDialog = page.getByRole('dialog', { name: /^Resume access for / })
     await resumeDialog.getByRole('button', { name: 'Resume access', exact: true }).click()
     await expect(resumeDialog).toBeHidden()
+    await openRowActions(judge, judges[2]!.name)
     await expect(judge.getByRole('button', { name: 'Pause access', exact: true })).toBeVisible()
     await session(target, judges[2]!)
     expect((await target.get('/api/judge/dashboard')).status()).toBe(200)
@@ -140,6 +144,7 @@ test.describe('event setup', () => {
 
     await page.getByRole('navigation', { name: 'Event workspace' }).getByRole('link', { name: 'Teams', exact: true }).click()
     await expect(page).toHaveURL(organizerEventPath + '/teams')
+    await openRowActions(team, 'Team Cove')
     await team.getByRole('button', { name: 'Delete Team Cove', exact: true }).click()
     await page.getByRole('dialog', { name: 'Delete Team Cove?' }).getByRole('button', { name: 'Delete team', exact: true }).click()
     await expect(team).toHaveCount(0)
@@ -167,7 +172,7 @@ test.describe('event setup', () => {
     expect((await create({ ...base, pitchOrder: 9 })).status()).toBe(409)
   })
 
-  test('assigns a fresh ID to a replacement judge and locks judge removal when judging starts', async ({ context, page, playwright, sessions }) => {
+  test('assigns a fresh ID to a replacement judge and allows unscored removal during judging', async ({ context, page, playwright, sessions }) => {
     const organizer = await playwright.request.newContext({ baseURL: origin, storageState: sessions.organizer.state })
     const replacement = await playwright.request.newContext({ baseURL: origin })
     const removedJudge = await playwright.request.newContext({ baseURL: origin })
@@ -175,10 +180,9 @@ test.describe('event setup', () => {
       await session(removedJudge, judges[2]!)
       await useAccount(context, sessions.organizer)
       await page.goto(organizerEventPath + '/judges')
-      const originalJudge = page.getByRole('article').filter({ has: page.getByRole('heading', { name: judges[2]!.name, exact: true }) })
-      await originalJudge.getByRole('button', { name: 'Edit judge details' }).click()
-      const editDialog = page.getByRole('dialog', { name: 'Edit judge details for ' + judges[2]!.name })
-      await editDialog.getByRole('button', { name: 'Remove judge', exact: true }).click()
+      const originalJudge = page.getByRole('row', { name: judges[2]!.name, exact: true })
+      await openRowActions(originalJudge, judges[2]!.name)
+      await originalJudge.getByRole('button', { name: 'Remove judge', exact: true }).click()
       await page.getByRole('dialog', { name: 'Remove ' + judges[2]!.name + '?' }).getByRole('button', { name: 'Remove judge', exact: true }).click()
       await expect(originalJudge).toHaveCount(0)
       expect((await removedJudge.get('/api/judge/dashboard')).status()).toBe(401)
@@ -190,13 +194,16 @@ test.describe('event setup', () => {
       await form.getByLabel('Judge name', { exact: true }).fill('Judge Avery')
       await form.getByLabel(/^Password/).fill(fixturePassword)
       await form.getByRole('button', { name: 'Add judge', exact: true }).click()
-      const newJudge = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Judge Avery', exact: true }) })
+      await expect(form.getByRole('status')).toHaveText('Judge added.')
+      await addDialog.getByRole('button', { name: 'Close dialog' }).click()
+      const newJudge = page.getByRole('row', { name: 'Judge Avery', exact: true })
       await expect(newJudge).toBeVisible()
       const before = await (await organizer.get(setupApiPath)).json()
       const loginIds: string[] = before.judges.map((judge: { loginId: string }) => judge.loginId)
       expect(new Set(loginIds).size).toBe(3)
       for (const id of loginIds) expect(id).toMatch(/^PR-[A-F0-9]{12}$/)
-      const identifier: string = before.judges.find((judge: { displayName: string }) => judge.displayName === 'Judge Avery').loginId
+      const createdJudge = before.judges.find((judge: { displayName: string }) => judge.displayName === 'Judge Avery')
+      const identifier: string = createdJudge.loginId
       await expect(newJudge.getByText('PR-••••••••' + identifier.slice(-4), { exact: true })).toBeVisible()
       await expect(newJudge.getByText(identifier, { exact: true })).toHaveCount(0)
       await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin })
@@ -215,8 +222,11 @@ test.describe('event setup', () => {
       await expect(page).toHaveURL(organizerEventPath + '/teams')
       await expect(page.getByRole('button', { name: 'Add team', exact: true })).toBeEnabled()
       await expect(page.getByRole('button', { name: 'Import CSV', exact: true })).toHaveCount(0)
-      expect((await organizer.delete(setupApiPath + '/judges/' + before.judges[0].id,
-        { headers: sessions.organizer.headers })).status()).toBe(409)
+      const removal = await organizer.delete(setupApiPath + '/judges/' + createdJudge.id,
+        { headers: sessions.organizer.headers })
+      expect(removal.status()).toBe(200)
+      expect((await removal.json()).judges).toHaveLength(2)
+      expect((await replacement.get('/api/judge/dashboard')).status()).toBe(401)
     } finally {
       await organizer.dispose()
       await replacement.dispose()

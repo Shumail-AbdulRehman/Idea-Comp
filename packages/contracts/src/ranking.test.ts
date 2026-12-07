@@ -81,3 +81,28 @@ describe('per-criterion scoring', () => {
     expect(() => rankResults([team], judges, 10, 45)).toThrow(/scoring rubric/)
   })
 })
+
+describe('results for variable panels', () => {
+  it.each([1, 7])('uses the full %i-judge panel for placement and averages', (size) => {
+    const panel = Array.from({ length: size }, (_, index) => String(index))
+    const complete = {
+      id: 'complete', pitchOrder: 2,
+      ballots: panel.map(judgeId => ({ judgeId, submitted: true, scores: [4] })),
+    }
+    const incomplete = { ...complete, id: 'incomplete', pitchOrder: 1, ballots: complete.ballots.slice(1) }
+    expect(rankResults([incomplete, complete], panel, 1)).toMatchObject({
+      maximum: size * 5,
+      teams: [{ teamId: complete.id, rank: 1, total: size * 4, average: 4 }],
+    })
+  })
+
+  it('rounds display averages to one decimal', () => {
+    const team = {
+      id: 'team', pitchOrder: 1,
+      ballots: judges.map((judgeId, index) => ({
+        judgeId, submitted: true, scores: [...Array<number>(9).fill(3), index === 2 ? 6 : 7],
+      })),
+    }
+    expect(rankResults([team], judges, 10, 52).teams[0]).toMatchObject({ total: 101, average: 33.7 })
+  })
+})

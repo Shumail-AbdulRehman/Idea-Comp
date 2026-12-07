@@ -14,9 +14,9 @@ export function judgeScores(panel: Results['panel'], team: Results['teams'][numb
 
 export function resultsCsv({ panel, teams }: Results) {
   const rows = [
-    ['Rank', 'Pitch', 'Team', 'Project', ...panel.map(judge => judge.name), 'Total', 'Percentage'],
+    ['Rank', 'Pitch', 'Team', 'Project', ...panel.map(judge => judge.name), 'Total', 'Avg / judge', 'Percentage'],
     ...teams.map(team => [
-      team.rank, team.pitchOrder, team.name, team.project, ...judgeScores(panel, team), team.total, team.percentage.toFixed(1),
+      team.rank, team.pitchOrder, team.name, team.project, ...judgeScores(panel, team), team.total, team.average.toFixed(1), team.percentage.toFixed(1),
     ]),
   ]
   return rows.map(row => row.map(cell => csvCell(cell ?? '')).join(',')).join('\r\n') + '\r\n'

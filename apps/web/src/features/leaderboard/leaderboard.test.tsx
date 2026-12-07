@@ -41,8 +41,8 @@ const data: Standings = {
   competitionId: 'event', name: 'RIXON 26', status: 'JUDGING', maximum: 150, expectedBallots: 21, submittedBallots: 12,
   panel: [
     { id: 'j', name: 'Judge', seat: 1, viewer: true },
-    { id: 'k', name: 'Other', seat: 2, viewer: false },
-    { id: 'l', name: 'Third', seat: 3, viewer: false },
+    { id: 'k', name: 'Owen Flores', seat: 2, viewer: false },
+    { id: 'l', name: 'Tess Ross', seat: 3, viewer: false },
   ],
   teams: [alpha, nexus, orbit, nova, vector, civic, local],
 }
@@ -72,12 +72,12 @@ it('shows only points marked visible in standings, including in the compact disc
   const ranked = screen.getByRole('list', { name: 'Ranked 3' })
   const first = row(ranked, alpha.name)
   expect(first).toHaveTextContent('You 44')
-  expect(first).toHaveTextContent('J2 46')
-  expect(first).toHaveTextContent('J3 45')
+  expect(first).toHaveTextContent('OF 46')
+  expect(first).toHaveTextContent('TR 45')
   const limited = row(ranked, orbit.name)
   expect(limited).toHaveTextContent('You 41')
   expect(limited.querySelector('details')).toHaveTextContent('You 41')
-  expect(limited).not.toHaveTextContent(/J2|J3|49/)
+  expect(limited).not.toHaveTextContent(/OF|TR|49/)
   expect(screen.getByRole('list', { name: 'Awaiting ballots 4' })).not.toHaveTextContent('49')
 })
 
@@ -135,9 +135,29 @@ it('keeps existing row order and DOM nodes while applying refresh data', () => {
 
 it('says the standings are provisional while judging is open and final once it closes', () => {
   render(board())
-  expect(screen.getByText('Provisional. A team is ranked once all three judges have submitted.')).toBeInTheDocument()
+  expect(screen.getByText('Provisional. A team is ranked once every judge has submitted.')).toBeInTheDocument()
   cleanup()
   render(board({ ...data, status: 'COMPLETED' }))
   expect(screen.getByText('Final. Judging has closed and every ballot is counted.')).toBeInTheDocument()
   expect(screen.queryByText(/Provisional/)).not.toBeInTheDocument()
+})
+
+it.each([1, 7, 20])('shows the actual progress for a panel of %i', (size) => {
+  const panel = Array.from({ length: size }, (_, index) => ({
+    id: 'judge-' + index, name: 'Panel Judge', seat: index + (size === 7 ? 2 : 1), viewer: index === 0,
+  }))
+  const submitted = size - 1
+  render(board({ ...data, panel, teams: [{
+    ...nova, submitted,
+    scores: panel.map((judge, index) => ({ judgeId: judge.id, score: index ? hidden : pending })),
+  }] }))
+  expect(screen.queryByText(/\bJ\d+\b|\bthree\b/i)).toBeNull()
+  if (size > 7) {
+    expect(screen.getByText('19 of 20 in')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /ballots in/ })).toBeNull()
+  } else {
+    const dots = screen.getByRole('img', { name: `${submitted} of ${size} ballots in` })
+    expect(dots.children).toHaveLength(size)
+    expect(dots.querySelectorAll('[data-submitted]')).toHaveLength(submitted)
+  }
 })

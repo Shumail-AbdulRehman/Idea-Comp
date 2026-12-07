@@ -158,17 +158,17 @@ describe('organizer results route', () => {
         teams: [
           {
             id: id(5), name: 'Lumen', project: 'Heat loss model', pitchOrder: 2, rank: 1, tied: true,
-            total: 140, percentage: 140 / 150 * 100,
+            total: 140, average: 46.7, percentage: 140 / 150 * 100,
             judgeTotals: [{ judgeId: id(1), total: 50 }, { judgeId: id(2), total: 40 }, { judgeId: id(3), total: 50 }],
           },
           {
             id: id(6), name: 'Northstar', project: 'Operations maps', pitchOrder: 3, rank: 1, tied: true,
-            total: 140, percentage: 140 / 150 * 100,
+            total: 140, average: 46.7, percentage: 140 / 150 * 100,
             judgeTotals: [{ judgeId: id(1), total: 50 }, { judgeId: id(2), total: 50 }, { judgeId: id(3), total: 40 }],
           },
           {
             id: id(4), name: 'Basin', project: 'Water audit', pitchOrder: 1, rank: 2, tied: false,
-            total: 120, percentage: 80,
+            total: 120, average: 40, percentage: 80,
             judgeTotals: panel.map(({ judgeId }) => ({ judgeId, total: 40 })),
           },
         ],
@@ -176,6 +176,22 @@ describe('organizer results route', () => {
     })
     expect(serializable).toHaveBeenCalledTimes(2)
     expect(db.competition.findUnique).toHaveBeenCalledWith({ where: { id: currentEventId } })
+  })
+
+  it('returns the complete seven-judge breakdown and rounded average', async () => {
+    const { db, storage } = fixture()
+    const names = ['Mira', 'Jonah', 'Anika', 'Inez', 'Omar', 'Tsai', 'Lina']
+    const expanded = judges(20, names)
+    db.judgeAssignment.findMany.mockResolvedValueOnce(expanded)
+    db.team.findMany.mockResolvedValueOnce([team(5, 1, 'Lumen', 'Heat loss model', [5, 5, 4, 4, 4, 4, 3], expanded)])
+    await withResults(storage, 'ORGANIZER', currentEventId, async response => {
+      expect(response.status).toBe(200)
+      const results = resultsSchema.parse(await response.json())
+      expect(results.panel.map(judge => judge.name)).toEqual(names)
+      expect(results.maximum).toBe(350)
+      expect(results.teams[0]).toMatchObject({ rank: 1, total: 290, average: 41.4 })
+      expect(results.teams[0]?.judgeTotals).toHaveLength(7)
+    })
   })
 
   it('keeps two completed events separate and uses each event’s rubric maximum', async () => {
@@ -190,7 +206,7 @@ describe('organizer results route', () => {
         maximum: 165,
         teams: [{
           id: id(13), name: 'Cedar', project: 'Irrigation planner', pitchOrder: 1, rank: 1, tied: false,
-          total: 132, percentage: 80,
+          total: 132, average: 44, percentage: 80,
           judgeTotals: [{ judgeId: id(10), total: 55 }, { judgeId: id(11), total: 44 }, { judgeId: id(12), total: 33 }],
         }],
       })

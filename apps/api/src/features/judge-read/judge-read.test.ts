@@ -105,6 +105,17 @@ describe('judge-owned reads', () => {
 })
 
 describe('current event judge routes', () => {
+  it('reports a seven-judge panel including a viewer in seat seven', async () => {
+    const { db, storage } = fixture()
+    db.judgeAssignment.count.mockResolvedValueOnce(7)
+    db.judgeAssignment.findUnique.mockResolvedValueOnce({
+      judgeId, seat: 7, judge: { active: true, displayName: 'Amira' },
+    })
+    await expect(requestJudge(storage, '/judge/dashboard')).resolves.toMatchObject({
+      status: 200, body: { viewer: { seat: 7, panelSize: 7 } },
+    })
+  })
+
   it('reports a maximum of 20 on the dashboard for active criteria scored out of 5, 5 and 10', async () => {
     const { db, storage } = fixture()
     await expect(requestJudge(storage, '/judge/dashboard')).resolves.toMatchObject({ status: 200, body: {

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
-import { Lock } from 'lucide-react'
+import { CalendarDays, Lock } from 'lucide-react'
 import { Link, NavLink, matchPath, useLocation } from 'react-router-dom'
 import type { CompetitionStatus } from '@pitchrank/contracts'
 import { Badge } from './badge'
@@ -94,14 +94,14 @@ function EventNavigation({ eventsPath, event }: { eventsPath: string; event: Org
         <div className="pr-event-title-row">
           <div className="pr-event-title">
             <strong>{event.name}</strong>
-            {event.edition && <span>{event.edition}</span>}
+            {event.edition && <span className="pr-event-edition">{event.edition}</span>}
+            <div className="pr-event-state">
+              <EventStatus status={event.status} organizer />
+              {event.isCurrent && <Badge>Current event</Badge>}
+              {event.readOnly && <Badge><Lock size={13} aria-hidden="true" /> Read only</Badge>}
+            </div>
           </div>
-          <div className="pr-event-state">
-            <EventStatus status={event.status} organizer />
-            {event.isCurrent && <Badge>Current event</Badge>}
-            {event.readOnly && <Badge><Lock size={13} aria-hidden="true" /> Read only</Badge>}
-            {event.action}
-          </div>
+          {event.action && <div className="pr-event-action">{event.action}</div>}
         </div>
       </div>
     </div>
@@ -144,14 +144,18 @@ function JudgeBar({ basePath, event, logoUrl, edition, status, identity }: Extra
 }
 
 export function WorkspaceShell(props: WorkspaceShellProps) {
+  const { pathname } = useLocation()
+  const eventsActive = props.workspace === 'Organizer' && !!matchPath(props.eventsPath, pathname)
   return <>
     <a className="pr-skip" href="#content">Skip to content</a>
     {props.workspace === 'Judge' ? <JudgeBar {...props} /> : <>
       <header className="pr-shell-bar pr-organizer-bar">
         <div className="pr-organizer-measure pr-organizer-row">
           <Brand path={props.eventsPath} />
-          <nav aria-label="Organizer workspace" className="pr-shell-tabs pr-organizer-tabs">
-            <NavLink end to={props.eventsPath}>Events</NavLink>
+          <nav aria-label="Organizer workspace" className="pr-organizer-tabs">
+            <Button asChild variant={eventsActive ? 'primary' : 'secondary'}>
+              <NavLink end to={props.eventsPath}><CalendarDays size={16} aria-hidden="true" /><span>Events</span></NavLink>
+            </Button>
           </nav>
           <div className="pr-shell-identity">{props.identity}</div>
         </div>
@@ -165,7 +169,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
 function JudgeIdentity({
   judge, ...signOutProps
 }: SignOutProps & { judge: ShellProps['judge'] }) {
-  return <AccountMenu name={judge.name} detail={'Judge ' + judge.seat} {...signOutProps} />
+  return <AccountMenu name={judge.name} detail="Judge" {...signOutProps} />
 }
 
 /** The signed-in person in the top bar, with Sign out in a small menu. Shared by judges and organizers. */

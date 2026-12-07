@@ -20,7 +20,7 @@ async function loadJudgeView(storage: Storage, principal: Principal, includePane
       where: { competitionId: event.id, active: true }, _count: true, _sum: { maxPoints: true },
     })
     const panelSize = await db.judgeAssignment.count({ where: { competitionId: event.id,
-      judge: { role: 'JUDGE', ...(event.status === 'SETUP' ? { active: true } : {}) },
+      judge: { role: 'JUDGE' },
     } })
     const rosterFilter = { competitionId: event.id, active: true }
     const teams = await db.team.findMany({ where: rosterFilter, select: teamFields })

@@ -5,6 +5,7 @@ import { createEventInput, type EventSummary } from '@pitchrank/contracts/events
 import { Badge } from '../../shared/ui/badge'
 import { Button } from '../../shared/ui/button'
 import { Panel } from '../../shared/ui/panel'
+import { PageHead } from '../../shared/ui/page-head'
 import { eventPaths, useCreateEvent } from '../organizer-event/event-api'
 import { MakeCurrentDialog } from '../presentation/organizer-frame'
 import './events.css'
@@ -209,11 +210,8 @@ export function EventsPage({ events, currentEvent, csrfToken }: {
   </Button>
 
   return <div className="pr-events">
-    <header className="pr-events-head">
-      <h1>Events</h1>
-      {hasEvents && <p>Judges sign in to the current event.</p>}
-      {hasEvents && newEventTrigger}
-    </header>
+    <PageHead title="Events" help={hasEvents && 'Judges sign in to the current event.'}
+      action={hasEvents && newEventTrigger} />
     {currentEvent && <CurrentEvent event={currentEvent} />}
     {otherEvents.length > 0 && <OtherEvents events={otherEvents} switchLocked={currentEvent?.status === 'JUDGING'}
       onMakeCurrent={setTarget} />}

@@ -43,8 +43,16 @@ describe('final results contract', () => {
     for (const row of results.teams) {
       expect(row.judgeTotals.map(score => score.judgeId)).toEqual(judgeIds)
       expect(row.judgeTotals.reduce((sum, score) => sum + score.total, 0)).toBe(row.total)
+      expect(row.average).toBe(Number((row.total / panel.length).toFixed(1)))
       expect(row.percentage).toBeCloseTo(row.total / 150 * 100)
     }
+  })
+
+  it('accepts 20 judges and rejects a panel of 21', () => {
+    const judges = Array.from({ length: 20 }, (_, index) => ({ id: id(index + 1), name: 'Judge', seat: index + 1 }))
+    const result = { competitionId: id(0), name: 'Finals', status: 'COMPLETED', panel: judges, maximumPerJudge: 5, maximum: 100, teams: [] }
+    expect(resultsSchema.safeParse(result).success).toBe(true)
+    expect(resultsSchema.safeParse({ ...result, panel: [...judges, { id: id(21), name: 'Judge', seat: 1 }] }).success).toBe(false)
   })
 
   it('ranks only teams with all assigned submissions', () => {

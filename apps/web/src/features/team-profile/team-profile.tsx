@@ -3,6 +3,7 @@ import { Mail, Phone } from 'lucide-react'
 import type { BusinessModel } from '@pitchrank/contracts/registration'
 import { Badge } from '../../shared/ui/badge'
 import { Panel } from '../../shared/ui/panel'
+import { PageHead } from '../../shared/ui/page-head'
 import './team-profile.css'
 
 interface ProfileMember {
@@ -206,22 +207,32 @@ export function TeamProfileSummary({ team, showMemberContacts = false, onStage =
   const supplementalDescription = description !== businessModel?.proposedSolution.trim() ? description : undefined
   const sections = businessModel ? businessIndex : description ? projectIndex : undefined
 
+  const cue = <Badge tone={onStage ? 'live' : 'neutral'} dot={onStage} className="pr-team-profile-cue">
+    {onStage && 'On stage · '}Pitch {String(team.pitchOrder).padStart(2, '0')}
+  </Badge>
+  const metadata = (registration || team.registrationEntryId) && <dl className="pr-team-profile-meta">
+    <Fact label="Track" value={registration?.track} />
+    <Fact label="Team size" value={registration?.teamSize} />
+    <Fact label="Entry ID" value={team.registrationEntryId} />
+  </dl>
+
   return <div className="pr-team-profile">
-    <header className="pr-team-profile-heading">
+    {showMemberContacts ? <div className="pr-team-profile-organizer-heading">
+      {cue}
+      <PageHead title={team.name} className="pr-team-profile-page-head" action={action}
+        help={(subtitle || metadata) && <div className="pr-team-profile-heading-details">
+          {subtitle && <p>{subtitle}</p>}
+          {metadata}
+        </div>} />
+    </div> : <header className="pr-team-profile-heading">
       <div className="pr-team-profile-intro">
-        <Badge tone={onStage ? 'live' : 'neutral'} dot={onStage} className="pr-team-profile-cue">
-          {onStage && 'On stage · '}Pitch {String(team.pitchOrder).padStart(2, '0')}
-        </Badge>
+        {cue}
         <h1>{team.name}</h1>
         {subtitle && <p>{subtitle}</p>}
       </div>
-      {(registration || team.registrationEntryId) && <dl className="pr-team-profile-meta">
-        <Fact label="Track" value={registration?.track} />
-        <Fact label="Team size" value={registration?.teamSize} />
-        <Fact label="Entry ID" value={team.registrationEntryId} />
-      </dl>}
+      {metadata}
       {action && <div className="pr-team-profile-action">{action}</div>}
-    </header>
+    </header>}
 
     <div className="pr-team-profile-layout">
       {sections && <>

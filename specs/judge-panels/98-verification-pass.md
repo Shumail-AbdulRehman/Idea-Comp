@@ -1,6 +1,6 @@
 # Spec 98 — Verification pass
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** 88-97
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -31,7 +31,11 @@ Prove the feature from a clean install and against spec 88.
 
 ## Done when
 
-- [ ] From a clean install, `npm test` and `npm run test:e2e` both pass with 0 failures; counts in the Log. [suite]
-- [ ] Every `Done when` of 89–97 and every rule of spec 88 is re-checked; mismatches logged. [static]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] From a clean install, `npm test` and `npm run test:e2e` both pass with 0 failures; counts in the Log. [suite]
+- [x] Every `Done when` of 89–97 and every rule of spec 88 is re-checked; mismatches logged. [static]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-05** — Clean npm install in a separate checkout passed 362 unit tests across 44 files, 43 browser tests, typecheck, lint and build. Supplied the matching cached Prisma schema engine locally after an EROFS error. The fresh-schema seat test, migration checksum review, all 13 product rules and all 89–97 completion gates were re-checked. The completed three-judge rehearsal preserved totals 14, 14, 12 and 10 and ranks 1, 1, 2 and 3. Compared 36 organizer captures at the required widths and inspected two local-scroll captures under output/judge-panels/98/. No unresolved mismatch in the checked views.

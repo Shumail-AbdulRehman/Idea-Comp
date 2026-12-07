@@ -63,7 +63,11 @@ export async function readSetup(db: Prisma.TransactionClient, event: Pick<Compet
       _count: { select: { ballots: { where: { status: 'SUBMITTED' } } } },
     } }),
     db.judgeAssignment.findMany({ where: { competitionId: event.id }, orderBy: { seat: 'asc' },
-      include: { judge: { select: { id: true, displayName: true, loginId: true, active: true } } } }),
+      include: {
+        judge: { select: { id: true, displayName: true, loginId: true, active: true } },
+        ballots: { where: { status: 'SUBMITTED' }, select: { team: { select: { active: true } } } },
+      },
+    }),
     db.criterion.findMany({ where: { competitionId: event.id, active: true }, orderBy: { displayOrder: 'asc' },
       select: { id: true, name: true, description: true, displayOrder: true } }),
   ])
@@ -74,7 +78,10 @@ export async function readSetup(db: Prisma.TransactionClient, event: Pick<Compet
       ...team, description: description ?? '', teamLead: teamLead ?? '', organization: organization ?? '', members: teamMemberRecord.array().parse(members),
       submittedBallots: _count.ballots,
     })),
-    judges: assignments.map(({ seat, judge }) => ({ ...judge, seat })),
+    judges: assignments.map(({ seat, judge, ballots }) => ({
+      ...judge, seat, submittedBallots: ballots.length,
+      activeTeamBallots: ballots.filter(ballot => ballot.team.active).length,
+    })),
     rubric,
   }
 }

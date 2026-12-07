@@ -77,6 +77,7 @@ model Competition {
 model JudgeAssignment {
   competitionId String      @db.Uuid
   judgeId       String      @db.Uuid
+  /// Internal panel order (1–20), enforced by the judge_panels migration.
   seat          Int
   competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
   judge         User        @relation(fields: [judgeId], references: [id], onDelete: Restrict)
