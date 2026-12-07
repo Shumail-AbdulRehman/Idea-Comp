@@ -1,10 +1,9 @@
 import { z } from 'zod'
 import { MAX_PANEL_SIZE } from '@pitchrank/contracts/ranking'
 
-export const resultsSchema = z.object({
+const results = z.object({
   competitionId: z.uuid(),
   name: z.string(),
-  status: z.literal('COMPLETED'),
   panel: z.array(z.object({
     id: z.uuid(),
     name: z.string(),
@@ -29,4 +28,26 @@ export const resultsSchema = z.object({
   })),
 })
 
-export type Results = z.infer<typeof resultsSchema>
+const waitingTeam = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  project: z.string(),
+  pitchOrder: z.number().int().positive(),
+  submitted: z.number().int().min(0).max(MAX_PANEL_SIZE),
+})
+
+export const resultsSchema = z.discriminatedUnion('status', [
+  results.extend({
+    status: z.literal('JUDGING'),
+    final: z.literal(false),
+    waiting: z.array(waitingTeam),
+  }),
+  results.extend({
+    status: z.literal('COMPLETED'),
+    // Normalize final responses cached by the previous client.
+    final: z.literal(true).default(true),
+    waiting: z.tuple([]).default([]),
+  }),
+])
+
+export type Results = z.input<typeof resultsSchema>

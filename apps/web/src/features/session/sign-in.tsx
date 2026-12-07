@@ -9,7 +9,6 @@ import { Button } from '../../shared/ui/button'
 import { login, sessionKey } from './session-api'
 import './session.css'
 
-const pitches = Array.from({ length: 14 }, (_, index) => index + 1)
 const errorId = 'pitchrank-sign-in-error'
 
 export function SignIn({ authenticate = login }: { authenticate?: typeof login }) {
@@ -45,28 +44,27 @@ export function SignIn({ authenticate = login }: { authenticate?: typeof login }
   const invalidCredentials = invalidInput || apiError?.code === 'INVALID_CREDENTIALS' || apiError?.code === 'INVALID_CREDENTIALS_INPUT'
 
   return (
-    <main className="pr-signin">
-      <section className="pr-signin-event" aria-labelledby="pitchrank-event-name">
+    <main className="pr-signin pr-signin-entry">
+      <section className="pr-signin-event" aria-labelledby="pitchrank-sign-in-heading">
         <div className="pr-signin-brand">
           <span className="pr-signin-mark" aria-hidden="true"><i /><i /><i /></span>
           PitchRank
         </div>
-        <div className="pr-signin-edition">
-          <h1 id="pitchrank-event-name">RIXON 26</h1>
-          <p>Software entry · Judging desk</p>
+        <div className="pr-signin-hero">
+          <h1 id="pitchrank-sign-in-heading">Every pitch, scored fairly.</h1>
+          <p>Judges score each team on the event’s criteria. Organizers run the stage and see every ballot arrive.</p>
         </div>
-        <ol className="pr-signin-pitches" aria-hidden="true">
-          {pitches.map(pitch => <li key={pitch}>{String(pitch).padStart(2, '0')}</li>)}
-        </ol>
       </section>
       <section className="pr-signin-panel" aria-labelledby="pitchrank-sign-in-title">
         <form onSubmit={submit} className="pr-signin-form" aria-labelledby="pitchrank-sign-in-title">
-          <h2 id="pitchrank-sign-in-title">Sign in</h2>
-          <p className="pr-signin-intro">Judges use the ID from the organizer. Organizers use their email.</p>
+          <div>
+            <h2 id="pitchrank-sign-in-title">Sign in</h2>
+            <p className="pr-signin-intro">Judges use the sign-in ID from the organizer. Organizers use their email.</p>
+          </div>
           <div className="pr-signin-field">
             <label htmlFor="pitchrank-identifier">Judge ID or email</label>
             <input {...form.register('identifier')} id="pitchrank-identifier" type="text" autoComplete="username"
-              autoCapitalize="none" spellCheck={false} required maxLength={254} placeholder="PR-7C41A09E2B3D"
+              autoCapitalize="none" spellCheck={false} required maxLength={254} placeholder="PR-XXXXXXXXXXXX or you@example.org"
               aria-invalid={invalidCredentials || undefined} aria-describedby={invalidCredentials ? errorId : undefined} />
           </div>
           <div className="pr-signin-field pr-signin-password">
@@ -89,7 +87,7 @@ export function SignIn({ authenticate = login }: { authenticate?: typeof login }
           )}
           <Button type="submit" size="large" disabled={signin.isPending} aria-busy={signin.isPending || undefined}>Sign in</Button>
           {signin.isPending && <p className="pr-signin-help" role="status">Checking your sign-in details…</p>}
-          <p className="pr-signin-help">Lost your ID? Ask the organizer at the front desk.</p>
+          <p className="pr-signin-help">Lost your password? Ask the organizer to reset it.</p>
         </form>
       </section>
     </main>

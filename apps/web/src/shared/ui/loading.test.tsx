@@ -1,27 +1,46 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
-import { LoadingPage } from './loading'
-import type { LoadingLayout } from './loading'
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { LoadingPage, PageSkeleton, type PageSkeletonKey } from './loading'
 
-afterEach(cleanup)
-
-const layouts: LoadingLayout[] = ['desk', 'scorecard', 'list', 'board', 'brief', 'control', 'results', 'roster']
-
-it.each(layouts)('announces the %s placeholder by its label and hides the shapes from screen readers', layout => {
-  const { container } = render(<LoadingPage layout={layout} label="Loading the standings" />)
-  const status = screen.getByRole('status')
-  expect(status).toHaveAttribute('aria-busy', 'true')
-  expect(status).toHaveTextContent('Loading the standings')
-  expect(container.querySelector('.pr-loading-shapes')).toHaveAttribute('aria-hidden', 'true')
-  expect(container.querySelectorAll('.pr-bone').length).toBeGreaterThan(5)
+beforeEach(() => { vi.useFakeTimers() })
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
 })
 
-it('draws the top bar only when asked to, for loads that happen before the session is known', () => {
-  const { container, rerender } = render(<LoadingPage layout="desk" label="Loading your desk" />)
-  expect(container.querySelector('.pr-loading-bar-shell')).toBeNull()
-  rerender(<LoadingPage withShell layout="desk" label="Loading your desk" />)
-  expect(container.querySelector('.pr-loading-bar-shell')).toHaveAttribute('aria-hidden', 'true')
+const pages: PageSkeletonKey[] = [
+  'events', 'setup', 'control', 'teams', 'judges', 'criteria',
+  'results', 'desk', 'jteams', 'brief', 'score', 'board',
+]
+
+it.each(pages)('announces the %s placeholder after 200 ms and hides the shapes', page => {
+  const { container } = render(<PageSkeleton page={page} label="Loading this page" />)
+  act(() => vi.advanceTimersByTime(199))
+  expect(container).toBeEmptyDOMElement()
+
+  act(() => vi.advanceTimersByTime(1))
+  const status = screen.getByRole('status')
+  expect(status).toHaveAttribute('aria-busy', 'true')
+  expect(status).toHaveAttribute('aria-live', 'polite')
+  expect(status).toHaveAttribute('data-page', page)
+  expect(status).toHaveTextContent('Loading this page')
+  expect(container.querySelector('.pr-loading-shapes')).toHaveAttribute('aria-hidden', 'true')
+  expect(container.querySelectorAll('.pr-bone').length).toBeGreaterThan(5)
+  expect(container.querySelector('header, nav, [role="tablist"]')).toBeNull()
+})
+
+it.each(['teams', 'results'] as const)('mirrors both actions on the %s page', page => {
+  const { container } = render(<PageSkeleton page={page} label="Loading this page" />)
+  act(() => vi.advanceTimersByTime(200))
+  expect(container.querySelectorAll('.pr-loading-action')).toHaveLength(2)
+})
+
+it('maps old scorecard callers to the score skeleton without drawing a fake bar', () => {
+  const { container } = render(<LoadingPage withShell layout="scorecard" label="Loading scorecard" />)
+  act(() => vi.advanceTimersByTime(200))
   expect(screen.getByRole('main')).toContainElement(screen.getByRole('status'))
+  expect(screen.getByRole('status')).toHaveAttribute('data-page', 'score')
+  expect(container.querySelector('.pr-loading-bar-shell')).toBeNull()
 })

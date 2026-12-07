@@ -44,15 +44,13 @@
 }
 
 .pr-button, .pr-segment {
-  transition-property: background-color, border-color, color, transform;
-  transition-duration: 180ms;
-  transition-timing-function: var(--ease-out);
+  transition: background-color var(--dur-hover) ease, border-color var(--dur-hover) ease,
+    color var(--dur-hover) ease, transform var(--dur-press) ease;
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .pr-button:where(:enabled, a):active, .pr-segment:enabled:active {
     transform: scale(.97);
-    transition-duration: 100ms;
   }
 }
 
@@ -61,7 +59,8 @@
   align-items: center;
   gap: 6px;
   border-radius: 999px;
-  padding: 4px 8px;
+  min-height: 24px;
+  padding: 2px 8px;
   font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
@@ -82,18 +81,18 @@
     inset: 0;
     border: 2px solid var(--live);
     border-radius: inherit;
-    animation: pr-live-pulse 2.4s var(--ease-out) infinite;
+    animation: pr-live-pulse 2s var(--ease-out) infinite;
   }
 
   @keyframes pr-live-pulse {
-    from { opacity: .55; transform: scale(1); }
-    70%, to { opacity: 0; transform: scale(2.2); }
+    from { opacity: .55; transform: scale(.5); }
+    70%, to { opacity: 0; transform: scale(1.6); }
   }
 }
 
 .pr-panel { min-width: 0; border: 1px solid var(--line); background: var(--surface); }
 .pr-panel[class] { border-radius: var(--r-lg); }
-:where(.pr-panel-padded) { padding: 24px; }
+:where(.pr-panel-padded) { padding: var(--pad); }
 .pr-panel-header {
   display: flex;
   flex-wrap: wrap;
@@ -102,7 +101,7 @@
   gap: 8px 16px;
   margin-bottom: 12px;
 }
-.pr-panel-header h2 { min-width: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.pr-panel-header h2 { min-width: 0; font-size: 16px; font-weight: 680; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .pr-panel-action { min-width: 0; margin-inline-start: auto; }
 
 .pr-segmented {
@@ -145,24 +144,23 @@
   overflow-wrap: anywhere;
   translate: -50% 0;
   pointer-events: none;
-  animation: pr-toast-enter 220ms var(--ease-out) both;
 }
 .pr-toast svg { flex: none; color: var(--ok); }
-.pr-toast[data-leaving] { animation-name: pr-toast-exit; }
-
-@keyframes pr-toast-enter { from { opacity: 0; transform: translateY(16px); } }
-@keyframes pr-toast-exit { to { opacity: 0; transform: translateY(16px); } }
-
 @media (max-width: 640px) {
   .pr-button.pr-button-default, .pr-segment { min-height: var(--target); }
   .pr-toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pr-button, .pr-segment { transition-property: background-color, border-color, color; }
-  .pr-toast { animation-name: pr-toast-fade-in; }
-  .pr-toast[data-leaving] { animation-name: pr-toast-fade-out; }
-}
+@media (prefers-reduced-motion: no-preference) {
+  .pr-toast { animation: pr-toast-enter var(--dur-modal) var(--ease-out) both; }
+  .pr-toast[data-leaving] { animation: pr-toast-exit var(--dur-hover) ease both; }
 
-@keyframes pr-toast-fade-in { from { opacity: 0; } }
-@keyframes pr-toast-fade-out { to { opacity: 0; } }
+  @keyframes pr-content-in { from { opacity: 0; } }
+  @keyframes pr-skeleton-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @keyframes pr-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+  @keyframes pr-modal-in { from { opacity: 0; transform: scale(.97); } }
+  @keyframes pr-drawer-in { from { transform: translateX(100%); } }
+  @keyframes pr-stage-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes pr-toast-enter { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes pr-toast-exit { to { opacity: 0; transform: translateY(12px); } }
+}

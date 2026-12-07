@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync('apps/web/src/shared/styles/tokens.css', 'utf8')
 const designSystem = readFileSync('specs/ui-redesign/DESIGN-SYSTEM.md', 'utf8')
+const overhaul = readFileSync('specs/ux-overhaul/DESIGN-SYSTEM.md', 'utf8')
+const newTokens = overhaul.split('### New in this set')[1]?.split('Legacy layout tokens')[0] ?? ''
+const rawColor = /#[\da-f]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|(?:ok)?lab|(?:ok)?lch|color|device-cmyk)\(/i
 const paletteBlock = /\/\* Palette \*\/\s*:root\s*\{([^}]*)\}/
 
 function declaredTokens(source: string) {
@@ -12,7 +15,7 @@ function declaredTokens(source: string) {
 
 describe('design tokens', () => {
   it('declares every documented token', () => {
-    const documented = new Set([...designSystem.matchAll(/`(--[\w-]+)`/g)].map(([, name]) => name))
+    const documented = new Set([...(designSystem + newTokens).matchAll(/`(--[\w-]+)`/g)].map(([, name]) => name))
     const declared = declaredTokens(css)
 
     expect(documented.size).toBeGreaterThan(0)
@@ -30,7 +33,13 @@ describe('design tokens', () => {
     )
 
     const rest = css.replace(paletteBlock, '').replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(rest).not.toMatch(/#[\da-f]{3,8}\b|(?<![\w-])(?:rgba?|hsla?|hwb|(?:ok)?lab|(?:ok)?lch|color|device-cmyk)\(/i)
+    expect(rest).not.toMatch(rawColor)
+
+    const styles = globSync('apps/web/src/**/*.css').filter((file) => !file.endsWith('/tokens.css'))
+    for (const file of styles) {
+      const declarations = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(declarations, file).not.toMatch(rawColor)
+    }
 
     const unquotedValues = rest.replace(/--[\w-]+|"[^"]*"|'[^']*'/g, '')
     const words = new Set(unquotedValues.match(/\b[a-z][\w-]*\b/gi))

@@ -37,10 +37,12 @@
   --line-strong: var(--gray-300);
   --stage: var(--ink-950);
   --stage-2: var(--ink-800);
+  --stage-3: var(--ink-700);
   --stage-text: var(--ink-200);
   --live: var(--red-500);
   --live-ink: var(--red-700);
   --live-bg: var(--red-50);
+  --live-on-dark: color-mix(in srgb, var(--live) 40%, var(--white));
   --ok: var(--green-600);
   --ok-ink: var(--green-700);
   --ok-bg: var(--green-50);
@@ -65,6 +67,23 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 120ms;
+  --dur-hover: 150ms;
+  --dur-pop: 160ms;
+  --dur-modal: 200ms;
+  --dur-drawer: 280ms;
+  --dur-content: 180ms;
+  --dur-stage: 260ms;
+
+  /* Page layout */
+  --page-max: 1280px;
+  --gutter: clamp(16px, 3vw, 40px);
+  --gap: 20px;
+  --pad: 20px;
+  --bar-h: 60px;
+  --tabs-h: 48px;
+
   /* Legacy aliases */
   --stage-950: var(--stage);
   --blue-300: var(--ink-300);
@@ -77,8 +96,15 @@
   --muted: var(--text-2);
   --error-text: var(--live-ink);
 
-  /* Legacy layout dimensions have no replacement token. */
+  /* Deprecated layout aliases for existing consumers. */
   --rail: 224px;
   --region: 24px;
-  --pad: 24px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --gap: 14px;
+    --pad: 16px;
+    --bar-h: 56px;
+  }
 }

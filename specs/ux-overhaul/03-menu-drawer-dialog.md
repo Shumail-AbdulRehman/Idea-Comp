@@ -4,7 +4,7 @@
 **Depends on:** Spec 01
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
-**Owns:** `../apps/web/src/shared/ui/menu.tsx`, `../apps/web/src/shared/ui/menu.test.tsx`, `../apps/web/src/shared/ui/drawer.tsx`, `../apps/web/src/shared/ui/drawer.test.tsx`, `../apps/web/src/shared/ui/dialog.tsx`, `../apps/web/src/shared/ui/dialog.test.tsx`, `../apps/web/src/shared/ui/toast.tsx`, `../apps/web/src/shared/ui/overlay.css`, `ux-overhaul/inventory/03-menu-drawer-dialog.md`
+**Owns:** `../apps/web/src/shared/ui/menu.tsx`, `../apps/web/src/shared/ui/menu.test.tsx`, `../apps/web/src/shared/ui/drawer.tsx`, `../apps/web/src/shared/ui/drawer.test.tsx`, `../apps/web/src/shared/ui/dialog.tsx`, `../apps/web/src/shared/ui/dialog.test.tsx`, `../apps/web/src/shared/ui/toast.tsx`, `../apps/web/src/shared/ui/primitives.test.tsx`, `../apps/web/src/shared/ui/overlay.css`, `ux-overhaul/inventory/03-menu-drawer-dialog.md`
 **Reuses:** `DESIGN-SYSTEM.md#drawer-and-dialogs`, `DESIGN-SYSTEM.md#motion`, `../apps/web/src/shared/ui/button.tsx`
 
 ## Goal
@@ -39,3 +39,8 @@ One accessible menu, one side drawer, one modal dialog and the toast, so screens
 - [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
 - [ ] `npm run typecheck` and `npm run lint` pass. [static]
 - [ ] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — The required 2.2 s toast conflicts with the existing tests in apps/web/src/shared/ui/primitives.test.tsx, which require the toast to stay visible after 2.8 s and disappear at 3 s. That file is outside this spec’s Owns list. Updating those assertions is required to keep the mandatory whole suite passing. Stopped before editing spec 03 code.
+- **2026-12-07** — Unblocked by the planner: `primitives.test.tsx` added to Owns. Update only its Toast case to the 2.2 s timing; leave the other cases alone.

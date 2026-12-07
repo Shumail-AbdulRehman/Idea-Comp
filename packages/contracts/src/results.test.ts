@@ -65,3 +65,21 @@ describe('final results contract', () => {
     ])
   })
 })
+
+describe('results while judging contract', () => {
+  const base = { competitionId: id(0), name: 'Demo Finals', panel, maximumPerJudge: 50, maximum: 150, teams: [] }
+  const waiting = [{ id: id(4), name: 'Basin', project: 'Water audit', pitchOrder: 1, submitted: 2 }]
+
+  it('accepts standings in progress and lists the teams awaiting ballots', () => {
+    const result = { ...base, status: 'JUDGING', final: false, waiting }
+    expect(resultsSchema.parse(result)).toEqual(result)
+    expect(resultsSchema.safeParse({ ...result, final: true }).success).toBe(false)
+  })
+
+  it('rejects a completed result with a waiting list or an inconsistent final flag', () => {
+    const result = { ...base, status: 'COMPLETED', final: true, waiting: [] }
+    expect(resultsSchema.parse(result)).toEqual(result)
+    expect(resultsSchema.safeParse({ ...result, waiting }).success).toBe(false)
+    expect(resultsSchema.safeParse({ ...result, final: false }).success).toBe(false)
+  })
+})

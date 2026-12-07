@@ -17,8 +17,8 @@ export const feature: FeatureRegistration = {
 
       const result = await retrySerializable(storage.serializable, async (db): Promise<Results> => {
         const event = await requireEventById(db, request.params.eventId)
-        if (event.status !== 'COMPLETED') {
-          throw new HttpError(409, 'RESULTS_NOT_READY', 'Final results are available once judging closes.')
+        if (event.status === 'SETUP') {
+          throw new HttpError(409, 'RESULTS_NOT_READY', 'Standings are available once judging starts.')
         }
 
         const assignments = await db.judgeAssignment.findMany({
@@ -50,18 +50,29 @@ export const feature: FeatureRegistration = {
             judgeId: ballot.judgeId, submitted: true, scores: ballot.scores.map(score => score.points),
           })),
         })), panel.map(judge => judge.id), criteria.length, rubricMaximum)
-        if (ranked.length !== teams.length) throw new Error('Completed competition has missing submissions')
+        if (event.status === 'COMPLETED' && ranked.length !== teams.length) throw new Error('Completed competition has missing submissions')
 
         const details = new Map(teams.map(({ id, name, project, pitchOrder }) => [id, { id, name, project, pitchOrder }]))
-        return {
+        const result = {
           competitionId: event.id,
           name: event.name,
-          status: event.status,
           panel,
           maximumPerJudge,
           maximum,
           teams: ranked.map(({ teamId, ...score }) => ({ ...details.get(teamId)!, ...score })),
         }
+        if (event.status === 'COMPLETED') return { ...result, status: 'COMPLETED', final: true, waiting: [] }
+
+        const rankedIds = new Set(ranked.map(team => team.teamId))
+        const panelIds = new Set(panel.map(judge => judge.id))
+        const waiting = teams
+          .filter(team => !rankedIds.has(team.id))
+          .sort((a, b) => a.pitchOrder - b.pitchOrder)
+          .map(team => ({
+            ...details.get(team.id)!,
+            submitted: team.ballots.filter(ballot => panelIds.has(ballot.judgeId)).length,
+          }))
+        return { ...result, status: 'JUDGING', final: false, waiting }
       })
 
       response.json(resultsSchema.parse(result))

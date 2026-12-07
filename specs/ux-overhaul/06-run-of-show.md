@@ -1,6 +1,6 @@
 # Spec 06 — Shared run-of-show strip
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 01
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -33,7 +33,11 @@ One run-of-show component for the Control room and the Judge desk: one block per
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/run-of-show.test.tsx` passes: one link per team in pitch order; each state renders its label and accessible name; the legend lists only states present; the partial block exposes its fraction. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/run-of-show.test.tsx` passes: one link per team in pitch order; each state renders its label and accessible name; the legend lists only states present; the partial block exposes its fraction. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — Run-of-show tests 2/2; whole suite 372/372. Typecheck, lint and build passed. The strip has 36 px visual blocks within 44 px link targets on phones.

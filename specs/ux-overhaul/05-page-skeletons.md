@@ -1,6 +1,6 @@
 # Spec 05 — One skeleton per page
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 01
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -33,7 +33,11 @@ Twelve page skeletons shaped like their pages (decision 9), plus the delay rule,
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/ui/loading.test.tsx` passes: each of the 12 keys renders a busy region with its label; nothing renders before 200 ms (fake timers); no skeleton renders a header bar or tab list; Teams and Results skeletons show two action bones. [unit]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/ui/loading.test.tsx` passes: each of the 12 keys renders a busy region with its label; nothing renders before 200 ms (fake timers); no skeleton renders a header bar or tab list; Teams and Results skeletons show two action bones. [unit]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — Skeleton tests 15/15; whole suite 370/370. Typecheck, lint and build passed. Removed the fake chrome and kept the temporary legacy adapter for the frames and screens. Content fade is available to PageState.

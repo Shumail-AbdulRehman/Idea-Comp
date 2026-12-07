@@ -1,6 +1,6 @@
 # Spec 01 — Tokens, motion and browser surfaces
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 00
 **Model:** Standard — `claude-sonnet-5-5` · `gpt-6.2-sol` · `gemini-3.8-flash`
 **Issue:** —
@@ -34,8 +34,12 @@ Every new token, motion rule and browser-surface style from the approved design 
 
 ## Done when
 
-- [ ] `npm test -- apps/web/src/shared/styles/tokens.test.ts` passes: every new token from DESIGN-SYSTEM "New in this set" is defined, the palette values are unchanged, and no raw colour appears outside tokens.css. [unit]
-- [ ] `globals.css` contains `::selection`, scrollbar and reduced-motion rules; `ui.css` keyframes are all inside a `prefers-reduced-motion: no-preference` block. [static]
-- [ ] `npm test -- --maxWorkers=2` (whole unit suite) passes with 0 failures; count in the Log. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `npm test -- apps/web/src/shared/styles/tokens.test.ts` passes: every new token from DESIGN-SYSTEM "New in this set" is defined, the palette values are unchanged, and no raw colour appears outside tokens.css. [unit]
+- [x] `globals.css` contains `::selection`, scrollbar and reduced-motion rules; `ui.css` keyframes are all inside a `prefers-reduced-motion: no-preference` block. [static]
+- [x] `npm test -- --maxWorkers=2` (whole unit suite) passes with 0 failures; count in the Log. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-07** — Token suite 2/2 and whole unit suite 362/362. Typecheck, lint and build passed. Removed unreferenced rail selectors; retained the layout aliases used by existing screens.

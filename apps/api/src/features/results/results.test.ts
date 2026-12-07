@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -5,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { resultsSchema } from '@pitchrank/contracts/results'
 import { readConfig } from '../../app/config'
 import { createApp } from '../../app/host'
-import type { Storage } from '../../storage/client'
+import { createStorage, type Storage } from '../../storage/client'
 import type { Principal } from '../session/service'
 import { feature } from './routes'
 
@@ -98,13 +99,13 @@ async function withResults(
 }
 
 describe('organizer results route', () => {
-  it.each(['SETUP', 'JUDGING'] as const)('returns 409 while the event is %s', async status => {
-    const { db, storage } = fixture(status)
+  it('returns 409 while the event is in setup', async () => {
+    const { db, storage } = fixture('SETUP')
     await withResults(storage, 'ORGANIZER', currentEventId, async response => {
       expect(response.status).toBe(409)
       expect(response.headers.get('cache-control')).toBe('no-store')
       expect(await response.json()).toEqual({
-        error: { code: 'RESULTS_NOT_READY', message: 'Final results are available once judging closes.' },
+        error: { code: 'RESULTS_NOT_READY', message: 'Standings are available once judging starts.' },
       })
     })
     expect(db.team.findMany).not.toHaveBeenCalled()
@@ -151,7 +152,7 @@ describe('organizer results route', () => {
       const results = resultsSchema.parse(body)
       expect(body).toEqual(results)
       expect(results).toEqual({
-        competitionId: currentEventId, name: 'Demo Finals', status: 'COMPLETED',
+        competitionId: currentEventId, name: 'Demo Finals', status: 'COMPLETED', final: true, waiting: [],
         panel: panel.map(({ judgeId, seat, judge }) => ({ id: judgeId, name: judge.displayName, seat })),
         maximumPerJudge: 50,
         maximum: 150,
@@ -200,7 +201,7 @@ describe('organizer results route', () => {
       expect(response.status).toBe(200)
       const results = resultsSchema.parse(await response.json())
       expect(results).toEqual({
-        competitionId: pastEventId, name: 'Spring Finals', status: 'COMPLETED',
+        competitionId: pastEventId, name: 'Spring Finals', status: 'COMPLETED', final: true, waiting: [],
         panel: pastPanel.map(({ judgeId, seat, judge }) => ({ id: judgeId, name: judge.displayName, seat })),
         maximumPerJudge: 55,
         maximum: 165,
@@ -222,5 +223,57 @@ describe('organizer results route', () => {
     expect(db.criterion.findMany.mock.calls).toEqual([pastEventId, currentEventId].map(competitionId => [{
       where: { competitionId, active: true }, select: { maxPoints: true },
     }]))
+  })
+})
+
+const databaseUrl = process.env.PITCHRANK_TEST_DATABASE_URL
+
+describe.skipIf(!databaseUrl)('organizer results with PostgreSQL', () => {
+  it('includes only complete teams in the ranks and counts only submitted panel ballots', async () => {
+    const storage = createStorage(databaseUrl!)
+    const judgeIds = [randomUUID(), randomUUID(), randomUUID()]
+    const competitionId = randomUUID()
+    try {
+      await storage.prisma.$transaction(async db => {
+        await db.competition.create({ data: { id: competitionId, slug: competitionId, name: 'Results fixture', status: 'JUDGING' } })
+        await db.user.createMany({ data: judgeIds.map((id, index) => ({
+          id, role: 'JUDGE', displayName: `Judge ${index + 1}`, passwordHash: 'unused',
+        })) })
+        await db.judgeAssignment.createMany({ data: judgeIds.map((judgeId, index) => ({
+          competitionId, judgeId, seat: index + 1,
+        })) })
+        const criterion = await db.criterion.create({ data: { competitionId, name: 'Clarity', displayOrder: 1 } })
+        for (const [pitchOrder, name, submissions] of [
+          [1, 'Basin', 1], [2, 'Cedar', 0], [3, 'Lumen', 3], [4, 'Inactive', 0],
+        ] as const) {
+          const team = await db.team.create({ data: { competitionId, pitchOrder, name, project: name, active: pitchOrder !== 4 } })
+          for (const [index, judgeId] of judgeIds.entries()) {
+            const submitted = index < submissions
+            await db.ballot.create({ data: {
+              competitionId, judgeId, teamId: team.id, status: submitted ? 'SUBMITTED' : 'DRAFT',
+              submittedAt: submitted ? new Date() : null,
+              scores: { create: { criterionId: criterion.id, points: 4 } },
+            } })
+          }
+        }
+      })
+
+      await withResults(storage, 'ORGANIZER', competitionId, async response => {
+        expect(response.status).toBe(200)
+        expect(response.headers.get('cache-control')).toBe('no-store')
+        const results = resultsSchema.parse(await response.json())
+        expect(results).toMatchObject({
+          status: 'JUDGING', final: false,
+          teams: [{ name: 'Lumen', rank: 1, total: 12 }],
+          waiting: [{ name: 'Basin', pitchOrder: 1, submitted: 1 }, { name: 'Cedar', pitchOrder: 2, submitted: 0 }],
+        })
+      })
+    } finally {
+      await storage.prisma.$transaction([
+        storage.prisma.ballot.deleteMany({ where: { competitionId } }),
+        storage.prisma.competition.deleteMany({ where: { id: competitionId } }),
+        storage.prisma.user.deleteMany({ where: { id: { in: judgeIds } } }),
+      ]).finally(() => storage.close())
+    }
   })
 })
