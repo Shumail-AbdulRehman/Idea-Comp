@@ -2,13 +2,12 @@ import { useId } from 'react'
 import { CircleAlert } from 'lucide-react'
 import { businessModelFields } from '@pitchrank/contracts/registration'
 import type { Setup } from '@pitchrank/contracts/configuration'
+import { findTrackName } from '@pitchrank/contracts/tracks'
 
 type Team = Setup['teams'][number]
 type Errors = Record<string, string>
 
 export const registrationFields = [
-  { key: 'track', label: 'Selected track', limit: 160 },
-  { key: 'teamSize', label: 'Team size', type: 'number', limit: 21 },
   { key: 'leadSap', label: 'SAP ID / Reg No.', limit: 100 },
   { key: 'leadEmail', label: 'Lead email address', type: 'email', limit: 254 },
   { key: 'leadPhone', label: 'WhatsApp / Phone', type: 'tel', limit: 100 },
@@ -57,14 +56,19 @@ export function TeamField({ name, label, value, error, hint, type, limit, requir
   </div>
 }
 
-export function RegistrationFields({ team, nextPitch, activeSetup, errors, disabled, lockId }: {
+export function RegistrationFields({ team, tracks, nextPitch, activeSetup, errors, disabled, lockId }: {
   team?: Team
+  tracks: string[]
   nextPitch?: number
   activeSetup: boolean
   errors: Errors
   disabled: boolean
   lockId?: string
 }) {
+  const trackId = useId()
+  const trackError = errors['registration.track']
+  const currentTrack = findTrackName(tracks, team?.registration?.track ?? '')
+
   return <fieldset className="pr-team-form-section pr-setup-wide" disabled={disabled}>
     <legend>Registration</legend>
     <div className="pr-setup-form">
@@ -73,12 +77,19 @@ export function RegistrationFields({ team, nextPitch, activeSetup, errors, disab
         disabled={!activeSetup} reasonId={lockId} limit={80} error={errors.registrationEntryId} />
       <TeamField name="pitchOrder" label="Pitch number" value={team?.pitchOrder ?? nextPitch} required={activeSetup}
         disabled={!activeSetup} reasonId={lockId} type="number" limit={500} error={errors.pitchOrder} />
-      {registrationFields.slice(0, 2).map(field => <TeamField key={field.key} name={'registration.' + field.key}
-        label={field.label} value={team?.registration?.[field.key]} type={'type' in field ? field.type : undefined}
-        limit={field.limit} error={errors['registration.' + field.key]} required={!team}
-        hint={field.key === 'teamSize' ? 'Include the team lead.' : undefined} />)}
+      {tracks.length > 0 && <div className="pr-field">
+        <label htmlFor={trackId}>Selected track</label>
+        <select id={trackId} name="registration.track" required={!team} defaultValue={currentTrack ?? ''}
+          aria-invalid={trackError ? true : undefined} aria-describedby={trackError ? trackId + '-help' : undefined}>
+          <option value="" disabled>Choose a track</option>
+          {tracks.map(track => <option key={track} value={track}>{track}</option>)}
+        </select>
+        {trackError && <FieldError id={trackId + '-help'}>{trackError}</FieldError>}
+      </div>}
+      <TeamField name="registration.teamSize" label="Team size" value={team?.registration?.teamSize} type="number"
+        limit={21} error={errors['registration.teamSize']} required={!team} hint="Include the team lead." />
       <TeamField name="teamLead" label="Team lead" value={team?.teamLead} limit={team ? 2000 : 100} error={errors.teamLead} required={!team} wide />
-      {registrationFields.slice(2).map(field => <TeamField key={field.key} name={'registration.' + field.key}
+      {registrationFields.map(field => <TeamField key={field.key} name={'registration.' + field.key}
         label={field.label} value={team?.registration?.[field.key]} type={'type' in field ? field.type : undefined}
         limit={field.limit} error={errors['registration.' + field.key]} required={!team} />)}
     </div>

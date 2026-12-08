@@ -82,6 +82,7 @@ async function summarizeEvents(db: Prisma.TransactionClient, events: readonly Co
       id: event.id,
       name: event.name,
       edition: event.edition,
+      tracks: event.tracks,
       status: event.status,
       isCurrent: event.isCurrent,
       createdAt: event.createdAt.toISOString(),
@@ -158,7 +159,7 @@ export async function createEvent(
   }
   const [current, slug] = await Promise.all([findCurrentEvent(db), availableSlug(db, input.name)])
   const event = await writeCompetition(db.competition.create({
-    data: { id: randomUUID(), name: input.name, edition: input.edition || null, slug, status: 'SETUP', isCurrent: !current },
+    data: { id: randomUUID(), name: input.name, edition: input.edition || null, tracks: input.tracks ?? [], slug, status: 'SETUP', isCurrent: !current },
   }))
   if (criteria.length) {
     await db.criterion.createMany({ data: criteria.map(criterion => ({ ...criterion, competitionId: event.id })) })

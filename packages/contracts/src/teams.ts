@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { teamMemberRecord } from '@pitchrank/contracts/configuration'
 import { ballotStatusSchema } from '@pitchrank/contracts/dashboard'
-import { businessModelSchema, publicRegistrationSchema, registrationEntryIdSchema, registrationSchema } from '@pitchrank/contracts/registration'
+import { businessModelSchema, publicRegistrationRecordSchema, registrationEntryIdSchema, registrationRecordSchema } from '@pitchrank/contracts/registration'
 
 export const judgeTeamsSchema = z.object({
   competitionId: z.uuid(),
@@ -28,14 +28,14 @@ export const teamProfileSchema = z.object({
   organization: z.string().nullable(),
   members: z.array(z.string()),
   registrationEntryId: registrationEntryIdSchema.nullish(),
-  registration: publicRegistrationSchema.nullish(),
+  registration: publicRegistrationRecordSchema.nullish(),
   businessModel: businessModelSchema.nullish(),
 })
 
 export type TeamProfile = z.infer<typeof teamProfileSchema>
 
 export const teamDetailsSchema = teamProfileSchema.extend({
-  registration: registrationSchema.nullish(),
+  registration: registrationRecordSchema.nullish(),
   members: z.array(teamMemberRecord),
   legacyMemberNotes: z.string().nullish(),
 })

@@ -2,15 +2,18 @@ import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { teamInput, teamMemberRecord } from '@pitchrank/contracts/configuration'
 import { businessModelSchema, registrationEntryIdSchema, registrationSchema } from '@pitchrank/contracts/registration'
+import { trackNameSchema } from '@pitchrank/contracts/tracks'
 import { HttpError } from '../../app/host.js'
+import type { Prisma } from '../../generated/prisma/client.js'
 import type { Storage } from '../../storage/client.js'
 import { requireEventById } from '../lifecycle/event-scope.js'
 import { retrySerializable } from '../lifecycle/service.js'
+import { eventTrack, unknownTrackMessage } from './event-tracks.js'
 
 const workbookRowSchema = teamInput.pick({ name: true, project: true, pitchOrder: true }).extend({
   teamLead: z.string().trim().min(1).max(100),
   registrationEntryId: registrationEntryIdSchema,
-  registration: registrationSchema,
+  registration: registrationSchema.extend({ track: trackNameSchema }),
   businessModel: businessModelSchema,
   members: teamMemberRecord.array().max(20),
   legacyMemberNotes: z.string().trim().max(12_000).nullable(),
@@ -59,21 +62,44 @@ export function planWorkbookImport(current: readonly unknown[], incoming: readon
   throw new WorkbookImportError('The existing roster differs from the workbook. Import requires an empty roster or the previously imported rows.')
 }
 
-export async function applyWorkbookImport(storage: Storage, eventId: string, organizerEmail: string, rows: WorkbookRow[]) {
-  return retrySerializable(storage.serializable, async db => {
-    const event = await requireEventById(db, eventId).catch(error => {
-      if (error instanceof HttpError && error.code === 'EVENT_NOT_FOUND') {
-        throw new WorkbookImportError('Select an existing event in Setup.')
-      }
-      throw error
-    })
-    if (event.status !== 'SETUP' || event.isDemo) {
+async function workbookTarget(db: Prisma.TransactionClient, eventId: string) {
+  const event = await requireEventById(db, eventId).catch(error => {
+    if (error instanceof HttpError && error.code === 'EVENT_NOT_FOUND') {
       throw new WorkbookImportError('Select an existing event in Setup.')
     }
+    throw error
+  })
+  if (event.status !== 'SETUP' || event.isDemo) throw new WorkbookImportError('Select an existing event in Setup.')
+  return event
+}
+
+function reviewWorkbookTracks(tracks: readonly string[], rows: readonly WorkbookRow[]) {
+  const errors: string[] = []
+  const validRows = rows.flatMap(row => {
+    const track = eventTrack(tracks, row.registration.track)
+    if (track) return [{ ...row, registration: { ...row.registration, track } }]
+    errors.push(`Entry ${row.registrationEntryId}: ${unknownTrackMessage(row.registration.track)}`)
+    return []
+  })
+  return { rows: validRows, errors }
+}
+
+export function previewWorkbookImport(storage: Storage, eventId: string, rows: WorkbookRow[]) {
+  return retrySerializable(storage.serializable, async db => {
+    const event = await workbookTarget(db, eventId)
+    return reviewWorkbookTracks(event.tracks, rows).errors
+  })
+}
+
+export async function applyWorkbookImport(storage: Storage, eventId: string, organizerEmail: string, rows: WorkbookRow[]) {
+  return retrySerializable(storage.serializable, async db => {
+    const event = await workbookTarget(db, eventId)
     const organizer = await db.user.findUnique({ where: { email: organizerEmail }, select: { id: true, active: true, role: true } })
     if (!organizer?.active || organizer.role !== 'ORGANIZER' || organizerEmail.endsWith('@pitchrank.demo')) {
       throw new WorkbookImportError('ORGANIZER_EMAIL must identify an active organizer.')
     }
+    const review = reviewWorkbookTracks(event.tracks, rows)
+    if (review.errors.length) throw new WorkbookImportError(review.errors.join('\n'))
     const existing = await db.team.findMany({
       where: { competitionId: event.id },
       select: {
@@ -82,8 +108,8 @@ export async function applyWorkbookImport(storage: Storage, eventId: string, org
       },
       orderBy: { pitchOrder: 'asc' },
     })
-    if (planWorkbookImport(existing, rows) === 'unchanged') return 0
-    const created = await db.team.createMany({ data: rows.map(row => ({ ...row, competitionId: event.id })) })
+    if (planWorkbookImport(existing, review.rows) === 'unchanged') return 0
+    const created = await db.team.createMany({ data: review.rows.map(row => ({ ...row, competitionId: event.id })) })
     await db.auditEvent.create({ data: { competitionId: event.id, actorId: organizer.id, operation: 'IMPORT_TEAM_WORKBOOK' } })
     return created.count
   })

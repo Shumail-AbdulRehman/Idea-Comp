@@ -1,12 +1,14 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, ChevronRight, Plus } from 'lucide-react'
+import { ArrowRight, ChevronRight, Plus, X } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createEventInput, type EventSummary } from '@pitchrank/contracts/events'
+import { eventTracksSchema, MAX_EVENT_TRACKS } from '@pitchrank/contracts/tracks'
 import { Badge } from '../../shared/ui/badge'
 import { Button } from '../../shared/ui/button'
 import { Dialog } from '../../shared/ui/dialog'
 import { Panel } from '../../shared/ui/panel'
 import { PageHead } from '../../shared/ui/page-head'
+import { TrackNameInput } from '../event-tracks/track-name-input'
 import { eventPaths, useCreateEvent } from '../organizer-event/event-api'
 import './events.css'
 
@@ -91,19 +93,33 @@ function NewEvent({ events, csrfToken, onClose }: {
   const formId = useId()
   const errorId = useId()
   const nameField = useRef<HTMLInputElement>(null)
+  const trackField = useRef<HTMLInputElement>(null)
   const [nameError, setNameError] = useState(false)
+  const [tracks, setTracks] = useState<string[]>([])
+  const [trackName, setTrackName] = useState('')
+  const [trackError, setTrackError] = useState('')
   const create = useCreateEvent(csrfToken)
   const navigate = useNavigate()
   const firstSource = events.find(event => event.status === 'COMPLETED') ?? events[0]
+
+  function withDraftTrack() {
+    const result = eventTracksSchema.safeParse(trackName.trim() ? [...tracks, trackName] : tracks)
+    if (result.success) return result.data
+    setTrackError(result.error.issues[0]?.message ?? 'Check the event tracks.')
+    trackField.current?.focus()
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (create.isPending) return
     const form = new FormData(event.currentTarget)
     const copyEventId = form.get('criteria')
+    const eventTracks = withDraftTrack()
+    if (!eventTracks) return
     const input = createEventInput.safeParse({
       name: form.get('name'),
       edition: String(form.get('edition')).trim() || undefined,
+      ...(eventTracks.length ? { tracks: eventTracks } : {}),
       criteriaSource: copyEventId ? { type: 'copy', eventId: copyEventId } : { type: 'none' },
     })
     if (!input.success) {
@@ -128,7 +144,7 @@ function NewEvent({ events, csrfToken, onClose }: {
           onChange={() => setNameError(false)} />
       </label>
       {nameError && <p id={errorId} className="pr-error" role="alert">Enter an event name.</p>}
-      <label className="pr-field">Edition or track (optional)
+      <label className="pr-field">Edition (optional)
         <input name="edition" maxLength={120} disabled={create.isPending} />
       </label>
       <label className="pr-field">Judging criteria
@@ -139,6 +155,22 @@ function NewEvent({ events, csrfToken, onClose }: {
           <option value="">Start with no criteria</option>
         </select>
       </label>
+      <TrackNameInput label="Tracks (optional)" value={trackName} inputRef={trackField} error={trackError}
+        disabled={create.isPending || tracks.length >= MAX_EVENT_TRACKS}
+        onChange={value => { setTrackName(value); setTrackError('') }} onAdd={() => {
+          const next = withDraftTrack()
+          if (!next) return
+          setTracks(next)
+          setTrackName('')
+          trackField.current?.focus()
+        }} />
+      {tracks.length > 0 && <ul aria-label="Event tracks" className="pr-track-chips">
+        {tracks.map(track => <li key={track}><span>{track}</span>
+          <Button type="button" variant="quiet" className="pr-track-icon" aria-label={'Remove ' + track} disabled={create.isPending}
+            onClick={() => { setTracks(tracks.filter(name => name !== track)); setTrackError('') }}><X size={16} aria-hidden="true" /></Button>
+        </li>)}
+      </ul>}
+      {tracks.length === MAX_EVENT_TRACKS && <p className="pr-track-note">An event can have up to 30 tracks.</p>}
       {create.error && <p role="alert" className="pr-error">{create.error.message}</p>}
     </form>
   </Dialog>

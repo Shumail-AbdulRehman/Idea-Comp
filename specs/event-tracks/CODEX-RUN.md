@@ -25,3 +25,22 @@ Today the track is free text inside `Team.registration` JSON (`packages/contract
 - gpt-6.2-sol; work directly, no sub-agents; `npm test -- --maxWorkers=2` with `PITCHRANK_TEST_DATABASE_URL=postgresql://pitchrank@127.0.0.1:55433/pitchrank_test`; e2e with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome PITCHRANK_E2E_DATABASE_URL=postgresql://pitchrank@127.0.0.1:55433/pitchrank_e2e npm run test:e2e`. Finish with typecheck, lint, build, unit and e2e all passing.
 - Only the local databases on 127.0.0.1:55433. Never touch `.env*` or the live server. Do not use git.
 - Don't stop to ask. When done, write `docs/planning/event-tracks/codex-run-report.md` (what changed, migration name, test counts) and mark status at the top of this file.
+
+## Split into sessions (2026-12-08, user asked for parallel fast sessions)
+
+A first session drafted files across all layers, then was stopped. Its edits are in the working tree: build on them, don't start over.
+
+- **Session A — server** owns `packages/contracts/**`, `apps/api/**` (schema, migration `20261208000000_event_tracks`, routes, services, import). Run only contracts and api tests: `npm test -- --maxWorkers=2 packages apps/api`.
+- **Session B — web** owns `apps/web/**`. Read contracts but don't edit them; if you need a contract change, write it in `docs/planning/event-tracks/web-needs.md` and code against what exists. Run only web tests: `npm test -- --maxWorkers=1 apps/web`.
+- **Session C — finish** (starts after A and B): owns `e2e/**` and the report; adds the e2e flow, runs the whole unit suite, typecheck, lint, build and the e2e suite, fixes what breaks in any layer, writes the report.
+
+A and B run at the same time: never run `npm run build`, the full suite or e2e in A or B.
+
+## Session C review checklist (prove each in the report)
+
+1. Event with **no tracks**: team create/edit/import behave exactly as before (free text allowed, field hidden in the form).
+2. Event with tracks: unknown track rejected by API (400) and flagged in import preview; never silently saved.
+3. Rename updates every team using that track in one transaction; delete refused (with reason) while a team uses it.
+4. Migration backfill: on a copy of `pitchrank_dev`, every team's track is in its event's list and no team's `registration` changed (compare before/after).
+5. Completed event: tracks read-only in UI and API.
+6. Nothing else changed: results, ballots, scoring, judges untouched (`git diff --stat` limited to tracks work).

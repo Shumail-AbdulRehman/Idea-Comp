@@ -40,13 +40,13 @@ async function withMigratedRows(run: (db: Client, competitionId: string) => Prom
   })
 }
 
-async function withPreChangeSchema(run: (db: Client) => Promise<void>) {
+async function withPreChangeSchema(run: (db: Client) => Promise<void>, migrations = previousMigrations) {
   await withDatabase(async (db) => {
     const schema = `multi_event_${randomUUID().replaceAll('-', '')}`
     await db.query(`CREATE SCHEMA "${schema}"`)
     try {
       await db.query(`SET search_path TO "${schema}"`)
-      for (const migration of previousMigrations) await applyMigration(db, migration)
+      for (const migration of migrations) await applyMigration(db, migration)
       await run(db)
     } finally {
       await db.query('ROLLBACK')
@@ -56,6 +56,43 @@ async function withPreChangeSchema(run: (db: Client) => Promise<void>) {
 }
 
 const multiEventMigration = '20261204000000_multi_event'
+
+describe.skipIf(!databaseUrl)('PostgreSQL event track backfill', () => {
+  it('collects trimmed unique names by pitch order and preserves each registration', async () => {
+    await withPreChangeSchema(async db => {
+      const eventId = randomUUID()
+      const otherId = randomUUID()
+      const emptyId = randomUUID()
+      await db.query(
+        'INSERT INTO "Competition" (id, slug, name) VALUES ($1, $2, $2), ($3, $4, $4), ($5, $6, $6)',
+        [eventId, 'main', otherId, 'other', emptyId, 'empty'],
+      )
+      const registrations = [
+        { track: '\u00a0Software\t', leadSap: '0012' }, { track: ' Hardware ' }, { track: 'software' }, { track: '  ' }, null,
+      ]
+      for (const [index, registration] of registrations.entries()) {
+        await db.query(
+          'INSERT INTO "Team" (id, "competitionId", name, project, "pitchOrder", registration) VALUES ($1, $2, $3, $3, $4, $5)',
+          [randomUUID(), eventId, 'Team', index + 1, registration],
+        )
+      }
+      await db.query(
+        'INSERT INTO "Team" (id, "competitionId", name, project, "pitchOrder", registration) VALUES ($1, $2, $3, $3, 1, $4)',
+        [randomUUID(), otherId, 'Team', { track: ' Health ' }],
+      )
+
+      await applyMigration(db, '20261208000000_event_tracks')
+
+      expect((await db.query('SELECT slug, tracks FROM "Competition" ORDER BY slug')).rows).toEqual([
+        { slug: 'empty', tracks: [] },
+        { slug: 'main', tracks: ['Software', 'Hardware'] },
+        { slug: 'other', tracks: ['Health'] },
+      ])
+      const teams = await db.query('SELECT registration FROM "Team" WHERE "competitionId" = $1 ORDER BY "pitchOrder"', [eventId])
+      expect(teams.rows.map(team => team.registration)).toEqual(registrations)
+    }, [...previousMigrations, multiEventMigration, '20261206000000_judge_panels'])
+  })
+})
 
 describe.skipIf(!databaseUrl)('PostgreSQL multi-event schema', () => {
   it('defaults events to non-current and refuses a second current event', async () => {

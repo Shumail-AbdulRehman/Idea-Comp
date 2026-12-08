@@ -27,7 +27,7 @@ async function makeBallotOwed() {
 async function fillTeam(form: Locator, name: string) {
   for (const [label, value] of Object.entries({
     'Project title': name, 'Entry ID': '001', 'Team lead': 'Morgan Hale', 'Team size': '1',
-    'Selected track': sampleRegistration.track, 'SAP ID / Reg No.': sampleRegistration.leadSap,
+    'SAP ID / Reg No.': sampleRegistration.leadSap,
     'Lead email address': sampleRegistration.leadEmail, 'WhatsApp / Phone': sampleRegistration.leadPhone,
     'Degree program': sampleRegistration.degreeProgram, Semester: sampleRegistration.semester,
   })) await form.getByLabel(label, { exact: true }).fill(value)
@@ -54,7 +54,7 @@ test.describe('new event setup', () => {
     await page.getByRole('button', { name: 'New event', exact: true }).click()
     const modal = page.getByRole('dialog', { name: 'New event' })
     await modal.getByLabel('Event name').fill('City Demo Day')
-    await modal.getByLabel('Edition or track (optional)').fill('Climate Cohort')
+    await modal.getByLabel('Edition (optional)', { exact: true }).fill('Climate Cohort')
     await modal.getByLabel('Judging criteria').selectOption(event.id)
     await modal.getByRole('button', { name: 'Create event' }).click()
     await expect(page.getByRole('heading', { name: 'Get City Demo Day ready' })).toBeVisible()

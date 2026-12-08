@@ -10,12 +10,12 @@ import { eventPaths, useCreateEvent, useEvents, useMakeCurrent, useOrganizerEven
 const past: EventSummary = {
   id: 'af671bee-a624-44e9-8001-000000000026', name: 'RIXON 26', edition: 'Software entry', status: 'COMPLETED',
   isCurrent: false, createdAt: '2026-12-01T12:00:00.000Z', startedAt: '2026-12-02T12:00:00.000Z', completedAt: '2026-12-03T12:00:00.000Z',
-  teamCount: 12, activeTeamCount: 12, judgeCount: 3, activeCriterionCount: 10, submittedBallots: 36, requiredBallots: 36, winnerTeamName: 'FieldSense',
+  teamCount: 12, activeTeamCount: 12, judgeCount: 3, activeCriterionCount: 10, tracks: [], submittedBallots: 36, requiredBallots: 36, winnerTeamName: 'FieldSense',
 }
 const next: EventSummary = {
   id: 'af671bee-a624-44e9-8001-000000000027', name: 'RIXON 27', edition: null, status: 'SETUP',
   isCurrent: false, createdAt: '2026-12-04T12:00:00.000Z', startedAt: null, completedAt: null,
-  teamCount: 0, activeTeamCount: 0, judgeCount: 0, activeCriterionCount: 0, submittedBallots: 0, requiredBallots: 0, winnerTeamName: null,
+  teamCount: 0, activeTeamCount: 0, judgeCount: 0, activeCriterionCount: 0, tracks: [], submittedBallots: 0, requiredBallots: 0, winnerTeamName: null,
 }
 const csrf = 'test-organizer-csrf-token'
 

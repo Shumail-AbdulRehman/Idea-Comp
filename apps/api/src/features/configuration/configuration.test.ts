@@ -18,13 +18,13 @@ describe('competition setup rules', () => {
     const members = [{ name: 'Jo', sap: '0012', email: 'JO@example.test' }, { name: 'Sam', sap: '0013', email: 'sam@example.test' }]
     const quoted = '"' + JSON.stringify(members).replaceAll('"', '""') + '"'
     const csv = 'name,project,pitchOrder,members\n"Team Cedar","Water, tested",2,' + quoted
-    expect(reviewCsv(csv)).toMatchObject({ rows: [{ name: 'Team Cedar', project: 'Water, tested', pitchOrder: 2,
+    expect(reviewCsv(csv, [])).toMatchObject({ rows: [{ name: 'Team Cedar', project: 'Water, tested', pitchOrder: 2,
       members: [{ ...members[0], email: 'jo@example.test' }, members[1]] }], errors: [] })
   })
 
   it('reports malformed input and duplicate pitch order against the CSV row', () => {
-    expect(reviewCsv('name,project,pitchOrder\nA,X,1\nB,Y,1').errors).toMatchObject([{ row: 3 }])
-    expect(reviewCsv('name,project\nA,X').errors).toMatchObject([{ row: 1 }])
+    expect(reviewCsv('name,project,pitchOrder\nA,X,1\nB,Y,1', []).errors).toMatchObject([{ row: 3 }])
+    expect(reviewCsv('name,project\nA,X', []).errors).toMatchObject([{ row: 1 }])
   })
 
   it('accepts a judge name and password and reserves identifier assignment for the server', () => {
@@ -125,6 +125,131 @@ async function addJudge(db: Prisma.TransactionClient, competitionId: string, sea
 }
 
 describe.skipIf(!databaseUrl)('event roster API', () => {
+  it('accepts free-text tracks on create, edit and CSV import when the event has no track list', async () => {
+    await withRoster('SETUP', async (_db, eventId, request) => {
+      const path = '/' + eventId + '/teams'
+      const first = teamInputFor('Free text track')
+      const second = teamInputFor('No track', 2, 'entry-2')
+      const { track, ...registration } = second.registration
+      expect(await request('POST', path, first)).toMatchObject({
+        status: 201, body: { competition: { tracks: [] }, teams: [{ registration: { track } }] },
+      })
+      const created = await request('POST', path, { ...second, registration })
+      expect(created.status).toBe(201)
+      const [, unassigned] = setupSchema.parse(created.body).teams
+      expect(unassigned?.registration).toEqual(registration)
+      const edited = await request('PATCH', path + '/' + unassigned!.id, { registration: { track: 'Clean Water' } })
+      expect(edited.status).toBe(200)
+      expect(setupSchema.parse(edited.body).teams[1]?.registration).toEqual({ ...registration, track: 'Clean Water' })
+
+      const csvPath = '/' + eventId + '/csv'
+      const freeTextCsv = 'name,project,pitchOrder,track\nTeam Cedar,Project,1,Community Health'
+      expect(await request('POST', csvPath + '/preview', { csv: freeTextCsv })).toMatchObject({
+        status: 200, body: { rows: [{ registration: { track: 'Community Health' } }], errors: [] },
+      })
+      expect(await request('POST', csvPath + '/import', { csv: freeTextCsv })).toMatchObject({
+        status: 200, body: { teams: [{ registration: { track: 'Community Health' } }] },
+      })
+    })
+  })
+
+  it('rejects unknown tracks, stores the configured name and validates track edits', async () => {
+    await withRoster('SETUP', async (db, eventId, request) => {
+      await db.competition.update({ where: { id: eventId }, data: { tracks: ['Hardware', 'Software'] } })
+      const path = '/' + eventId + '/teams'
+      const input = teamInputFor('Team Cedar')
+      const { track, ...registration } = input.registration
+      expect(await request('POST', path, { ...input, registration })).toMatchObject({
+        status: 400, body: { error: { code: 'TRACK_REQUIRED' } },
+      })
+      expect(await request('POST', path, { ...input, registration: { ...registration, track: 'Health' } })).toMatchObject({
+        status: 400, body: { error: { code: 'UNKNOWN_TRACK', message: expect.stringContaining('Health') } },
+      })
+      const created = await request('POST', path, { ...input, registration: { ...registration, track: ' software ' } })
+      expect(created.status).toBe(201)
+      const [team] = setupSchema.parse(created.body).teams
+      expect(team?.registration).toEqual({ ...registration, track })
+      const editPath = path + '/' + team!.id
+      expect(await request('PATCH', editPath, { registration: { track: 'Health' } })).toMatchObject({
+        status: 400, body: { error: { code: 'UNKNOWN_TRACK', message: expect.stringContaining('Health') } },
+      })
+      expect(setupSchema.parse((await request('GET', '/' + eventId)).body).teams)
+        .toEqual([team])
+      expect(await request('PATCH', editPath, { registration: { track: 'hardware' } })).toMatchObject({
+        status: 200, body: { teams: [{ registration: { ...registration, track: 'Hardware' } }] },
+      })
+      expect(await request('PATCH', editPath, { registration: { ...registration, semester: '7' } })).toMatchObject({
+        status: 200, body: { teams: [{ registration: { ...registration, semester: '7', track: 'Hardware' } }] },
+      })
+    })
+  })
+
+  it('adds and reorders tracks, renames legacy assignments and protects in-use tracks', async () => {
+    await withRoster('JUDGING', async (db, eventId, request) => {
+      const path = '/' + eventId + '/tracks'
+      expect(await request('PATCH', path, { action: 'add', name: ' Software ' })).toMatchObject({
+        status: 200, body: { competition: { tracks: ['Software'] } },
+      })
+      expect(await request('PATCH', path, { action: 'add', name: 'software' })).toMatchObject({
+        status: 400, body: { error: { code: 'INVALID_EVENT_TRACKS' } },
+      })
+      const change = await request('PATCH', path, { action: 'add', name: 'Hardware' })
+      expect(setupSchema.parse(change.body).competition.tracks).toEqual(['Software', 'Hardware'])
+      expect(await request('PATCH', path, { action: 'reorder', tracks: ['Hardware'] })).toMatchObject({
+        status: 409, body: { error: { code: 'TRACKS_CHANGED' } },
+      })
+      const reordered = await request('PATCH', path, { action: 'reorder', tracks: ['Hardware', 'Software'] })
+      expect(setupSchema.parse(reordered.body).competition.tracks).toEqual(['Hardware', 'Software'])
+
+      const otherEvent = await db.competition.create({ data: { id: randomUUID(), slug: randomUUID(), name: 'Other event', tracks: ['Software'] } })
+      const team = { name: 'Legacy team', project: 'Project', pitchOrder: 1, active: false,
+        registration: { ...teamInputFor('Legacy team').registration, track: ' software ' } }
+      await db.team.create({ data: { ...team, competitionId: eventId } })
+      const currentTeam = { ...team, name: 'Current team', pitchOrder: 2, active: true,
+        registration: { ...team.registration, track: 'Software' } }
+      await db.team.create({ data: { ...currentTeam, competitionId: eventId } })
+      const otherTeam = await db.team.create({ data: { ...team, competitionId: otherEvent.id } })
+      expect(await request('PATCH', path, { action: 'delete', track: 'Software' })).toEqual({
+        status: 409, body: { error: {
+          code: 'TRACK_IN_USE', message: 'This track is assigned to teams. Move those teams to another track before deleting it.',
+        } },
+      })
+
+      const renamed = await request('PATCH', path, { action: 'rename', track: 'Software', name: ' Digital ' })
+      expect(renamed).toMatchObject({
+        status: 200, body: { competition: { tracks: ['Hardware', 'Digital'] },
+          teams: [{ registration: { ...team.registration, track: 'Digital' } },
+            { registration: { ...currentTeam.registration, track: 'Digital' } }] },
+      })
+      expect(await db.team.findUnique({ where: { id: otherTeam.id } })).toMatchObject({ registration: team.registration })
+      expect(await request('PATCH', path, { action: 'delete', track: 'Hardware' })).toMatchObject({
+        status: 200, body: { competition: { tracks: ['Digital'] } },
+      })
+    })
+  })
+
+  it('flags unknown CSV tracks without replacing the roster and imports valid tracks by their configured name', async () => {
+    await withRoster('SETUP', async (db, eventId, request) => {
+      await db.competition.update({ where: { id: eventId }, data: { tracks: ['Software'] } })
+      await db.team.create({ data: { competitionId: eventId, name: 'Existing team', project: 'Project', pitchOrder: 1 } })
+      const path = '/' + eventId + '/csv'
+      const valid = 'name,project,pitchOrder,track\nTeam Cedar,Project,1, software '
+      const mixed = valid + '\nTeam Rowan,Project,2,Hardware'
+      expect(await request('POST', path + '/preview', { csv: mixed })).toMatchObject({
+        status: 200, body: { rows: [{ name: 'Team Cedar', registration: { track: 'Software' } }],
+          errors: [{ row: 3, message: expect.stringContaining('Hardware') }] },
+      })
+      expect(await request('POST', path + '/import', { csv: mixed })).toMatchObject({
+        status: 400, body: { error: { code: 'INVALID_CSV' } },
+      })
+      expect(await db.team.findMany({ where: { competitionId: eventId }, select: { name: true } }))
+        .toEqual([{ name: 'Existing team' }])
+      expect(await request('POST', path + '/import', { csv: valid })).toMatchObject({
+        status: 200, body: { teams: [{ name: 'Team Cedar', registration: { track: 'Software' } }] },
+      })
+    })
+  })
+
   it('adds, edits, deactivates and reactivates a team while judging, clearing its stage on deactivation', async () => {
     await withRoster('JUDGING', async (db, eventId, request) => {
       const created = await request('POST', `/${eventId}/teams`, teamInputFor('Team Cedar'))
@@ -188,10 +313,16 @@ describe.skipIf(!databaseUrl)('event roster API', () => {
   })
 
   it('rejects every completed event write and keeps the setup view readable', async () => {
-    await withRoster('COMPLETED', async (_db, eventId, request) => {
+    await withRoster('COMPLETED', async (db, eventId, request) => {
       const id = randomUUID()
+      const tracks = ['Software', 'Hardware']
+      await db.competition.update({ where: { id: eventId }, data: { tracks } })
       const mutations = [
         ['PATCH', '/branding', { name: 'New name', logoUrl: '' }],
+        ['PATCH', '/tracks', { action: 'add', name: 'Health' }],
+        ['PATCH', '/tracks', { action: 'rename', track: 'Software', name: 'Digital' }],
+        ['PATCH', '/tracks', { action: 'reorder', tracks: ['Hardware', 'Software'] }],
+        ['PATCH', '/tracks', { action: 'delete', track: 'Hardware' }],
         ['POST', '/teams', teamInputFor('Team Cedar')],
         ['PATCH', `/teams/${id}`, { active: false }],
         ['DELETE', `/teams/${id}`],
@@ -208,7 +339,7 @@ describe.skipIf(!databaseUrl)('event roster API', () => {
       }
       const opened = await request('GET', `/${eventId}`)
       expect(opened.status).toBe(200)
-      expect(setupSchema.parse(opened.body).competition).toMatchObject({ id: eventId, status: 'COMPLETED', name: 'Test event' })
+      expect(setupSchema.parse(opened.body).competition).toMatchObject({ id: eventId, status: 'COMPLETED', name: 'Test event', tracks })
     })
   })
 

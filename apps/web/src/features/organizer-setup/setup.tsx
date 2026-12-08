@@ -14,6 +14,7 @@ import { TeamEntry } from './roster-team-row'
 import { JudgesPage } from './roster-judge'
 import { RosterImport } from './roster-import'
 import { RosterConfirmation } from './roster-overlays'
+import { RosterTracks } from './roster-tracks'
 
 export { RosterImport } from './roster-import'
 export type CsvReview = z.infer<typeof csvPreviewSchema>
@@ -34,6 +35,7 @@ function TeamsPage({ data, teamId, presentation, update, preview }: RosterProps)
   const [search, setSearch] = useState('')
   const [activity, setActivity] = useState<'all' | 'active' | 'inactive'>('all')
   const [adding, setAdding] = useState(false)
+  const [managingTracks, setManagingTracks] = useState(false)
   const [editTeam, setEditTeam] = useState<string>()
   const [confirm, setConfirm] = useState<{ id: string; kind: 'active' | 'delete' | 'blocked-delete' }>()
   const searchInput = useRef<HTMLInputElement>(null)
@@ -68,10 +70,12 @@ function TeamsPage({ data, teamId, presentation, update, preview }: RosterProps)
   }
 
   return <div className="pr-setup-page">
-    <PageHead title="Teams" help={help} action={editable && <div className="pr-setup-head-actions">
+    <PageHead title="Teams" help={help} action={<div className="pr-setup-head-actions">
+      <Button type="button" size="large" variant="secondary" onClick={() => setManagingTracks(true)}>{editable ? 'Manage tracks' : 'View tracks'}</Button>
       {status === 'SETUP' && <RosterImport preview={preview} update={update} />}
-      {data.teams.length > 0 && add}
+      {editable && data.teams.length > 0 && add}
     </div>} />
+    {managingTracks && <RosterTracks data={data} update={update} onClose={() => setManagingTracks(false)} />}
     {data.teams.length ? <>
       <div className="pr-team-roster-toolbar">
         <Segmented label="Team status" value={activity} onChange={setActivity} options={[
@@ -117,7 +121,7 @@ function TeamsPage({ data, teamId, presentation, update, preview }: RosterProps)
     </Panel>}
     {(adding && editable || selected) && <TeamDrawer key={selected?.id ?? 'new'} team={selected}
       editable={editable} startEditing={editable && editTeam === selected?.id} nextPitch={nextPitch <= 500 ? nextPitch : undefined}
-      update={update} onClose={closeDrawer} />}
+      tracks={data.competition.tracks} update={update} onClose={closeDrawer} />}
     {selectedId && !selected && <p role="status" className="pr-roster-note">Team unavailable. Check the roster for current entries.</p>}
     {target && confirm && <RosterConfirmation key={confirm.kind} onClose={() => setConfirm(undefined)} action={confirm.kind === 'delete' ? {
       title: `Delete ${target.name}?`, label: 'Delete team', destructive: true,

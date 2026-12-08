@@ -12,7 +12,7 @@ const csrfToken = 'test-organizer-csrf-token-for-setup'
 const setup: EventSummary = {
   id: 'ae79a942-6170-4d5d-8f77-27bc1575cee4', name: 'Startup Finals', edition: 'Demo',
   status: 'SETUP', isCurrent: true, createdAt: date, startedAt: null, completedAt: null,
-  activeTeamCount: 0, teamCount: 0, judgeCount: 0, activeCriterionCount: 0,
+  activeTeamCount: 0, teamCount: 0, judgeCount: 0, activeCriterionCount: 0, tracks: [],
   submittedBallots: 0, requiredBallots: 0, winnerTeamName: null,
 }
 const ready: EventSummary = {

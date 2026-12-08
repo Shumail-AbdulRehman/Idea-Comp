@@ -43,7 +43,7 @@ export function RosterImport({ preview, update }: { preview(csv: string): Promis
     <Button type="button" size="large" variant="secondary" onClick={() => setOpen(true)}>Import CSV</Button>
     {open && <Dialog title="Import team roster from CSV" pending={busy} onClose={() => setOpen(false)}>
     <div className="pr-roster-dialog-fields">
-      <p>Use columns <code>name</code>, <code>project</code> and <code>pitchOrder</code>. Optional columns are <code>description</code>, <code>teamLead</code>, <code>organization</code> and <code>members</code>.</p>
+      <p>Use columns <code>name</code>, <code>project</code> and <code>pitchOrder</code>. Optional columns are <code>track</code>, <code>description</code>, <code>teamLead</code>, <code>organization</code> and <code>members</code>.</p>
       <p>Use a CSV-quoted JSON array with <code>name</code>, <code>sap</code> and <code>email</code> for each member.</p>
       <label className="pr-field pr-roster-drop" onDragOver={event => event.preventDefault()} onDrop={event => {
         event.preventDefault()
@@ -61,7 +61,7 @@ export function RosterImport({ preview, update }: { preview(csv: string): Promis
     {current && <div className="pr-csv-preview">
       {current.errors.length ? <ul className="pr-error" role="alert">{current.errors.map(({ row, message }, index) => <li key={index}>Row {row || 'check'}: {message}</li>)}</ul> : <>
         <h3>{current.rows.length} valid teams. Importing replaces the current setup roster.</h3>
-        <ul>{current.rows.map(team => <li key={team.pitchOrder}>{team.pitchOrder}. {team.name} · {team.project}</li>)}</ul>
+        <ul>{current.rows.map(team => <li key={team.pitchOrder}>{team.pitchOrder}. {team.name} · {team.project}{team.registration && ' · ' + team.registration.track}</li>)}</ul>
         <Button disabled={busy} onClick={() => void run('import')}>Replace roster</Button>
       </>}
     </div>}

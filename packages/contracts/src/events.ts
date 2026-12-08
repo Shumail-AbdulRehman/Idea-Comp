@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { criterionMaxPointsSchema } from '@pitchrank/contracts/criteria'
 import { competitionStatusSchema } from '@pitchrank/contracts/dashboard'
+import { eventTracksSchema } from '@pitchrank/contracts/tracks'
 
 const countSchema = z.number().int().nonnegative()
 const eventDateSchema = z.iso.datetime().nullable()
@@ -9,6 +10,7 @@ export const eventSummarySchema = z.object({
   id: z.uuid(),
   name: z.string().min(1),
   edition: z.string().nullable(),
+  tracks: eventTracksSchema,
   status: competitionStatusSchema,
   isCurrent: z.boolean(),
   createdAt: eventDateSchema,
@@ -38,6 +40,7 @@ export const eventsListSchema = z.array(eventSummarySchema).refine(events => eve
 export const createEventInput = z.object({
   name: z.string().trim().min(1).max(120),
   edition: z.string().trim().max(120).optional(),
+  tracks: eventTracksSchema.optional(),
   criteriaSource: z.discriminatedUnion('type', [
     z.object({ type: z.literal('copy'), eventId: z.uuid() }).strict(),
     z.object({ type: z.literal('none') }).strict(),

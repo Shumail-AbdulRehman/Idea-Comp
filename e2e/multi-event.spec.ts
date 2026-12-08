@@ -33,7 +33,7 @@ test('creates a new event with the RIXON criteria and opens its Setup checklist'
   await page.getByRole('button', { name: 'New event', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'New event', exact: true })
   await dialog.getByLabel('Event name', { exact: true }).fill(nextEvent.name)
-  await dialog.getByLabel('Edition or track').fill(nextEvent.edition)
+  await dialog.getByLabel('Edition (optional)', { exact: true }).fill(nextEvent.edition)
   await dialog.getByLabel('Judging criteria').selectOption(event.id)
   await dialog.getByRole('button', { name: 'Create event', exact: true }).click()
 
@@ -215,7 +215,7 @@ test('adds, deactivates and reactivates a live team within one judge roster refr
     const form = dialog.getByRole('form', { name: 'New team', exact: true })
     for (const [label, value] of Object.entries({
       'Project title': name, 'Entry ID': '029', 'Team lead': 'Riley Quinn', 'Team size': '1',
-      'Selected track': sampleRegistration.track, 'SAP ID / Reg No.': sampleRegistration.leadSap,
+      'SAP ID / Reg No.': sampleRegistration.leadSap,
       'Lead email address': sampleRegistration.leadEmail, 'WhatsApp / Phone': sampleRegistration.leadPhone,
       'Degree program': sampleRegistration.degreeProgram, Semester: sampleRegistration.semester,
     })) await form.getByLabel(label, { exact: true }).fill(value)

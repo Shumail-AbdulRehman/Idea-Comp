@@ -5,6 +5,7 @@ const current: EventSummary = {
   id: '340fff01-60aa-4e99-8939-f39555a5d310',
   name: 'RIXON 26',
   edition: null,
+  tracks: ['Software', 'Hardware'],
   status: 'JUDGING',
   isCurrent: true,
   createdAt: '2026-11-01T00:00:00.000Z',
@@ -24,6 +25,7 @@ const latest: EventSummary = {
   id: '3a115953-1a93-4ac1-8235-dd3996c141d6',
   name: 'Demo Day',
   edition: 'University track',
+  tracks: [],
   status: 'SETUP',
   isCurrent: false,
   createdAt: '2026-12-01T00:00:00.000Z',
@@ -62,6 +64,18 @@ describe('event creation contract', () => {
     expect(createEventInput.safeParse({ ...input, name: '   ' }).success).toBe(false)
     expect(createEventInput.safeParse({ ...input, name: 'a'.repeat(121) }).success).toBe(false)
     expect(createEventInput.safeParse({ ...input, edition: 'a'.repeat(121) }).success).toBe(false)
+  })
+
+  it('trims track names and preserves their order', () => {
+    expect(createEventInput.parse({ ...input, tracks: [' Software ', 'Hardware'] }).tracks)
+      .toEqual(['Software', 'Hardware'])
+    expect(createEventInput.parse({ ...input, tracks: [] }).tracks).toEqual([])
+  })
+
+  it.each([
+    ['Software', ' software '], ['   '], ['a'.repeat(161)], Array.from({ length: 31 }, (_, index) => 'Track ' + index),
+  ].map(tracks => ({ tracks })))('rejects invalid track lists %#', ({ tracks }) => {
+    expect(createEventInput.safeParse({ ...input, tracks }).success).toBe(false)
   })
 
   it('rejects unknown keys and requires a valid event id for copying', () => {

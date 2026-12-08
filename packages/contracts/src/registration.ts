@@ -1,9 +1,10 @@
 import { z } from 'zod'
+import { trackNameSchema } from '@pitchrank/contracts/tracks'
 
 export const registrationEntryIdSchema = z.string().trim().min(1).max(80)
 
 export const publicRegistrationSchema = z.object({
-  track: z.string().trim().min(1).max(160),
+  track: trackNameSchema.optional(),
   teamSize: z.number().int().min(1).max(21),
   degreeProgram: z.string().trim().min(1).max(180),
   semester: z.string().trim().min(1).max(80),
@@ -14,6 +15,12 @@ export const registrationSchema = publicRegistrationSchema.extend({
   leadEmail: z.string().trim().max(254).toLowerCase().pipe(z.email()),
   leadPhone: z.string().trim().min(1).max(100),
 }).strict()
+
+export const trackRegistrationSchema = z.strictObject({ track: trackNameSchema })
+export const registrationRecordSchema = z.union([registrationSchema, trackRegistrationSchema])
+  .transform((record): Partial<Registration> => record)
+export const publicRegistrationRecordSchema = z.union([publicRegistrationSchema, trackRegistrationSchema])
+  .transform((record): Partial<PublicRegistration> => record)
 
 export const businessModelFields = [
   ['customerPainPoint', 'Customer pain point'],

@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChevronLeft, Lock } from 'lucide-react'
-import type { BallotData, BallotWrite } from '@pitchrank/contracts/ballot'
+import type { z } from 'zod'
+import type { ballotSchema, BallotData, BallotWrite } from '@pitchrank/contracts/ballot'
 import type { JudgeTeams } from '@pitchrank/contracts/teams'
 import { Button } from '../../shared/ui/button'
 import { Dialog } from '../../shared/ui/dialog'
@@ -20,12 +21,14 @@ const pitchNumber = (pitch: number) => String(pitch).padStart(2, '0')
 
 export type OwedTeam = Pick<JudgeTeams['teamSummaries'][number], 'id' | 'name' | 'pitchOrder'>
 
+type EvaluationBallot = BallotData | z.output<typeof ballotSchema>
+
 type EvaluationFormProps = {
-  data: BallotData
+  data: EvaluationBallot
   judgeId: string
   onStage?: boolean
   nextOwedTeam?: OwedTeam
-  submit: (payload: BallotWrite) => Promise<BallotData>
+  submit: (payload: BallotWrite) => Promise<EvaluationBallot>
   onSubmitted?: () => void
 }
 
@@ -40,7 +43,7 @@ export function EvaluationForm({ data, judgeId, onStage, nextOwedTeam, submit, o
   })
   const [activeId, setActiveId] = useState(() => rubric.find(({ id }) => selection[id] === undefined)?.id ?? rubric[0]?.id)
   const [remarks, setRemarks] = useState('')
-  const [confirmation, setConfirmation] = useState<BallotData>()
+  const [confirmation, setConfirmation] = useState<EvaluationBallot>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [toast, setToast] = useState<string | null>(null)

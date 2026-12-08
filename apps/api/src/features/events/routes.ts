@@ -30,7 +30,10 @@ export const feature: FeatureRegistration = {
 
     router.post('/', async (request, response) => {
       const input = createEventInput.safeParse(request.body)
-      if (!input.success) throw new HttpError(400, 'INVALID_EVENT_INPUT', 'Check the event name, edition and criteria source.')
+      if (!input.success) {
+        const trackIssue = input.error.issues.find(issue => issue.path[0] === 'tracks')
+        throw new HttpError(400, 'INVALID_EVENT_INPUT', trackIssue?.message ?? 'Check the event name, edition and criteria source.')
+      }
       const actorId = principalOf(response).account.id
       const result = await transact(async db => {
         const event = await createEvent(db, actorId, input.data)

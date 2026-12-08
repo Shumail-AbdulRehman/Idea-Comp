@@ -18,7 +18,7 @@ const judgeIds = [id(20), id(21), id(22)]
 
 function event(number: number, changes: Partial<Competition> = {}): Competition {
   return {
-    id: id(number), name: 'Event ' + number, slug: 'event-' + number, edition: null, logoUrl: null,
+    id: id(number), name: 'Event ' + number, slug: 'event-' + number, edition: null, logoUrl: null, tracks: [],
     status: 'SETUP', isDemo: false, isCurrent: false, currentTeamId: null,
     createdAt: new Date(Date.UTC(2026, 11, number)), startedAt: null, completedAt: null,
     ...changes,
@@ -232,7 +232,7 @@ describe('organizer events API', () => {
       expect(await request()).toMatchObject({ status: 200, body: [] })
       const first = await request('', startEmpty)
       expect(first).toMatchObject({
-        status: 201, body: { status: 'SETUP', edition: null, isCurrent: true, activeCriterionCount: 0, highestCriterionPoints: null },
+        status: 201, body: { status: 'SETUP', edition: null, tracks: [], isCurrent: true, activeCriterionCount: 0, highestCriterionPoints: null },
       })
       const second = await request('', startEmpty)
       expect(second).toMatchObject({ status: 201, body: { isCurrent: false, activeCriterionCount: 0 } })
@@ -240,6 +240,19 @@ describe('organizer events API', () => {
     })
     expect(events.map(row => row.slug)).toEqual(['demo-day', 'demo-day-2', 'demo-day-3'])
     expect(db.criterion.createMany).not.toHaveBeenCalled()
+  })
+
+  it('creates an event with ordered tracks and returns them on later reads', async () => {
+    const { db, storage } = fixture()
+    await withEvents(storage, async request => {
+      const response = await request('', { ...startEmpty, tracks: [' Software ', 'Hardware'] })
+      const tracks = ['Software', 'Hardware']
+      expect(response).toMatchObject({ status: 201, body: { tracks } })
+      const { id } = eventSummarySchema.parse(response.body)
+      expect(db.competition.create).toHaveBeenCalledWith({ data: expect.objectContaining({ id, tracks }) })
+      expect(await request('/' + id)).toMatchObject({ status: 200, body: { id, tracks } })
+      expect(await request()).toMatchObject({ status: 200, body: [{ id, tracks }] })
+    })
   })
 
   it('validates create input and resolves the copy source before writing', async () => {

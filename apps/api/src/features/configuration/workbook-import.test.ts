@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { businessModelFields } from '@pitchrank/contracts/registration'
 import type { Storage } from '../../storage/client.js'
-import { applyWorkbookImport, planWorkbookImport, summarizeWorkbookRows, validateWorkbookRows } from './workbook-import.js'
+import { applyWorkbookImport, planWorkbookImport, previewWorkbookImport, summarizeWorkbookRows, validateWorkbookRows } from './workbook-import.js'
 
 const businessModel = Object.fromEntries(businessModelFields.map(([key]) => [key, 'Details for ' + key]))
 const row = {
@@ -28,11 +28,11 @@ const judgingEvent = { id: '10000000-0000-4000-8000-000000000001', status: 'JUDG
 const setupEvent = { id: '10000000-0000-4000-8000-000000000002', status: 'SETUP', isCurrent: false, isDemo: false }
 const organizerEmail = 'organizer@example.test'
 
-function importStorage() {
+function importStorage(tracks: string[] = []) {
   const db = {
     competition: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
-        [judgingEvent, setupEvent].find(event => event.id === where.id) ?? null),
+        [{ ...judgingEvent, tracks: [] }, { ...setupEvent, tracks }].find(event => event.id === where.id) ?? null),
     },
     user: { findUnique: vi.fn().mockResolvedValue({ id: 'organizer', active: true, role: 'ORGANIZER' }) },
     team: {
@@ -56,6 +56,29 @@ describe('workbook import', () => {
     expect(db.team.createMany).toHaveBeenCalledWith({ data: [{ ...rows[0], competitionId: setupEvent.id }] })
     expect(db.auditEvent.create).toHaveBeenCalledWith({
       data: { actorId: 'organizer', competitionId: setupEvent.id, operation: 'IMPORT_TEAM_WORKBOOK' },
+    })
+  })
+
+  it('flags each unknown workbook track and refuses to write the roster', async () => {
+    const { db, storage } = importStorage(['Hardware'])
+    const rows = validateWorkbookRows([
+      row,
+      { ...row, pitchOrder: 2, registrationEntryId: '5', registration: { ...row.registration, track: 'Health' } },
+    ])
+    const errors = await previewWorkbookImport(storage, setupEvent.id, rows)
+    expect(errors).toEqual([expect.stringContaining('Entry 4: “Software”'), expect.stringContaining('Entry 5: “Health”')])
+    await expect(applyWorkbookImport(storage, setupEvent.id, organizerEmail, rows)).rejects.toThrow(errors.join('\n'))
+    expect(db.team.createMany).not.toHaveBeenCalled()
+    expect(db.auditEvent.create).not.toHaveBeenCalled()
+  })
+
+  it('stores the configured spelling of a matching workbook track', async () => {
+    const { db, storage } = importStorage(['SOFTWARE'])
+    const rows = validateWorkbookRows([row])
+    await expect(previewWorkbookImport(storage, setupEvent.id, rows)).resolves.toEqual([])
+    await expect(applyWorkbookImport(storage, setupEvent.id, organizerEmail, rows)).resolves.toBe(1)
+    expect(db.team.createMany).toHaveBeenCalledWith({
+      data: [{ ...rows[0], registration: { ...row.registration, track: 'SOFTWARE' }, competitionId: setupEvent.id }],
     })
   })
 

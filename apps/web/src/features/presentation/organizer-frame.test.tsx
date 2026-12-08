@@ -9,7 +9,7 @@ import { MakeCurrentDialog, OrganizerFrame, OrganizerShell } from './organizer-f
 const live: EventSummary = {
   id: 'af671bee-a624-44e9-8001-000000000027', name: 'RIXON 27', edition: 'Software entry', status: 'JUDGING',
   isCurrent: true, createdAt: '2026-12-04T12:00:00.000Z', startedAt: '2026-12-04T12:30:00.000Z', completedAt: null,
-  teamCount: 20, activeTeamCount: 19, judgeCount: 3, activeCriterionCount: 10, submittedBallots: 33, requiredBallots: 57, winnerTeamName: null,
+  teamCount: 20, activeTeamCount: 19, judgeCount: 3, activeCriterionCount: 10, tracks: [], submittedBallots: 33, requiredBallots: 57, winnerTeamName: null,
 }
 const past: EventSummary = {
   ...live, id: 'af671bee-a624-44e9-8001-000000000026', name: 'RIXON 26', status: 'COMPLETED', isCurrent: false,

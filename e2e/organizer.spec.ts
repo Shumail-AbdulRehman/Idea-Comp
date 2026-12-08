@@ -83,7 +83,6 @@ test.describe('event setup', () => {
       'Entry ID': '028',
       'Project title': 'Water monitoring',
       'Pitch number': '8',
-      'Selected track': sampleRegistration.track,
       'Team size': String(sampleRegistration.teamSize),
       'Team lead': 'Nico Palmer',
       'SAP ID / Reg No.': sampleRegistration.leadSap,
@@ -95,6 +94,7 @@ test.describe('event setup', () => {
     for (const [label, value] of Object.entries(fields)) {
       await form.getByLabel(label, { exact: true }).fill(value)
     }
+    await expect(form.getByLabel('Selected track')).toHaveCount(0)
     await expect(form.getByLabel('Registration Timestamp')).toHaveCount(0)
     const projectDetails = form.locator('summary').filter({ hasText: 'Project details' })
     await projectDetails.click()
@@ -142,6 +142,9 @@ test.describe('event setup', () => {
     await expect(page.getByRole('region', { name: 'Customers and market' })
       .getByText(sampleBusinessModel.economicBuyer, { exact: true })).toBeVisible()
 
+    await drawer.getByRole('button', { name: 'Edit team details' }).click()
+    await expect(drawer.getByRole('form')).toBeVisible()
+    await expect(drawer.getByLabel('Selected track')).toHaveCount(0)
     await drawer.getByRole('button', { name: 'Cancel' }).click()
     await expect(page).toHaveURL(organizerEventPath + '/teams')
     await openRowActions(team, 'Team Cove')

@@ -21,13 +21,15 @@ beforeAll(() => {
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-it('previews invalid CSV and blocks replacement', async () => {
+it('flags an unknown track in the CSV preview and blocks replacement', async () => {
   const update = vi.fn(async () => {})
-  render(<RosterImport update={update} preview={async () => ({ rows: [], errors: [{ row: 3, message: 'Duplicate pitch number' }] })} />)
+  render(<RosterImport update={update} preview={async () => ({
+    rows: [], errors: [{ row: 2, message: '“Hardware” is not a track for this event.' }],
+  })} />)
   fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }))
-  fireEvent.change(screen.getByLabelText('CSV content'), { target: { value: 'name,project,pitchOrder\nA,B,1' } })
+  fireEvent.change(screen.getByLabelText('CSV content'), { target: { value: 'name,project,pitchOrder,track\nA,B,1,Hardware' } })
   fireEvent.click(screen.getByRole('button', { name: 'Preview roster' }))
-  expect(await screen.findByText(/Duplicate pitch number/)).toBeDefined()
+  expect(await screen.findByText(/Row 2: “Hardware” is not a track for this event/)).toBeDefined()
   expect(screen.queryByRole('button', { name: 'Replace roster' })).toBeNull()
   expect(update).not.toHaveBeenCalled()
 })
@@ -43,18 +45,19 @@ const sampleTeam = {
 
 const sampleJudge = { id: 'judge-cove', displayName: 'Alex Rivera', loginId: 'PR-0123456789AB', seat: 1, active: true }
 
-function renderSetup(section: 'teams' | 'judges', { teamId, judging = false, completed = false, team = sampleTeam, teams, judges = [sampleJudge] }: {
+function renderSetup(section: 'teams' | 'judges', { teamId, judging = false, completed = false, team = sampleTeam, teams, tracks = [], judges = [sampleJudge] }: {
   teamId?: string
   judging?: boolean
   completed?: boolean
   team?: Setup['teams'][number]
   teams?: Setup['teams']
+  tracks?: string[]
   judges?: Setup['judges']
 } = {}) {
   const update = vi.fn<Update>(async () => {})
   render(<MemoryRouter><OrganizerRosterPage section={section} teamId={teamId} update={update}
     preview={async () => ({ rows: [], errors: [] })} data={{
-      competition: { id: 'event', name: 'RIXON 26', slug: 'rixon-26', status: completed ? 'COMPLETED' : judging ? 'JUDGING' : 'SETUP', logoUrl: null },
+      competition: { id: 'event', name: 'RIXON 26', slug: 'rixon-26', status: completed ? 'COMPLETED' : judging ? 'JUDGING' : 'SETUP', logoUrl: null, tracks },
       teams: teams ?? [team], judges, rubric: [],
     }} /></MemoryRouter>)
   return update
@@ -84,13 +87,21 @@ it('finds organizer teams by name, entry ID, or track and recovers from an empty
 
 })
 
-it('collects required registration, business model, and complete team member records', async () => {
-  const update = renderSetup('teams')
+it.each([{ tracks: ['Hardware', 'Software'] }, { tracks: [] }])('collects complete team records with event tracks $tracks', async ({ tracks }) => {
+  const update = renderSetup('teams', { tracks })
   fireEvent.click(screen.getByRole('button', { name: 'Add team' }))
   const form = within(screen.getByRole('form', { name: 'New team' }))
+  if (tracks.length) {
+    const track = form.getByRole('combobox', { name: 'Selected track' })
+    expect(track.hasAttribute('required')).toBe(true)
+    expect(within(track).getAllByRole('option').map(option => option.textContent)).toEqual(['Choose a track', ...tracks])
+    fireEvent.change(track, { target: { value: 'Software' } })
+  } else {
+    expect(form.queryByLabelText('Selected track')).toBeNull()
+  }
   fireEvent.change(form.getByLabelText('Project title'), { target: { value: 'Orbit map' } })
   for (const [label, value] of [
-    ['Entry ID', '22'], ['Selected track', 'Software'], ['Team size', '3'], ['Team lead', 'Ada Gray'],
+    ['Entry ID', '22'], ['Team size', '3'], ['Team lead', 'Ada Gray'],
     ['SAP ID / Reg No.', '00100'], ['Lead email address', 'ada@example.org'], ['WhatsApp / Phone', '+923001234567'],
     ['Degree program', 'Software Engineering'], ['Semester', '6'],
   ] as const) {
@@ -122,7 +133,8 @@ it('collects required registration, business model, and complete team member rec
   expect(update).toHaveBeenCalledWith('/teams', 'POST', expect.objectContaining({
     name: 'Orbit map', project: 'Orbit map', pitchOrder: 2, teamLead: 'Ada Gray', registrationEntryId: '22',
     registration: {
-      track: 'Software', teamSize: 3, leadSap: '00100', leadEmail: 'ada@example.org', leadPhone: '+923001234567',
+      ...(tracks.length ? { track: 'Software' } : {}),
+      teamSize: 3, leadSap: '00100', leadEmail: 'ada@example.org', leadPhone: '+923001234567',
       degreeProgram: 'Software Engineering', semester: '6',
     },
     businessModel: Object.fromEntries(businessModelFields.map(([key]) => [key, 'An example response.'])), members: [
@@ -133,7 +145,7 @@ it('collects required registration, business model, and complete team member rec
 })
 
 it('connects required field errors and leaves incomplete teams unsaved', async () => {
-  const update = renderSetup('teams')
+  const update = renderSetup('teams', { tracks: ['Software'] })
   fireEvent.click(screen.getByRole('button', { name: 'Add team' }))
   const form = within(screen.getByRole('form', { name: 'New team' }))
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add team' }))
@@ -142,6 +154,11 @@ it('connects required field errors and leaves incomplete teams unsaved', async (
   const feedback = document.getElementById(field.getAttribute('aria-describedby') ?? '')
   expect(field.getAttribute('aria-invalid')).toBe('true')
   expect(feedback?.textContent).toBe('Complete this field.')
+  const track = form.getByRole('combobox', { name: 'Selected track' })
+  expect(track.getAttribute('aria-invalid')).toBe('true')
+  expect(document.getElementById(track.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Choose a track from this event’s list.')
+  fireEvent.change(track, { target: { value: 'Software' } })
+  expect(track.hasAttribute('aria-invalid')).toBe(false)
   expect(update).not.toHaveBeenCalled()
 })
 
@@ -163,6 +180,58 @@ function editCove() {
   fireEvent.click(drawer.getByRole('button', { name: 'Edit team details' }))
   return drawer
 }
+
+it('shows and changes the track of an imported team without requiring full registration', async () => {
+  const team = { ...sampleTeam, registration: { track: ' hardware ' } }
+  const update = renderSetup('teams', { team, tracks: ['Hardware', 'Software'] })
+  fireEvent.click(screen.getByRole('link', { name: 'Team Cove' }))
+  const drawer = within(screen.getByRole('dialog', { name: 'Team Cove' }))
+  expect(drawer.getByText(/Tidal storage · hardware/)).toBeDefined()
+  fireEvent.click(drawer.getByRole('button', { name: 'Edit team details' }))
+  const track = drawer.getByRole<HTMLSelectElement>('combobox', { name: 'Selected track' })
+  expect(track.value).toBe('Hardware')
+  fireEvent.change(track, { target: { value: 'Software' } })
+  fireEvent.click(drawer.getByRole('button', { name: 'Save team details' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(update).toHaveBeenCalledExactlyOnceWith('/teams/' + team.id, 'PATCH', expect.objectContaining({ registration: { track: 'Software' } }))
+})
+
+it('manages tracks from the Teams page and explains why assigned tracks cannot be deleted', async () => {
+  const team = { ...sampleTeam, active: false, registration: { track: ' hardware ' } }
+  const update = renderSetup('teams', { team, tracks: ['Hardware', 'Software'] })
+  fireEvent.click(screen.getByRole('button', { name: 'Manage tracks' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Event tracks' }))
+  const assigned = dialog.getByRole<HTMLButtonElement>('button', { name: 'Delete Hardware' })
+  expect(assigned.disabled).toBe(true)
+  expect(document.getElementById(assigned.getAttribute('aria-describedby') ?? '')?.textContent).toContain('Used by 1 team')
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Track name' }), { target: { value: ' Climate ' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Add track' }))
+  await waitFor(() => expect(update).toHaveBeenCalledWith('/tracks', 'PATCH', { action: 'add', name: 'Climate' }))
+  await waitFor(() => expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Rename Hardware' }).disabled).toBe(false))
+  fireEvent.click(dialog.getByRole('button', { name: 'Rename Hardware' }))
+  const rename = dialog.getByRole('textbox', { name: 'Rename Hardware' })
+  expect(document.activeElement).toBe(rename)
+  fireEvent.change(rename, { target: { value: ' Robotics ' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Save name' }))
+  await waitFor(() => expect(update).toHaveBeenCalledWith('/tracks', 'PATCH', { action: 'rename', track: 'Hardware', name: 'Robotics' }))
+  await waitFor(() => expect(dialog.queryByRole('textbox', { name: 'Rename Hardware' })).toBeNull())
+  fireEvent.click(dialog.getByRole('button', { name: 'Move Software up' }))
+  await waitFor(() => expect(update).toHaveBeenCalledWith('/tracks', 'PATCH', { action: 'reorder', tracks: ['Software', 'Hardware'] }))
+  const unused = dialog.getByRole<HTMLButtonElement>('button', { name: 'Delete Software' })
+  await waitFor(() => expect(unused.disabled).toBe(false))
+  fireEvent.click(unused)
+  await waitFor(() => expect(update).toHaveBeenCalledWith('/tracks', 'PATCH', { action: 'delete', track: 'Software' }))
+})
+
+it('shows event tracks without editing controls after completion', () => {
+  const update = renderSetup('teams', { completed: true, tracks: ['Hardware'] })
+  fireEvent.click(screen.getByRole('button', { name: 'View tracks' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'Event tracks' }))
+  expect(dialog.getByText('Hardware')).toBeDefined()
+  expect(dialog.queryByRole('textbox')).toBeNull()
+  expect(dialog.getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent)).toEqual(['Close', 'Done'])
+  expect(update).not.toHaveBeenCalled()
+})
 
 it('saves drawer edits without requiring a legacy member to be re-entered', async () => {
   const update = renderSetup('teams')
@@ -198,7 +267,7 @@ it('keeps the original import notes in the drawer without adding a review badge 
 
 it('shows the new judge credentials once and restores focus to the add action', async () => {
   const roster = (judges: Setup['judges']): Setup => ({
-    competition: { id: 'event', name: 'RIXON 26', slug: 'rixon-26', status: 'SETUP', logoUrl: null },
+    competition: { id: 'event', name: 'RIXON 26', slug: 'rixon-26', status: 'SETUP', logoUrl: null, tracks: [] },
     teams: [], judges, rubric: [],
   })
   const update = vi.fn<Update>(async () => {
@@ -376,7 +445,7 @@ const teamsPath = '/organizer/events/' + eventId + '/teams'
 const mockEvent = {
   id: eventId, name: 'RIXON 26', edition: null, status: 'JUDGING', isCurrent: true, createdAt: null,
   startedAt: null, completedAt: null, teamCount: 1, activeTeamCount: 1, judgeCount: 1,
-  activeCriterionCount: 1, submittedBallots: 0, requiredBallots: 3, winnerTeamName: null,
+  activeCriterionCount: 1, tracks: [], submittedBallots: 0, requiredBallots: 3, winnerTeamName: null,
 } as const
 const mockSession = {
   user: { id: eventId, displayName: 'Organizer', role: 'ORGANIZER' },
@@ -386,7 +455,7 @@ const mockSession = {
 function renderRosterRoute(path: string, { ballotArrives = false } = {}) {
   let team = { ...sampleTeam, submittedBallots: 0 }
   const view = () => ({
-    competition: { id: eventId, name: mockEvent.name, slug: 'rixon-26', status: mockEvent.status, logoUrl: null },
+    competition: { id: eventId, name: mockEvent.name, slug: 'rixon-26', status: mockEvent.status, logoUrl: null, tracks: mockEvent.tracks },
     teams: [team], judges: [{ ...sampleJudge, id: eventId }], rubric: [],
   })
   const fetcher = vi.fn(async (input: string, options?: RequestInit) => {

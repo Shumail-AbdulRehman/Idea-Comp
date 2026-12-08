@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { competitionStatusSchema } from '@pitchrank/contracts/dashboard'
-import { businessModelSchema, registrationEntryIdSchema, registrationSchema } from '@pitchrank/contracts/registration'
+import { businessModelSchema, registrationEntryIdSchema, registrationRecordSchema, registrationSchema, trackRegistrationSchema } from '@pitchrank/contracts/registration'
+import { eventTracksSchema } from '@pitchrank/contracts/tracks'
 
 export const judgeLoginId = z.string().trim().toUpperCase().regex(/^PR-[0-9A-F]{12}$/)
 export const emailInput = z.string().trim().max(254).toLowerCase().pipe(z.email())
@@ -43,6 +44,7 @@ export const registeredTeamInput = teamInput.extend({
 })
 export const teamChanges = z.object({
   ...registrationFields,
+  registration: registrationRecordSchema,
   name: teamShape.name, project: teamShape.project, pitchOrder: teamShape.pitchOrder,
   description: z.string().trim().max(2000), teamLead: z.string().trim().max(2000),
   organization: z.string().trim().max(2000),
@@ -61,19 +63,20 @@ export const brandingInput = z.object({
   logoUrl: z.union([z.literal(''), z.url({ protocol: /^https$/ }).max(600)]),
 }).strict()
 export const csvInput = z.object({ csv: z.string().min(1).max(150_000) }).strict()
+export const csvTeamSchema = teamInput.extend({ registration: trackRegistrationSchema.optional() })
 export const csvPreviewSchema = z.object({
-  rows: z.array(teamInput),
+  rows: z.array(csvTeamSchema),
   errors: z.array(z.object({ row: z.number().int().nonnegative(), message: z.string() })),
 })
 
 export const setupSchema = z.object({
-  competition: z.object({ id: z.uuid(), name: z.string(), slug: z.string(), logoUrl: z.string().nullable(), status: competitionStatusSchema }),
+  competition: z.object({ id: z.uuid(), name: z.string(), slug: z.string(), logoUrl: z.string().nullable(), status: competitionStatusSchema, tracks: eventTracksSchema }),
   teams: z.array(z.object({
     ...teamInput.shape,
     id: z.uuid(),
     members: z.array(teamMemberRecord),
     registrationEntryId: registrationEntryIdSchema.nullish(),
-    registration: registrationSchema.nullish(),
+    registration: registrationRecordSchema.nullish(),
     businessModel: businessModelSchema.nullish(),
     legacyMemberNotes: z.string().nullish(),
     submittedBallots: z.number().int().nonnegative().optional(),

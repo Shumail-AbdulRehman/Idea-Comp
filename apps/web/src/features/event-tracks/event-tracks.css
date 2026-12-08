@@ -1,0 +1,13 @@
+.pr-track-fields, .pr-track-list { display: grid; gap: 8px; }
+.pr-track-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.pr-track-list { list-style: none; padding: 0; }
+.pr-track-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+.pr-track-chips > li, .pr-track-row { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); }
+.pr-track-chips > li { display: flex; align-items: center; gap: 4px; max-width: 100%; padding-inline-start: 10px; }
+.pr-track-chips span, .pr-track-row strong { overflow-wrap: anywhere; }
+.pr-track-row { display: grid; gap: 4px; padding: 8px 12px; }
+.pr-track-row-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; }
+.pr-track-row-head strong { flex: 1 1 7rem; min-width: 0; font-size: 14px; font-weight: 650; }
+.pr-track-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.pr-track-icon.pr-button { width: 44px; min-height: 44px; padding: 0; }
+.pr-track-note { color: var(--text-2); font-size: 13px; }

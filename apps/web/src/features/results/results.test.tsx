@@ -59,7 +59,7 @@ function openResults(
     id: competitionId, name: final.name, edition: 'Startup track', status, isCurrent: !isPast,
     createdAt: '2026-12-02T12:00:00.000Z', startedAt: null,
     completedAt: status === 'COMPLETED' ? '2026-12-03T12:00:00.000Z' : null,
-    teamCount: 4, activeTeamCount: 4, judgeCount: 3, activeCriterionCount: 10,
+    teamCount: 4, activeTeamCount: 4, judgeCount: 3, activeCriterionCount: 10, tracks: [],
     submittedBallots: status === 'COMPLETED' ? 12 : 0, requiredBallots: 12,
     winnerTeamName: status === 'COMPLETED' ? final.teams[0]!.name : null,
   } satisfies EventSummary

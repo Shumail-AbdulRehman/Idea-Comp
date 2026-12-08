@@ -86,8 +86,8 @@ test('keeps unsubmitted selections local and saves all ten scores only on confir
   await expect(page.getByRole('list', { name: 'Team roster' })).toContainText('Omar Shah')
   await expect(page.getByRole('list', { name: 'Team roster' })).toContainText('Sana Noor')
   await expect(page.getByText(presenter.project + ' · ' + sampleRegistration.track, { exact: true })).toBeVisible()
-  await expect(page.getByText(sampleRegistration.degreeProgram, { exact: true })).toBeVisible()
-  await expect(page.getByText(sampleRegistration.semester, { exact: true })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Team roster' })
+    .getByText(sampleRegistration.degreeProgram + ', semester ' + sampleRegistration.semester, { exact: true })).toBeVisible()
   for (const detail of Object.values(sampleBusinessModel)) {
     await expect(page.getByText(detail, { exact: true })).toBeVisible()
   }

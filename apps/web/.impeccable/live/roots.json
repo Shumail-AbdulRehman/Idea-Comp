@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "appRoot": "/home/shumail/idea-comp/apps/web",
+  "repoRoot": "/home/shumail/idea-comp",
+  "contextRoot": "/home/shumail/idea-comp",
+  "sessionRoot": "/home/shumail/idea-comp/apps/web/.impeccable/live",
+  "productPath": null,
+  "designPath": "/home/shumail/idea-comp/DESIGN.md",
+  "resolvedFrom": "cwd"
+}

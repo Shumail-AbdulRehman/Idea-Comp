@@ -5,13 +5,15 @@ import {
   brandingInput, csvInput, csvPreviewSchema, judgeChanges, judgeInput, registeredTeamInput, setupSchema, teamChanges, teamMemberRecord,
 } from '@pitchrank/contracts/configuration'
 import { MAX_PANEL_SIZE } from '@pitchrank/contracts/ranking'
-import { registrationSchema } from '@pitchrank/contracts/registration'
+import { registrationRecordSchema } from '@pitchrank/contracts/registration'
+import { eventTrackChangeSchema } from '@pitchrank/contracts/tracks'
 import { HttpError, type FeatureRegistration } from '../../app/host.js'
 import type { Competition, Prisma } from '../../generated/prisma/client.js'
 import { assertEventNotCompleted, requireEventById } from '../lifecycle/event-scope.js'
 import { retrySerializable } from '../lifecycle/service.js'
 import { principalOf, requireRole } from '../session/boundary.js'
 import { assertSetup, readSetup, reviewCsv } from './service.js'
+import { changeEventTracks, eventTrack, unknownTrackMessage } from './event-tracks.js'
 
 function read<T>(schema: z.ZodType<T>, value: unknown) {
   const result = schema.safeParse(value)
@@ -25,6 +27,12 @@ function generateJudgeLoginId() {
 
 function teamHasScores(teamName: string) {
   return new HttpError(409, 'TEAM_HAS_SCORES', `Judges have submitted scores for ${teamName}. Deactivate it instead.`)
+}
+
+function checkedTrack(event: Competition, track: string) {
+  const name = eventTrack(event.tracks, track)
+  if (!name) throw new HttpError(400, 'UNKNOWN_TRACK', unknownTrackMessage(track))
+  return name
 }
 
 export const feature: FeatureRegistration = {
@@ -65,10 +73,25 @@ export const feature: FeatureRegistration = {
       })
       response.json(setupSchema.parse(view))
     })
+    router.patch('/:eventId/tracks', async (request, response) => {
+      const actorId = principalOf(response).account.id
+      const view = await changeSetup(request.params.eventId, async (db, event) => {
+        const change = eventTrackChangeSchema.safeParse(request.body)
+        if (!change.success) {
+          throw new HttpError(400, 'INVALID_EVENT_TRACKS', change.error.issues[0]?.message ?? 'Check the track change.')
+        }
+        const updated = await changeEventTracks(db, event, change.data)
+        await db.auditEvent.create({ data: { competitionId: event.id, actorId, operation: 'UPDATE_EVENT_TRACKS' } })
+        return readSetup(db, updated)
+      })
+      response.json(setupSchema.parse(view))
+    })
     router.post('/:eventId/teams', async (request, response) => {
       const actorId = principalOf(response).account.id
       const view = await changeSetup(request.params.eventId, async (db, event) => {
         const data = read(registeredTeamInput, request.body)
+        if (data.registration.track !== undefined) data.registration.track = checkedTrack(event, data.registration.track)
+        else if (event.tracks.length) throw new HttpError(400, 'TRACK_REQUIRED', 'Choose a track for this team.')
         const team = await db.team.create({ data: { ...data, competitionId: event.id } })
         await db.auditEvent.create({ data: { competitionId: event.id, actorId, operation: 'ADD_TEAM', reference: team.id } })
         return readSetup(db, event)
@@ -84,7 +107,13 @@ export const feature: FeatureRegistration = {
         const team = await db.team.findUnique({ where, select: { active: true, registration: true, members: true } })
         if (!team) throw new HttpError(404, 'TEAM_NOT_FOUND', 'This team is unavailable.')
         if (data.members !== undefined || data.registration !== undefined) {
-          const previousSize = team.registration ? registrationSchema.parse(team.registration).teamSize : undefined
+          const previousRegistration = team.registration ? registrationRecordSchema.parse(team.registration) : undefined
+          const previousSize = previousRegistration?.teamSize
+          if (data.registration) {
+            const track = data.registration.track === undefined ? previousRegistration?.track : checkedTrack(event, data.registration.track)
+            const previousFields = data.registration.teamSize === undefined ? previousRegistration : undefined
+            data.registration = { ...previousFields, ...data.registration, ...(track === undefined ? {} : { track }) }
+          }
           const size = data.registration?.teamSize ?? previousSize
           if (size !== undefined && (data.members !== undefined || size !== previousSize)) {
             const members = data.members ?? teamMemberRecord.array().parse(team.members)
@@ -124,18 +153,18 @@ export const feature: FeatureRegistration = {
     })
 
     router.post('/:eventId/csv/preview', async (request, response) => {
-      const { csv } = await changeSetup(request.params.eventId, async (_db, event) => {
+      const preview = await changeSetup(request.params.eventId, async (_db, event) => {
         assertSetup(event.status, 'CSV preview')
-        return read(csvInput, request.body)
+        return reviewCsv(read(csvInput, request.body).csv, event.tracks)
       })
-      response.json(csvPreviewSchema.parse(reviewCsv(csv)))
+      response.json(csvPreviewSchema.parse(preview))
     })
     router.post('/:eventId/csv/import', async (request, response) => {
       const actorId = principalOf(response).account.id
       const view = await changeSetup(request.params.eventId, async (db, event) => {
         assertSetup(event.status, 'CSV import')
         const { csv } = read(csvInput, request.body)
-        const preview = reviewCsv(csv)
+        const preview = reviewCsv(csv, event.tracks)
         if (preview.errors.length) throw new HttpError(400, 'INVALID_CSV', 'Fix the CSV errors before importing.')
         const scoredTeam = await db.team.findFirst({
           where: { competitionId: event.id, ballots: { some: { status: 'SUBMITTED' } } }, select: { name: true },

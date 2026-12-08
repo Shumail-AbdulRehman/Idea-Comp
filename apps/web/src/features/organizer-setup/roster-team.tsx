@@ -2,6 +2,7 @@ import { CircleAlert } from 'lucide-react'
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { registeredTeamInput, teamChanges, type Setup } from '@pitchrank/contracts/configuration'
 import { businessModelFields } from '@pitchrank/contracts/registration'
+import { findTrackName } from '@pitchrank/contracts/tracks'
 import { Button } from '../../shared/ui/button'
 import { Drawer } from '../../shared/ui/drawer'
 import { TeamProfileSummary } from '../team-profile/team-profile'
@@ -9,8 +10,9 @@ import { TeamMembersEditor, type MemberRow } from './team-members'
 import { BusinessModelFields, fieldText, RegistrationFields, registrationFields, TeamField } from './team-registration-fields'
 import type { Update } from './setup'
 
-export function TeamDrawer({ team, update, nextPitch, editable, startEditing, onClose }: {
+export function TeamDrawer({ team, tracks, update, nextPitch, editable, startEditing, onClose }: {
   team?: Setup['teams'][number]
+  tracks: string[]
   update: Update
   nextPitch?: number
   editable: boolean
@@ -44,27 +46,34 @@ export function TeamDrawer({ team, update, nextPitch, editable, startEditing, on
     const entryId = fieldText(input, 'registrationEntryId')
     const pitchOrder = Number(input.get('pitchOrder'))
     const active = input.has('active')
-    const registration = Object.fromEntries(registrationFields.map(({ key }) => [key,
-      key === 'teamSize' ? Number(fieldText(input, 'registration.' + key)) : fieldText(input, 'registration.' + key),
-    ]))
-    const teamSizeChanged = registration.teamSize !== (team?.registration?.teamSize ?? 0)
-    const registrationChanged = registrationFields.some(({ key }) =>
-      registration[key] !== (team?.registration?.[key] ?? (key === 'teamSize' ? 0 : '')))
+    const selectedTrack = fieldText(input, 'registration.track')
+    const track = findTrackName(tracks, selectedTrack)
+    const trackError = tracks.length > 0 && !track && (!team || selectedTrack !== '')
+    const teamSize = Number(fieldText(input, 'registration.teamSize'))
+    const registrationDetails = Object.fromEntries(registrationFields.map(({ key }) =>
+      [key, fieldText(input, 'registration.' + key)]))
+    const teamSizeChanged = teamSize !== (team?.registration?.teamSize ?? 0)
+    const registrationChanged = teamSizeChanged || registrationFields.some(({ key }) =>
+      registrationDetails[key] !== (team?.registration?.[key] ?? ''))
+    const registration = !team || registrationChanged
+      ? { ...registrationDetails, teamSize, ...(track ? { track } : {}) }
+      : track && track !== findTrackName(tracks, team.registration?.track ?? '') ? { track } : undefined
     const businessModel = Object.fromEntries(businessModelFields.map(([key]) => [key, fieldText(input, 'businessModel.' + key)]))
     const businessModelChanged = businessModelFields.some(([key]) => businessModel[key] !== (team?.businessModel?.[key] ?? ''))
     const parsed = (team ? teamChanges : registeredTeamInput).safeParse({
       name: fieldText(input, 'name') || project.slice(0, 100), project,
       description: fieldText(input, 'description'), teamLead: fieldText(input, 'teamLead'), organization: fieldText(input, 'organization'),
       ...(!team || entryId !== (team.registrationEntryId ?? '') ? { registrationEntryId: entryId } : {}),
-      ...(!team || registrationChanged ? { registration } : {}),
+      ...(registration ? { registration } : {}),
       ...(!team || businessModelChanged ? { businessModel } : {}),
       ...(!team || membersEdited ? { members: members.map(({ name, sap, email }) => ({ name, sap, email })) } : {}),
       ...(!team || pitchOrder !== team.pitchOrder ? { pitchOrder } : {}),
       ...(!team || active !== team.active ? { active } : {}),
     })
-    if (!parsed.success) {
+    if (!parsed.success || trackError) {
       const fields: Record<string, string> = {}
-      for (const issue of parsed.error.issues) {
+      if (trackError) fields['registration.track'] = 'Choose a track from this event’s list.'
+      for (const issue of parsed.success ? [] : parsed.error.issues) {
         if (issue.path[0] === 'name' && !fieldText(input, 'name')) continue
         const key = issue.code === 'custom' && issue.path.length === 1 && issue.path[0] === 'members'
           ? 'registration.teamSize' : issue.path.join('.')
@@ -78,7 +87,7 @@ export function TeamDrawer({ team, update, nextPitch, editable, startEditing, on
       reportError('Review the highlighted fields.', fields)
       return
     }
-    if ((membersEdited || teamSizeChanged) && team && (team.registration || registrationChanged) && members.length + 1 !== registration.teamSize) {
+    if ((membersEdited || teamSizeChanged) && team && (team.registration?.teamSize !== undefined || registrationChanged) && members.length + 1 !== teamSize) {
       reportError('Review the team size.', { 'registration.teamSize': 'The team size must match the lead and the members listed below.' })
       return
     }
@@ -95,7 +104,7 @@ export function TeamDrawer({ team, update, nextPitch, editable, startEditing, on
   const label = team ? 'Save team details' : 'Add team'
   return <Drawer title={team?.name ?? 'Add team'} pending={busy} onClose={onClose}
     chip={team && <span className="pr-roster-pitch">{String(team.pitchOrder).padStart(2, '0')}</span>}
-    meta={team && [team.registrationEntryId, team.project !== team.name && team.project].filter(Boolean).join(' · ')}
+    meta={team && [team.registrationEntryId, team.project !== team.name && team.project, !editing && team.registration?.track].filter(Boolean).join(' · ')}
     actions={<>
       {team && editable && <Button variant="secondary" size="large" disabled={busy} onClick={async () => {
         setBusy(true)
@@ -123,7 +132,7 @@ export function TeamDrawer({ team, update, nextPitch, editable, startEditing, on
     <form id={formId} aria-label={team ? 'Edit ' + team.name : 'New team'} className="pr-setup-form" noValidate
       onSubmit={event => void submit(event)} onChange={event => {
         const control = event.target
-        if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement) || !fieldErrors[control.name]) return
+        if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement) || !fieldErrors[control.name]) return
         const remaining = Object.fromEntries(Object.entries(fieldErrors).filter(([key]) => key !== control.name))
         setFieldErrors(remaining)
         if (!Object.keys(remaining).length) setError('')
@@ -139,7 +148,7 @@ export function TeamDrawer({ team, update, nextPitch, editable, startEditing, on
           control.focus()
         }}>Go to first field</button>}
       </div>}
-      <RegistrationFields team={team} nextPitch={nextPitch} activeSetup errors={fieldErrors} disabled={busy} />
+      <RegistrationFields team={team} tracks={tracks} nextPitch={nextPitch} activeSetup errors={fieldErrors} disabled={busy} />
       <TeamMembersEditor rows={members} onChange={rows => { setMembers(rows); setMembersEdited(true) }}
         required={!team || membersEdited} disabled={busy} errors={fieldErrors} legacyNotes={team?.legacyMemberNotes} />
       <BusinessModelFields team={team} errors={fieldErrors} disabled={busy} />

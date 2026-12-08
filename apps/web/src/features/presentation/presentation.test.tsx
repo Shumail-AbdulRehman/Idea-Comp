@@ -130,7 +130,7 @@ const date = '2026-12-04T12:00:00.000Z'
 const current: EventSummary = {
   id: '9e9ff8f0-8b52-4b54-81e5-9db4a17b70d3', name: 'City Startup Final', edition: '2026', status: 'JUDGING',
   isCurrent: true, createdAt: date, startedAt: date, completedAt: null,
-  teamCount: 5, activeTeamCount: 4, judgeCount: 3, activeCriterionCount: 2, submittedBallots: 6,
+  teamCount: 5, activeTeamCount: 4, judgeCount: 3, activeCriterionCount: 2, tracks: [], submittedBallots: 6,
   requiredBallots: 12, winnerTeamName: null,
 }
 const upcoming: EventSummary = {

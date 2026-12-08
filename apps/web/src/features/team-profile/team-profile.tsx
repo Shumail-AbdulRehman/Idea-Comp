@@ -23,10 +23,10 @@ interface ProfileTeam {
   members: readonly ProfileMember[]
   registrationEntryId?: string | null
   registration?: {
-    track: string
-    teamSize: number | string
-    degreeProgram: string
-    semester: number | string
+    track?: string
+    teamSize?: number | string
+    degreeProgram?: string
+    semester?: number | string
     leadSap?: string | null
     leadEmail?: string | null
     leadPhone?: string | null
@@ -163,15 +163,17 @@ function TeamRoster({ team, showMemberContacts, brief }: { team: ProfileTeam; sh
   const leadSap = showMemberContacts ? registration?.leadSap : undefined
   const showLead = teamLead || leadEmail || leadPhone || leadSap
   const sourceNotes = showMemberContacts ? team.legacyMemberNotes : undefined
+  const education = [registration?.degreeProgram, registration?.semester && 'semester ' + registration.semester].filter(Boolean).join(', ')
+  const teamSize = registration?.teamSize
 
   return <Panel id={teamSection.id} tabIndex={-1} className="pr-team-profile-roster" heading={teamSection.title}
-    action={brief && registration && <small>{registration.teamSize} {Number(registration.teamSize) === 1 ? 'member' : 'members'}</small>}>
+    action={brief && teamSize !== undefined && <small>{teamSize} {Number(teamSize) === 1 ? 'member' : 'members'}</small>}>
     {organization && <p className="pr-team-profile-organization">{organization}</p>}
     {(showLead || members.length > 0) && <ul className="pr-team-profile-members" aria-label="Team roster">
       {showLead && <li>
         {teamLead && <strong>{brief && <span className="pr-team-profile-initials" aria-hidden="true">{nameInitials(teamLead)}</span>}{teamLead}</strong>}
         <small>
-          Team lead{registration && <> · <span>{registration.degreeProgram}</span>, semester <span>{registration.semester}</span></>}
+          Team lead{education && <> · <span>{education}</span></>}
         </small>
         {leadSap && <small>SAP <span>{leadSap}</span></small>}
         {leadEmail ? <Contact value={leadEmail} kind="email" />
@@ -186,9 +188,9 @@ function TeamRoster({ team, showMemberContacts, brief }: { team: ProfileTeam; sh
         </>}
       </li>)}
     </ul>}
-    {!showLead && registration && <dl className="pr-team-profile-education">
-      <Fact label="Degree program" value={registration.degreeProgram} />
-      <Fact label="Semester" value={registration.semester} />
+    {!showLead && education && <dl className="pr-team-profile-education">
+      <Fact label="Degree program" value={registration?.degreeProgram} />
+      <Fact label="Semester" value={registration?.semester} />
     </dl>}
     {members.length === 0 && !sourceNotes && <p className="pr-team-profile-roster-note">
       {showLead ? 'No additional team members listed.' : 'Member details haven’t been added yet.'}

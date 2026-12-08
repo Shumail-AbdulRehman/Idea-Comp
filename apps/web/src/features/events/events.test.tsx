@@ -21,6 +21,7 @@ const live: EventSummary = {
   activeTeamCount: 19,
   judgeCount: 3,
   activeCriterionCount: 10,
+  tracks: [],
   highestCriterionPoints: 5,
   submittedBallots: 33,
   requiredBallots: 57,
@@ -146,7 +147,7 @@ it('creates an event from a selected criteria source and opens Setup', async () 
   expect(dialog.getByRole('option', { name: 'Copy from Health-Tech Sprint (6 criteria)' })).toBeDefined()
   fireEvent.change(dialog.getByRole('combobox', { name: 'Judging criteria' }), { target: { value: setup.id } })
   fireEvent.change(dialog.getByRole('textbox', { name: 'Event name' }), { target: { value: ' Fintech Demo Day ' } })
-  fireEvent.change(dialog.getByRole('textbox', { name: /Edition or track/ }), { target: { value: 'Early stage' } })
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Edition (optional)' }), { target: { value: 'Early stage' } })
   fireEvent.click(dialog.getByRole('button', { name: 'Create event' }))
   expect(await screen.findByRole('heading', { name: 'Event setup' })).toBeDefined()
   expect(fetchMock).toHaveBeenCalledWith(listPath, expect.objectContaining({
@@ -164,6 +165,30 @@ it('keeps the dialog open and focuses the empty name field', async () => {
   expect(dialog.getByRole('alert').textContent).toBe('Enter an event name.')
   expect(document.activeElement).toBe(dialog.getByRole('textbox', { name: 'Event name' }))
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+})
+
+it('creates an event with trimmed tracks in order after rejecting duplicates and removing a track', async () => {
+  const fetchMock = renderEvents()
+  fireEvent.click(await screen.findByRole('button', { name: 'New event' }))
+  const dialog = within(screen.getByRole('dialog', { name: 'New event' }))
+  const track = dialog.getByRole('textbox', { name: 'Tracks (optional)' })
+  const add = dialog.getByRole('button', { name: 'Add track' })
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Event name' }), { target: { value: created.name } })
+  fireEvent.change(track, { target: { value: ' Software ' } })
+  fireEvent.keyDown(track, { key: 'Enter' })
+  fireEvent.change(track, { target: { value: 'software' } })
+  fireEvent.click(add)
+  expect(dialog.getByRole('alert').textContent).toBe('Track names must be unique.')
+  fireEvent.change(track, { target: { value: 'Hardware' } })
+  fireEvent.click(add)
+  fireEvent.change(track, { target: { value: 'Climate' } })
+  fireEvent.click(add)
+  fireEvent.click(dialog.getByRole('button', { name: 'Remove Hardware' }))
+  fireEvent.change(track, { target: { value: ' Education ' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Create event' }))
+  expect(await screen.findByRole('heading', { name: 'Event setup' })).toBeDefined()
+  const body = fetchMock.mock.calls.find(([url, init]) => url === listPath && init?.method === 'POST')?.[1]?.body
+  expect(JSON.parse(String(body)).tracks).toEqual(['Software', 'Climate', 'Education'])
 })
 
 it('creates a first event without criteria from the empty state', async () => {
