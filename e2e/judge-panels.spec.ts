@@ -44,18 +44,19 @@ async function beginFiveJudgeEvent(request: APIRequestContext, headers: Record<s
 
 async function addPanelistFromPage(page: Page, name: string) {
   await page.goto(organizerEventPath + '/judges')
-  await page.getByRole('button', { name: 'Add judge', exact: true }).click()
+  await page.getByRole('button', { name: /^(Add judge|Add the first judge)$/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Add judge', exact: true })
   await dialog.getByLabel('Judge name', { exact: true }).fill(name)
   await dialog.getByLabel(/^Password/).fill(fixturePassword)
   await dialog.getByRole('button', { name: 'Add judge', exact: true }).click()
-  await expect(dialog.getByRole('status')).toHaveText('Judge added.')
-  await dialog.getByRole('button', { name: 'Close dialog' }).click()
+  const credentials = page.getByRole('dialog', { name: 'Share these with ' + name })
+  await expect(credentials.getByText(fixturePassword, { exact: true })).toBeVisible()
+  await credentials.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('row', { name, exact: true })).toBeVisible()
 }
 
 function ballotProgress(page: Page) {
-  return page.getByRole('region', { name: 'Ballot progress', exact: true })
+  return page.getByRole('region', { name: 'Ballots', exact: true })
 }
 
 test.describe('variable judge panels', () => {
@@ -77,13 +78,13 @@ test.describe('variable judge panels', () => {
     })).status()).toBe(201)
 
     await addPanelistFromPage(page, additionalNames[0]!)
-    await expect(page.getByText('1 of 20 judges', { exact: true })).toBeVisible()
-    await page.getByRole('link', { name: 'Control room', exact: true }).click()
+    await expect(page.getByText(/1 of 20 judges\./)).toBeVisible()
+    await page.getByRole('link', { name: 'Setup', exact: true }).click()
     await page.getByRole('button', { name: 'Start judging', exact: true }).click()
     await page.getByRole('dialog', { name: 'Start judging', exact: true })
       .getByRole('button', { name: 'Start judging', exact: true }).click()
-    await expect(page.getByRole('status').filter({ hasText: /^Judging open$/ })).toBeVisible()
-    await expect(ballotProgress(page).getByRole('heading')).toHaveText('0 of 1 ballots in')
+    await expect(page.getByRole('list', { name: 'Event stage: Judging' })).toBeVisible()
+    await expect(ballotProgress(page).locator('.pr-control-tally')).toHaveText('0 of 1')
   })
 
   test('waits for a sixth judge added during judging', async ({ page, context, sessions }) => {
@@ -94,9 +95,9 @@ test.describe('variable judge panels', () => {
     await expect(ballotProgress(page).getByRole('button', { name: 'Close judging' })).toBeEnabled()
     await addPanelistFromPage(page, additionalNames[5]!)
     await page.getByRole('link', { name: 'Control room', exact: true }).click()
-    await expect(ballotProgress(page).getByRole('heading')).toHaveText('5 of 6 ballots in')
+    await expect(ballotProgress(page).locator('.pr-control-tally')).toHaveText('5 of 6')
     await expect(ballotProgress(page).getByRole('button', { name: 'Close judging' })).toBeDisabled()
-    await expect(ballotProgress(page)).toContainText('1 ballot is still missing.')
+    await expect(ballotProgress(page)).toContainText('1 ballot to go')
     const close = await page.request.post(lifecyclePath, { headers, data: { action: 'close' } })
     expect(close.status()).toBe(409)
     expect((await close.json()).error.code).toBe('BALLOTS_OUTSTANDING')
@@ -110,9 +111,9 @@ test.describe('variable judge panels', () => {
     const judge = setup.judges.find(item => item.displayName === additionalNames[0])!
     await page.goto(organizerEventPath + '/judges')
     const row = page.getByRole('row', { name: judge.displayName, exact: true })
-    await expect(row).toContainText('Submitted ballots prevent removal.')
     await openRowActions(row, judge.displayName)
-    await expect(row.getByRole('button', { name: 'Remove judge', exact: true })).toHaveCount(0)
+    await expect(row.getByRole('menuitem', { name: 'Remove', exact: true })).toHaveAttribute('aria-disabled', 'true')
+    await expect(row.getByText('Has submitted ballots.')).toBeVisible()
     const removed = await page.request.delete(setupApiPath + '/judges/' + judge.id, { headers })
     expect(removed.status()).toBe(409)
     expect((await removed.json()).error.code).toBe('JUDGE_HAS_SCORES')
@@ -135,64 +136,46 @@ test.describe('variable judge panels', () => {
     }
 
     await page.goto(organizerEventPath)
-    await expect(ballotProgress(page).getByRole('heading')).toHaveText('6 of 6 ballots in')
+    await expect(ballotProgress(page).locator('.pr-control-tally')).toHaveText('6 of 6')
     await ballotProgress(page).getByRole('button', { name: 'Close judging' }).click()
     await page.getByRole('dialog', { name: 'Close judging', exact: true })
       .getByRole('button', { name: 'Close judging', exact: true }).click()
-    await page.getByRole('link', { name: 'View Results', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Final results' })).toBeVisible()
     const table = page.getByRole('table', { name: 'Full standings' })
     for (const name of additionalNames) await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible()
     await expect(table.getByRole('columnheader', { name: 'Avg / judge', exact: true })).toBeVisible()
     await expect(table.getByRole('row', { name: new RegExp(presenter.name) }).getByRole('cell'))
-      .toHaveText(['1', '4', '4', '4', '4', '4', '2', '22', '3.7', '73.3'])
-    await expect(page.getByRole('list', { name: 'Podium' })).toContainText('3.7 avg / judge')
+      .toHaveText(['1', '4', '4', '4', '4', '4', '2', '22', '3.7'])
+    await expect(page.getByRole('list', { name: 'Podium' })).toContainText('3.7 average per judge')
   })
 
-  test('aligns toolbar and page actions and keeps every layout within the viewport', async ({ page, context, sessions }) => {
+  test('keeps event switching and page actions reachable at every viewport', async ({ page, context, sessions }) => {
     await addNextEvent()
     await useAccount(context, sessions.organizer)
     for (const [path, label, capture] of [
       [eventsPath, 'New event', 'events'],
-      [organizerEventPath, 'Start judging', 'control-room'],
+      [organizerEventPath, 'Start judging', 'setup'],
       [organizerEventPath + '/judges', 'Add judge', 'judges'],
       [organizerEventPath + '/teams', 'Add team', 'teams'],
       [organizerEventPath + '/criteria', 'Add criterion', 'criteria'],
     ] as const) {
       await page.goto(path)
-      const main = page.getByRole('main')
-      const title = main.getByRole('heading', { level: 1 })
-      const action = main.getByRole('button', { name: label, exact: true })
-      const events = page.getByRole('navigation', { name: 'Organizer workspace' })
-        .getByRole('link', { name: 'Events', exact: true })
-      await expect(events).toHaveClass(path === eventsPath ? /pr-button-primary/ : /pr-button-secondary/)
-      await expect(events.locator('svg')).toBeVisible()
-
-      for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]] as const) {
-        await page.setViewportSize({ width, height })
-        const headingBox = (await title.boundingBox())!
-        const actionBox = (await action.boundingBox())!
-        if (width === 390) {
-          expect(actionBox.y).toBeGreaterThan(headingBox.y + headingBox.height)
-          expect(actionBox.width).toBeCloseTo(headingBox.width, 0)
-          expect((await events.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-        } else {
-          expect(Math.abs(headingBox.y - actionBox.y)).toBeLessThanOrEqual(1)
-        }
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-      }
-      await captureLayouts(page, capture, 'output/judge-panels/97/placement')
+      await expect(page.getByRole('main').getByRole('button', { name: label, exact: true })).toBeVisible()
+      const switcher = page.locator('button.pr-shell-switcher')
+      await expect(switcher).toBeVisible()
+      expect((await switcher.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+      await captureLayouts(page, capture, 'output/ux-overhaul/20/legacy/placement')
     }
 
     await page.goto(eventsPath)
-    const rowLink = page.getByRole('link', { name: nextEvent.name, exact: true })
-    const row = rowLink.locator('..').locator('..')
-    await row.getByRole('button', { name: 'Make current', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: 'Make ' + nextEvent.name + ' current?' })
-    await expect(dialog).toBeVisible()
-    await expect(page).toHaveURL(eventsPath)
-    await dialog.getByRole('button', { name: 'Keep ' + event.name, exact: true }).click()
+    const row = page.getByRole('row', { name: new RegExp(nextEvent.name) })
+    await expect(row.getByRole('button', { name: 'Make current', exact: true })).toHaveCount(0)
     const box = (await row.boundingBox())!
     await row.click({ position: { x: box.width - 10, y: 10 } })
-    await expect(page).toHaveURL(eventsPath + '/' + nextEvent.id + '/teams')
+    await expect(page).toHaveURL(eventsPath + '/' + nextEvent.id)
+    await page.getByRole('button', { name: 'Make current', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Make ' + nextEvent.name + ' current?' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Keep ' + event.name, exact: true }).click()
   })
 })

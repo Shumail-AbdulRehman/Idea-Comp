@@ -22,8 +22,8 @@
 | 17 | [Team brief](17-team-brief.md) | Done | Spec 08 | Standard | — |
 | 18 | [Scorecard restyle and phone dock](18-scorecard.md) | Done | Spec 08 | Standard | — |
 | 19 | [Judge leaderboard](19-leaderboard.md) | Done | Spec 08 | Standard | — |
-| 20 | [Browser suite for the UX overhaul](20-e2e-suite.md) | Not started | Spec 07, Spec 09–19 | Heavy | — |
-| 21 | [Verification pass](21-verification-pass.md) | Not started | 00-20 | Heavy | — |
+| 20 | [Browser suite for the UX overhaul](20-e2e-suite.md) | Done | Spec 07, Spec 09–19 | Heavy | — |
+| 21 | [Verification pass](21-verification-pass.md) | Done | 00-20 | Heavy | — |
 
 ## Status legend
 
@@ -51,3 +51,5 @@ Not started · In progress · Blocked · Done
 - **2026-12-07** — W3 passed. Spec 04 complete. 374/374 unit tests, typecheck, lint and build passed.
 - **2026-12-07** — W4 passed. Spec 08 complete. 382/382 unit tests, typecheck, lint and build passed.
 - **2026-12-08** — W5 passed. Specs 09–19 complete. 380/380 unit tests, typecheck, lint and build passed.
+- **2026-12-08** — W6 passed. Spec 20 complete. 58/58 browser tests and 380/380 unit tests passed, along with typecheck, lint and build.
+- **2026-12-08** — W7 passed. Spec 21 complete after a clean install. 58/58 browser tests and 380/380 unit tests passed, along with typecheck, lint and build. Loading and gallery differences are recorded in spec 21.

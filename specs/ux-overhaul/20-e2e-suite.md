@@ -1,6 +1,6 @@
 # Spec 20 — Browser suite for the UX overhaul
 
-**Status:** Not started
+**Status:** Done
 **Depends on:** Spec 07, Spec 09, Spec 10, Spec 11, Spec 12, Spec 13, Spec 14, Spec 15, Spec 16, Spec 17, Spec 18, Spec 19
 **Model:** Heavy — `claude-opus-5-5` · `gpt-6.2-astra` · `gemini-4-carbon`
 **Issue:** —
@@ -49,7 +49,13 @@ Update existing tests that relied on the old header, Events button, event header
 
 ## Done when
 
-- [ ] `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome PITCHRANK_E2E_DATABASE_URL=postgresql://pitchrank@127.0.0.1:55433/pitchrank_e2e npm run test:e2e` passes with 0 failures including the 15 new flows; counts in the Log. [e2e]
-- [ ] `npm test -- --maxWorkers=2` passes with 0 failures. [unit]
-- [ ] `npm run typecheck` and `npm run lint` pass. [static]
-- [ ] `npm run build` passes. [static]
+- [x] `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/google-chrome PITCHRANK_E2E_DATABASE_URL=postgresql://pitchrank@127.0.0.1:55433/pitchrank_e2e npm run test:e2e` passes with 0 failures including the 15 new flows; counts in the Log. [e2e]
+- [x] `npm test -- --maxWorkers=2` passes with 0 failures. [unit]
+- [x] `npm run typecheck` and `npm run lint` pass. [static]
+- [x] `npm run build` passes. [static]
+
+## Log
+
+- **2026-12-08** — Rechecked the scorecard flow after scoping roster name checks to the list, where each name includes decorative initials. The first full run also found that the password-reset scenario revoked the session reused by the keyboard-scoring scenario. The reset now targets the third judge, outside the shared browser sessions. The three focused drawer, reset and keyboard-scoring flows passed.
+- **2026-12-08** — Browser flow 07 discovered the team drawer could submit when opening edit mode. Fixed in the owner, spec 12 (`organizer-setup/roster-team.tsx`), and asserted that only Save sends a PATCH containing the edited title.
+- **2026-12-08** — W6 passed. Playwright 58/58 in one worker, including 15/15 overhaul flows. Vitest 380/380 across 51 files with two workers. Typecheck, lint and build passed. The viewport flow saved 45 captures across 15 screens and states in `output/ux-overhaul/20/` at 1440×900, 1024×768 and 390×844 and found no horizontal page overflow.

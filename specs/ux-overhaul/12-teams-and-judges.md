@@ -52,3 +52,5 @@ Decisions 2 and 5 on the organizer roster: Teams without the review warning and 
 | Removal restrictions were shown on every affected judge row. | The row menu now exposes the reason when the action is relevant. |
 | The approved prototype offers CSV import during judging. | The existing import endpoint allows Setup only. The page retains that rule. |
 | Teams, Judges, empty Judges and the team drawer needed verification. | Compared three viewport sizes for each view with the gallery. The captures in output/ux-overhaul/12/ have no horizontal page overflow. |
+
+- **2026-12-08** — Spec 20 found that entering edit mode could submit the original values and close the team drawer. The Edit button becomes Save during the same click. The edit handler now cancels the original button activation before switching modes. Browser flow 07 checks that exactly one PATCH carries the edited title after Save.

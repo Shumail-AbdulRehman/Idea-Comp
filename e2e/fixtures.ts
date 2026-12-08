@@ -181,7 +181,25 @@ export async function openRowActions(row: Locator, name: string) {
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
 }
 
-export async function captureLayouts(page: Page, name: string, output = 'output/judge-panels/97/redesign') {
+export async function openEvents(page: Page) {
+  const switcher = page.locator('button.pr-shell-switcher')
+  await switcher.click()
+  await page.getByRole('menuitem', { name: 'All events', exact: true }).click()
+  await expect(page).toHaveURL('/organizer/events')
+}
+
+export async function rosterAction(row: Locator, name: string, action: string) {
+  await openRowActions(row, name)
+  await row.getByRole('menuitem', { name: action, exact: true }).click()
+}
+
+export async function confirmAction(page: Page, action: string) {
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: action, exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+}
+
+export async function captureLayouts(page: Page, name: string, output = 'output/ux-overhaul/20/legacy/redesign') {
   await mkdir(output, { recursive: true })
   const original = page.viewportSize()
   try {

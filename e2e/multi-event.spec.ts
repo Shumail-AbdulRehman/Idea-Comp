@@ -3,7 +3,7 @@ import {
   criteria, event, judges, nextEvent, organizerEventPath, presenter, sampleBusinessModel, sampleRegistration, teams,
 } from './data'
 import {
-  addNextEvent, captureLayouts, expect, finishOutstandingBallots, openAccount, openRowActions, origin, preparePastEvent, session,
+  addNextEvent, captureLayouts, confirmAction, expect, finishOutstandingBallots, openAccount, openRowActions, origin, preparePastEvent, rosterAction, session,
   submitCredentials, test, useAccount,
 } from './fixtures'
 
@@ -16,7 +16,7 @@ function criterionRows(page: Page) {
 }
 
 function criterionTotals(page: Page) {
-  return page.getByRole('status').filter({ hasText: 'Each judge scores out of' })
+  return page.getByText(/Each judge gives up to/)
 }
 
 async function closeJudging(page: Page) {
@@ -24,30 +24,29 @@ async function closeJudging(page: Page) {
   await page.getByRole('button', { name: 'Close judging', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Close judging', exact: true })
   await dialog.getByRole('button', { name: 'Close judging', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'View Results', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Final results' })).toBeVisible()
 }
 
-test('creates a new event with the RIXON criteria and opens its Criteria page', async ({ page, context, sessions }) => {
+test('creates a new event with the RIXON criteria and opens its Setup checklist', async ({ page, context, sessions }) => {
   await useAccount(context, sessions.organizer)
   await page.goto(eventsPath)
   await page.getByRole('button', { name: 'New event', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'New event', exact: true })
   await dialog.getByLabel('Event name', { exact: true }).fill(nextEvent.name)
   await dialog.getByLabel('Edition or track').fill(nextEvent.edition)
-  await dialog.getByRole('radio', { name: /Copy from an earlier event/ }).check()
-  await dialog.getByLabel('Copy criteria from').selectOption({ label: 'RIXON 26 · 10 criteria · 1–5' })
+  await dialog.getByLabel('Judging criteria').selectOption(event.id)
   await dialog.getByRole('button', { name: 'Create event', exact: true }).click()
 
-  await expect(page).toHaveURL(/\/organizer\/events\/[0-9a-f-]+\/criteria$/)
-  expect(new URL(page.url()).pathname).not.toBe(criteriaPath)
+  await expect(page).toHaveURL(/\/organizer\/events\/[0-9a-f-]+$/)
+  await expect(page.getByRole('heading', { name: 'Get ' + nextEvent.name + ' ready' })).toBeVisible()
+  await page.getByRole('link', { name: 'Review criteria' }).click()
   await expect(page.getByRole('heading', { name: 'Criteria', exact: true })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByText(nextEvent.name, { exact: true })).toBeVisible()
   await expect(criterionRows(page)).toHaveCount(criteria.length)
   for (const [index, criterion] of criteria.entries()) {
     const row = criterionRows(page).nth(index)
     await expect(row.getByText(criterion.name, { exact: true })).toBeVisible()
     await expect(row.getByText(criterion.description, { exact: true })).toBeVisible()
-    await expect(row.getByText('1–5', { exact: true })).toBeVisible()
+    await expect(row.getByRole('group', { name: 'Scored 1 to 5', exact: true })).toBeVisible()
   }
 })
 
@@ -59,37 +58,40 @@ test.describe('criteria setup', () => {
     await useAccount(context, sessions.organizer)
     await page.goto(criteriaPath)
     const totals = criterionTotals(page)
-    await expect(totals).toContainText('Each judge scores out of 50')
+    await expect(totals).toContainText('Each judge gives up to 50')
     await page.getByRole('button', { name: 'Add criterion', exact: true }).click()
     const creation = page.getByRole('form', { name: 'New criterion', exact: true })
     await creation.getByLabel('Name', { exact: true }).fill(added)
     await creation.getByLabel('What judges look for').fill('Practical steps to launch the prototype.')
     await expect(creation.getByLabel('Highest score')).toHaveValue('5')
-    await creation.getByRole('button', { name: 'Save', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
     await expect(totals).toContainText('11 criteria')
-    await expect(totals).toContainText('Each judge scores out of 55')
+    await expect(totals).toContainText('Each judge gives up to 55')
 
     await page.getByRole('button', { name: 'Edit ' + added, exact: true }).click()
     const editor = page.getByRole('form', { name: 'Edit ' + added, exact: true })
     await editor.getByLabel('Highest score').selectOption('10')
-    await editor.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(totals).toContainText('Each judge scores out of 60')
-    await expect(totals).toContainText('A team can reach 180 with 3 judges')
-    await page.getByRole('button', { name: 'Move ' + added + ' up', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(totals).toContainText('Each judge gives up to 60')
+    await page.getByRole('button', { name: 'Edit ' + added, exact: true }).click()
+    const reorder = page.getByRole('dialog', { name: 'Edit ' + added, exact: true })
+    await reorder.getByRole('button', { name: 'Move up', exact: true }).click()
+    await expect(reorder.getByText('Order 10 of 11')).toBeVisible()
+    await reorder.getByRole('button', { name: 'Cancel', exact: true }).click()
 
     const rows = criterionRows(page)
     await expect(rows.nth(9)).toContainText(added)
     await page.reload()
     await expect(rows.nth(9)).toContainText(added)
-    await expect(rows.nth(9)).toContainText('1–10')
+    await expect(rows.nth(9).getByRole('group', { name: 'Scored 1 to 10' })).toBeVisible()
     await expect(rows.nth(10)).toContainText(criteria[9]!.name)
-    await page.getByRole('button', { name: 'Remove ' + added, exact: true }).click()
+    await page.getByRole('button', { name: 'Edit ' + added, exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click()
     const removal = page.getByRole('dialog', { name: 'Remove ' + added + '?', exact: true })
     await removal.getByRole('button', { name: 'Remove criterion', exact: true }).click()
     await expect(rows.filter({ hasText: added })).toHaveCount(0)
     await expect(totals).toContainText('10 criteria')
-    await expect(totals).toContainText('Each judge scores out of 50')
-    await expect(totals).toContainText('A team can reach 150 with 3 judges')
+    await expect(totals).toContainText('Each judge gives up to 50')
   })
 })
 
@@ -98,25 +100,26 @@ test('blocks switching the current event during judging and allows it after clos
   await useAccount(context, sessions.organizer)
   await page.goto(eventsPath)
   await expect(page.getByRole('region', { name: event.name, exact: true })).toContainText('Current event')
-  const target = page.getByRole('listitem').filter({ hasText: nextEvent.name })
-  const dialog = page.getByRole('dialog', { name: 'Make ' + nextEvent.name + ' current?', exact: true })
-  await target.getByRole('button', { name: 'Make current', exact: true }).click()
-  const confirm = dialog.getByRole('button', { name: 'Make current', exact: true })
-  await expect(confirm).toBeDisabled()
-  await expect(confirm).toHaveAccessibleDescription('Available once RIXON 26 is completed.')
-  await dialog.getByRole('button', { name: 'Keep ' + event.name }).click()
+  const nextRoot = eventsPath + '/' + nextEvent.id
+  await page.getByRole('table', { name: 'All events' }).getByRole('link', { name: nextEvent.name }).click()
+  await expect(page).toHaveURL(nextRoot)
+  const makeCurrent = page.getByRole('button', { name: 'Make current', exact: true })
+  await expect(makeCurrent).toBeDisabled()
+  await expect(page.getByText(event.name + ' is judging. This unlocks when ' + event.name + ' closes.')).toBeVisible()
 
   await finishOutstandingBallots()
   await closeJudging(page)
-  await page.getByRole('navigation', { name: 'Organizer workspace' }).getByRole('link', { name: 'Events', exact: true }).click()
-  await target.getByRole('button', { name: 'Make current', exact: true }).click()
-  await expect(confirm).toBeEnabled()
-  await confirm.click()
-  await expect(dialog).toBeHidden()
+  await page.goto(nextRoot)
+  await expect(makeCurrent).toBeEnabled()
+  await makeCurrent.click()
+  const dialog = page.getByRole('dialog', { name: 'Make ' + nextEvent.name + ' current?', exact: true })
+  await dialog.getByRole('button', { name: 'Make current', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.goto(eventsPath)
   const current = page.getByRole('region', { name: nextEvent.name, exact: true })
   await expect(current).toContainText('Current event')
-  await expect(current.getByRole('link', { name: 'Open control room' })).toHaveAttribute('href', eventsPath + '/' + nextEvent.id)
-  await expect(page.getByRole('listitem').filter({ hasText: event.name })).toContainText('Completed')
+  await expect(current.getByRole('link', { name: 'Open setup' })).toHaveAttribute('href', nextRoot)
+  await expect(page.getByRole('row', { name: new RegExp(event.name) })).toContainText('Closed')
 })
 
 test('shows the ended screen and withholds event data when a former judge signs in', async ({ page }) => {
@@ -162,8 +165,8 @@ test.describe('mixed score scales', () => {
             .getByRole('radio', { name: '5 Excellent', exact: true }).check()
         }
         await expect(scorecard.getByText('Total 55 of 55', { exact: true })).toBeVisible()
-        await scorecard.getByRole('button', { name: 'Submit ballot', exact: true }).click()
-        const confirmation = scorecard.getByRole('dialog', { name: 'Submit ballot for ' + team.name + '?' })
+        await scorecard.getByRole('button', { name: 'Review and submit', exact: true }).click()
+        const confirmation = scorecard.getByRole('dialog', { name: 'Submit ' + team.name + '?' })
         await expect(confirmation.getByText('55 / 55', { exact: true })).toBeVisible()
         await confirmation.getByRole('button', { name: 'Submit ballot', exact: true }).click()
         await expect(scorecard.getByText(/This ballot is final\./)).toBeVisible()
@@ -175,13 +178,12 @@ test.describe('mixed score scales', () => {
     await useAccount(context, sessions.organizer)
     await finishOutstandingBallots()
     await closeJudging(page)
-    await page.getByRole('link', { name: 'View Results', exact: true }).click()
     await expect(page.getByText('Per-judge totals out of 55', { exact: true })).toBeVisible()
     const podium = page.getByRole('list', { name: 'Podium' }).getByRole('listitem').filter({ hasText: team.name })
     await expect(podium).toContainText('165 / 165')
     const result = page.getByRole('table', { name: 'Full standings' }).getByRole('row').filter({ hasText: team.name })
     await expect(result.getByRole('cell', { name: '55', exact: true })).toHaveCount(3)
-    await expect(result.getByRole('cell', { name: '100.0', exact: true })).toBeVisible()
+    await expect(result.getByRole('cell', { name: '165', exact: true })).toBeVisible()
   })
 })
 
@@ -220,24 +222,22 @@ test('adds, deactivates and reactivates a live team within one judge roster refr
     for (const [key, value] of Object.entries(sampleBusinessModel)) {
       await form.locator(`textarea[name="businessModel.${key}"]`).fill(value)
     }
-    await form.getByRole('button', { name: 'Add team', exact: true }).click()
-    await expect(form.getByRole('status')).toHaveText('Team added.')
-    await dialog.getByRole('button', { name: 'Close dialog' }).click()
+    await dialog.getByRole('button', { name: 'Add team', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
     const team = page.getByRole('row', { name, exact: true })
     await expect(team).toBeVisible()
     await expectRosterRefresh(true)
 
     await page.bringToFront()
-    await openRowActions(team, name)
-    await team.getByRole('button', { name: 'Deactivate ' + name, exact: true }).click()
+    await rosterAction(team, name, 'Deactivate')
+    await confirmAction(page, 'Deactivate')
     await expect(team.getByText('Inactive', { exact: true })).toBeVisible()
     await expectRosterRefresh(false)
 
     await page.bringToFront()
-    await openRowActions(team, name)
-    await team.getByRole('button', { name: 'Activate ' + name, exact: true }).click()
-    await openRowActions(team, name)
-    await expect(team.getByRole('button', { name: 'Deactivate ' + name, exact: true })).toBeVisible()
+    await rosterAction(team, name, 'Activate')
+    await confirmAction(page, 'Activate')
+    await expect(team.getByText('Active', { exact: true })).toBeVisible()
     await expectRosterRefresh(true)
   } finally {
     await judge.close()
@@ -250,15 +250,14 @@ test('offers deactivation instead of deleting a scored team and keeps its ballot
   await page.goto(teamsPath)
   const row = page.getByRole('row', { name, exact: true })
   await openRowActions(row, name)
-  await row.getByRole('button', { name: 'Delete ' + name, exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: name + " can't be deleted", exact: true })
-  await expect(dialog).toContainText('Three judges have already submitted scores')
-  await expect(dialog.getByRole('button', { name: 'Delete team', exact: true })).toHaveCount(0)
-  await dialog.getByRole('button', { name: 'Deactivate ' + name, exact: true }).click()
-  await expect(dialog).toBeHidden()
+  await expect(row.getByRole('menuitem', { name: 'Delete', exact: true })).toHaveAttribute('aria-disabled', 'true')
+  await expect(row.getByText('Has submitted ballots.')).toBeVisible()
+  await row.getByRole('menuitem', { name: 'Deactivate', exact: true }).click()
+  await confirmAction(page, 'Deactivate')
   await page.reload()
   await expect(row.getByText('Inactive', { exact: true })).toBeVisible()
-  await expect(row.getByText(/3\/3 ballots submitted/)).toBeVisible()
+  const { teams: roster } = await (await page.request.get('/api/organizer/setup/' + event.id)).json()
+  expect(roster.find((team: { name: string }) => team.name === name).submittedBallots).toBe(3)
 })
 
 test('permanently deletes an unscored team while judging is open', async ({ page, context, sessions }) => {
@@ -266,10 +265,8 @@ test('permanently deletes an unscored team while judging is open', async ({ page
   await useAccount(context, sessions.organizer)
   await page.goto(teamsPath)
   const row = page.getByRole('row', { name, exact: true })
-  await openRowActions(row, name)
-  await row.getByRole('button', { name: 'Delete ' + name, exact: true }).click()
+  await rosterAction(row, name, 'Delete')
   const dialog = page.getByRole('dialog', { name: 'Delete ' + name + '?', exact: true })
-  await expect(dialog).toContainText('No judge has submitted scores for ' + name)
   await dialog.getByRole('button', { name: 'Delete team', exact: true }).click()
   await expect(row).toHaveCount(0)
   await page.reload()
@@ -282,7 +279,7 @@ test('edits criterion wording during judging with points and order locked', asyn
   const updated = { name: 'Problem and first market', description: 'Identify the buyer and the problem they need solved.' }
   await useAccount(context, sessions.organizer)
   await page.goto(criteriaPath)
-  await expect(criterionTotals(page)).toContainText('Points locked')
+  await expect(page.getByText(/Order and scale are locked/)).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Add criterion' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Move |^Remove / })).toHaveCount(0)
   await page.getByRole('button', { name: 'Edit wording of ' + first.name, exact: true }).click()
@@ -290,14 +287,14 @@ test('edits criterion wording during judging with points and order locked', asyn
   await expect(editor.getByLabel('Highest score')).toHaveCount(0)
   await editor.getByLabel('Name', { exact: true }).fill(updated.name)
   await editor.getByLabel('What judges look for').fill(updated.description)
-  await editor.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
   const row = criterionRows(page).first()
   await expect(row).toContainText(updated.name)
   await page.reload()
   await expect(row).toContainText(updated.name)
   await expect(row).toContainText(updated.description)
-  await expect(row.getByText('1–5', { exact: true })).toBeVisible()
-  await expect(criterionTotals(page)).toContainText('Each judge scores out of 50')
+  await expect(row.getByRole('group', { name: 'Scored 1 to 5', exact: true })).toBeVisible()
+  await expect(criterionTotals(page)).toContainText('Each judge gives up to 50')
 })
 
 test('opens a past event from Events and keeps its roster read-only', async ({ page, context, sessions }) => {
@@ -306,7 +303,7 @@ test('opens a past event from Events and keeps its roster read-only', async ({ p
   await page.goto(eventsPath)
   await page.getByRole('link', { name: event.name, exact: true }).click()
   await expect(page).toHaveURL(organizerEventPath + '/results')
-  await expect(page.getByRole('heading', { name: 'Results', level: 1, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Final results', level: 1, exact: true })).toBeVisible()
   await expect(page.getByRole('table', { name: 'Full standings' })).toBeVisible()
   const readOnly = page.getByText('Read only', { exact: true })
   await expect(readOnly).toBeVisible()
@@ -320,7 +317,7 @@ test('opens a past event from Events and keeps its roster read-only', async ({ p
 
 test('Events, Criteria, Teams and past results fit desktop, tablet and phone widths', async ({ page, context, sessions }) => {
   await useAccount(context, sessions.organizer)
-  const output = 'output/judge-panels/97/multi-event'
+  const output = 'output/ux-overhaul/20/legacy/multi-event'
 
   for (const [path, heading, capture] of [
     [criteriaPath, 'Criteria', 'criteria'],
@@ -335,7 +332,7 @@ test('Events, Criteria, Teams and past results fit desktop, tablet and phone wid
   await expect(page.getByRole('heading', { name: 'Events', exact: true })).toBeVisible()
   await captureLayouts(page, 'events', output)
   await page.getByRole('link', { name: event.name, exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Results', level: 1, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Final results', level: 1, exact: true })).toBeVisible()
   await expect(page.getByText('Read only', { exact: true })).toBeVisible()
   await captureLayouts(page, 'past-event', output)
 })

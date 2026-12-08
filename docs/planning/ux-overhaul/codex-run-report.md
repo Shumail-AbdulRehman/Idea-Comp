@@ -1,68 +1,75 @@
 # PitchRank UX overhaul run report
 
-Run date 2026-12-07. Five of the 21 implementation specs are Done. Sixteen are Blocked. The blocking dependency starts at spec 03 and reaches the final verification in spec 21. [Progress tracker](../../../specs/ux-overhaul/PROGRESS.md)
+Completed 2026-12-08. Specs 00–21 are Done. The clean verification passed 380 unit tests, 58 browser tests, typecheck, lint and build. [Progress tracker](../../../specs/ux-overhaul/PROGRESS.md)
 
 ## Spec status
 
 | Wave | Spec | Status | Result |
 | --- | --- | --- | --- |
-| W1 | 01 Tokens and motion | Done | Added the r5 layout and motion tokens, browser surface styles and shared keyframes. Focused tests 2/2. |
-| W1 | 02 Results while judging | Done | Added ranked and waiting rows for judging events. Completed results carry final metadata. The contract also reads older completed payloads and supplies that metadata. Contract tests 5/5 and API tests 10/10, including a PostgreSQL route test. |
-| W2 | 03 Menu, drawer, dialog and toast | Blocked | The 2.2-second toast lifetime conflicts with a test outside the spec’s owned files. |
-| W2 | 05 Page skeletons | Done | Added 12 shapes, the 200 ms delay, and a temporary adapter for old callers. Focused tests 15/15. |
-| W2 | 06 Run of show | Done | Added the shared pitch strip, state legend, ballot fill and phone scrolling. Focused tests 2/2. |
-| W2 | 07 Sign-in | Done | Implemented the approved two-panel layout and compact phone layout. Focused tests 6/6 and three browser captures. |
-| W3 | 04 Shell bar and tabs | Blocked | Requires the shared Menu from 03. |
-| W4 | 08 Frames and loading | Blocked | Requires the shell from 04. |
-| W5 | 09 Events | Blocked | Requires OrganizerFrame and PageState from 08. |
-| W5 | 10 Setup checklist | Blocked | Requires OrganizerFrame, event hooks and PageState from 08. |
-| W5 | 11 Control room | Blocked | Requires OrganizerFrame and PageState from 08. |
-| W5 | 12 Teams and Judges | Blocked | Requires OrganizerFrame and PageState from 08. |
-| W5 | 13 Criteria | Blocked | Requires OrganizerFrame and PageState from 08. |
-| W5 | 14 Results page | Blocked | Requires OrganizerFrame and PageState from 08. |
-| W5 | 15 Judge desk | Blocked | Requires JudgeFrame and PageState from 08. |
-| W5 | 16 Judge teams | Blocked | Requires JudgeFrame and PageState from 08. |
-| W5 | 17 Team brief | Blocked | Requires JudgeFrame and PageState from 08. |
-| W5 | 18 Scorecard | Blocked | Requires JudgeFrame and PageState from 08. |
-| W5 | 19 Judge leaderboard | Blocked | Requires JudgeFrame and PageState from 08. |
-| W6 | 20 Browser suite | Blocked | Requires completed screens 09–19. |
-| W7 | 21 Verification | Blocked | Requires the full screen set and browser suite. |
-
-Spec 03 requires a toast that dismisses after 2.2 seconds. The existing test checks that it remains mounted and exiting at 2.8 seconds and dismisses at 3 seconds. The spec’s ownership rule prevents updating those assertions. [Spec 03](../../../specs/ux-overhaul/03-menu-drawer-dialog.md) · [Existing toast tests](../../../apps/web/src/shared/ui/primitives.test.tsx)
+| W0 | 00 | Done | Recorded 11 approved product and design decisions. |
+| W1 | 01 | Done | r5 layout and motion tokens, browser surfaces and reduced-motion behavior. |
+| W1 | 02 | Done | Organizer Results contract and API support live standings and waiting teams. |
+| W2 | 03 | Done | Shared menu, drawer, dialog and toast. |
+| W3 | 04 | Done | Shared bar, event switcher, tabs, lifecycle and freshness. |
+| W2 | 05 | Done | Twelve delayed page skeletons. |
+| W2 | 06 | Done | Shared run-of-show strip and pitch labels. |
+| W2 | 07 | Done | Responsive sign-in and shared credential form. |
+| W4 | 08 | Done | Persistent role frames, cached page content and freshness reporting. |
+| W5 | 09 | Done | Events list, current event card and new-event flow. |
+| W5 | 10 | Done | Five-step Setup and lifecycle-aware event root. |
+| W5 | 11 | Done | Control room, stage commands, chase list, tally and ballot matrix. |
+| W5 | 12 | Done | Organizer rosters, drawers and judge credentials. The browser-discovered edit regression was fixed here. |
+| W5 | 13 | Done | Criteria layout, lifecycle locks and scoped editing. |
+| W5 | 14 | Done | Provisional and final results with final-only export. |
+| W5 | 15 | Done | Desk, owed-ballot links and shared pitch strip. |
+| W5 | 16 | Done | Judge team list, filters, search and ballot actions. |
+| W5 | 17 | Done | Responsive team brief, registration fields and roster. |
+| W5 | 18 | Done | Scorecard, phone dock, review and submitted receipt. |
+| W5 | 19 | Done | Judge leaderboard and waiting actions. |
+| W6 | 20 | Done | Updated legacy browser flows and passed all 15 overhaul flows. |
+| W7 | 21 | Done | Clean rerun, acceptance recheck, loading audit, gallery comparison and inventory rollup. |
 
 ## Verification
 
-| Wave | Unit tests passed | Typecheck | Lint | Build | Wave status |
-| --- | ---: | --- | --- | --- | --- |
-| W1 | 364 / 364 | Pass | Pass | Pass | Done |
-| W2 | 372 / 372 | Pass | Pass | Pass | Blocked at 03 |
-| W3 | 372 / 372 | Pass | Pass | Pass | Blocked at 04 |
-| W4 | 372 / 372 | Pass | Pass | Pass | Blocked at 08 |
-| W5 | 372 / 372 | Pass | Pass | Pass | Blocked at 09–19 |
-| W6 | 372 / 372 | Pass | Pass | Pass | Blocked at 20 |
-| W7 | 372 / 372 | Pass | Pass | Pass | Blocked at 21 |
+| Wave | Unit tests | Browser tests | Typecheck, lint and build |
+| --- | ---: | ---: | --- |
+| W1 | 364/364 | — | Passed |
+| W2 | 377/377 | — | Passed |
+| W3 | 374/374 | — | Passed |
+| W4 | 382/382 | — | Passed |
+| W5 | 380/380 | — | Passed |
+| W6 | 380/380 | 58/58 | Passed |
+| W7, after `npm ci --no-audit --no-fund` | 380/380 | 58/58 | Passed |
 
-Unit tests used at most two workers and the disposable `pitchrank_test` database. The sign-in visual check used `pitchrank_dev` and one instance of system Chrome. The installed Playwright package drove Chrome after the CLI daemon hit read-only cache and socket paths. The run used one active session for both spec tiers.
+W6 and W7 ran unit tests with two workers against `pitchrank_test` and Playwright with one system Chrome worker against `pitchrank_e2e`. The browser total includes all 15 overhaul scenarios. Separately, 14/14 delayed-read and polling probes passed. Four more probes checked sign-in, both roles' navigation and access to the approved gallery and prototype from disk. [Browser suite](../../../specs/ux-overhaul/20-e2e-suite.md) · [Verification detail](../../../specs/ux-overhaul/21-verification-pass.md) · [Consolidated inventory](../../../specs/ux-overhaul/INVENTORY.md)
 
-The spec validator reported 0 errors and 44 warnings across 22 specs. The whole browser suite, clean install, end-to-end loading audit and inventory rollup remain pending under specs 20 and 21.
+The spec validator reported one stale reference and 59 warnings. Spec 06's `Reuses` entry points to the old judge run-of-show file, which spec 15 deliberately removed after migrating the Desk. [Spec 06](../../../specs/ux-overhaul/06-run-of-show.md) · [Spec 15](../../../specs/ux-overhaul/15-judge-desk.md)
 
-## UX findings
+## Findings fixed
 
-| Finding | Status |
+| Finding | Resolution |
 | --- | --- |
-| The sign-in page carried a fixed event name and decorative pitch numbers. | Replaced them with the approved PitchRank brand panel, headline and context copy. |
-| The first capture had a longer desktop paragraph line and excess space below the phone stage. | Matched the desktop text measure and adjusted the phone stage proportions. Recaptured and reviewed all three viewports. |
-| The prototype has a current-event line on sign-in. | Omitted because the signed-out API supplies no event status. |
-| Sign-in needs a password reveal and accessible controls on phones. | Kept the reveal and verified that every form control was at least 44×44 px at all three viewports. Verified no horizontal page overflow. A rejected login showed an inline error and returned focus to the identifier. |
-| Earlier loading screens drew a fake toolbar and reused generic page layouts. | Added page-specific skeletons that render after 200 ms and removed fake chrome. The legacy adapter and route integration remain pending under 08–19. |
-| The shared run-of-show strip has no screen consumers yet. | Control room and Judge desk integration remain pending under 11 and 15. |
-| The legacy Results page renders a successful judging response using its final-results view. | The direct Results URL can present provisional ranks as final and offer CSV export until spec 14 lands. The API identifies judging results with `final: false`. [Current Results route](../../../apps/web/src/features/results/route.tsx) · [Spec 14](../../../specs/ux-overhaul/14-results-page.md) |
-| The shell, organizer and judge screens, and final gallery checks require the blocked specs. | Visual QA for those screens remains pending. |
+| The scorecard browser test used exact text for names that now render with decorative initials. | The assertion checks the named team roster. The test confirms local draft persistence, one write on confirmation and an immutable ballot. |
+| The password-reset scenario revoked the judge session reused by the next scoring flow. | The reset now uses the third judge, who has no shared browser session. |
+| Clicking Edit team details could submit the original team data and close the drawer. | The edit handler cancels the opening click's default action. The browser regression verifies that only Save writes and that its PATCH contains the edited title. |
+| The older UI could present judging results as final and offer export. | Standings so far marks provisional ranks and includes waiting teams. Print and CSV export appear once judging closes. |
+| The earlier scorecard summary duplicated totals on phones. | The fixed dock keeps the total, count and submit action visible while scoring. |
+
+## Findings recorded in the final audit
+
+- A slow session read still uses the legacy loading adapter before the shell mounts. Events, Setup, Judges and Criteria can briefly show the wrong skeleton. Once the session resolves, each delayed page query shows its own skeleton and cached content stays in place on refetch.
+- Setup's Make current dialog still has a feature-local native implementation alongside the shared Dialog. The duplication sweep found no other native modal implementation outside shared UI, no raw frontend colour literals outside the tokens file, and no member-review badge or filter.
+- At 390 px, Criteria can split two-digit ordinals over two lines, and the provisional standings table can split the Total header. The 45 final viewport captures passed the horizontal page overflow check.
+- CSV import remains Setup-only. Final results for the current event retain Reopen judging. The signed-out form retains the password reveal and has no live-event caption. These differences from the prototype follow the existing product behavior. [Gallery differences](../../../specs/ux-overhaul/21-verification-pass.md#gallery-differences)
 
 ## Screenshots
 
-Sign-in captures are in [output/ux-overhaul/07/](../../../output/ux-overhaul/07/). Each was compared with the corresponding view in the [approved gallery](../../../design/r5/gallery.html).
+| Capture | Location |
+| --- | --- |
+| Approved reference | [r5 gallery](../../../design/r5/gallery.html) · [reference captures](../../../output/ux-overhaul/v3/) |
+| Earlier shell, sign-in and loading checks | [04 Shell](../../../output/ux-overhaul/04/) · [07 Sign-in](../../../output/ux-overhaul/07/) · [08 Frames](../../../output/ux-overhaul/08/) |
+| Earlier organizer screen checks | [09 Events](../../../output/ux-overhaul/09/) · [10 Setup](../../../output/ux-overhaul/10/) · [11 Control room](../../../output/ux-overhaul/11/) · [12 Teams and Judges](../../../output/ux-overhaul/12/) · [13 Criteria](../../../output/ux-overhaul/13/) · [14 Results](../../../output/ux-overhaul/14/) |
+| Earlier judge screen checks | [15 Desk](../../../output/ux-overhaul/15/) · [16 Teams](../../../output/ux-overhaul/16/) · [17 Brief](../../../output/ux-overhaul/17/) · [18 Scorecard](../../../output/ux-overhaul/18/) · [19 Leaderboard](../../../output/ux-overhaul/19/) |
+| Browser suite and final gallery comparison | [20 Browser captures](../../../output/ux-overhaul/20/) · [21 Final captures](../../../output/ux-overhaul/21/) |
 
-- [Desktop 1440 × 900](../../../output/ux-overhaul/07/signin-1440x900.png)
-- [Tablet 1024 × 768](../../../output/ux-overhaul/07/signin-1024x768.png)
-- [Phone 390 × 844](../../../output/ux-overhaul/07/signin-390x844.png)
+The final folder has 15 screenshots at each of 1440×900, 1024×768 and 390×844.

@@ -4,16 +4,16 @@ import { criteria, judges, organizerEventPath, presenter, resultsApiPath, teams 
 import { captureLayouts, expect, finishOutstandingBallots, fixturePassword, openAccount, origin, test, useAccount } from './fixtures'
 
 const [judge] = judges
-const [first, second, , next, last] = teams
+const [first, second, , next] = teams
 const ballotPath = '/judge/evaluate/' + presenter.id
 
 function submitButton(page: Page) {
-  return page.getByRole('button', { name: 'Submit ballot', exact: true })
+  return page.getByRole('button', { name: /^(Submit ballot ·|Review and submit$)/ })
 }
 
 async function submitBallot(page: Page) {
   await submitButton(page).click()
-  await page.getByRole('dialog', { name: `Submit ballot for ${presenter.name}?` })
+  await page.getByRole('dialog', { name: `Submit ${presenter.name}?` })
     .getByRole('button', { name: 'Submit ballot', exact: true }).click()
   await expect(page.getByText('This ballot is final.', { exact: false })).toBeVisible()
 }
@@ -22,7 +22,7 @@ async function closeJudging(page: Page) {
   await page.getByRole('button', { name: 'Close judging', exact: true }).click()
   await page.getByRole('dialog', { name: 'Close judging' })
     .getByRole('button', { name: 'Close judging', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'View Results' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Final results' })).toBeVisible()
 }
 
 test('sign-in gives the judge ID format on error and lands on the desk with correct credentials', async ({ page }) => {
@@ -54,13 +54,13 @@ test('the desk shows the presenter and links an owed team to its scorecard', asy
   await useAccount(page.context(), sessions.judge)
   await page.goto('/judge')
   const stage = page.getByRole('region', { name: next!.name })
-  await expect(stage.getByText(`On stage · Pitch 04 of ${teams.length}`, { exact: true })).toBeVisible()
+  await expect(stage.getByText(`Pitch 4 of ${teams.length}`, { exact: true })).toBeVisible()
   await expect(stage.getByText(next!.project, { exact: true })).toBeVisible()
   await expect(stage.getByRole('timer')).toHaveCount(0)
   await expect(stage.getByText(/\b\d{1,2}:\d{2}\b|countdown|timer/i)).toHaveCount(0)
 
   const missed = page.getByRole('region', { name: 'You still owe 1 ballot' })
-  await missed.getByRole('link', { name: `Score now: ${presenter.name}` }).click()
+  await missed.getByRole('link', { name: `Score ${presenter.name}` }).click()
   await expect(page).toHaveURL(ballotPath)
   await expect(page.getByRole('heading', { name: 'RIXON 26 scorecard' })).toBeVisible()
 })
@@ -85,7 +85,7 @@ test('keyboard scoring advances through all ten criteria and confirms an immutab
   await expect(page.getByText('10 of 10 criteria scored', { exact: true })).toBeVisible()
   await expect(submitButton(page)).toBeEnabled()
   await submitButton(page).click()
-  const dialog = page.getByRole('dialog', { name: `Submit ballot for ${presenter.name}?` })
+  const dialog = page.getByRole('dialog', { name: `Submit ${presenter.name}?` })
   await expect(dialog.getByText('30 / 50', { exact: true })).toBeVisible()
   const review = dialog.getByRole('list', { name: 'Scores to submit' }).getByRole('listitem')
   await expect(review).toHaveCount(picks.length)
@@ -114,7 +114,8 @@ test('unsent picks survive a reload and the local draft is cleared after submit'
 
   for (const group of await groups.all()) await group.getByRole('radio', { name: '5 Excellent' }).check()
   await submitBallot(page)
-  await page.reload()
+  await expect(page).toHaveURL('/judge')
+  await page.goto(ballotPath)
   await expect(firstPick).toBeChecked()
   await expect(firstPick).toBeDisabled()
   expect(await draftKeys()).toEqual([])
@@ -153,7 +154,7 @@ test('team briefs open from Teams with a ballot action for the judge’s state',
   await page.goto('/judge')
   await page.getByRole('navigation', { name: 'Judge workspace' }).getByRole('link', { name: 'Teams', exact: true }).click()
   const main = page.getByRole('main')
-  for (const [team, action] of [[presenter, 'Score this pitch'], [first!, 'View your ballot']] as const) {
+  for (const [team, action] of [[presenter, 'Score this team'], [first!, /^You scored/]] as const) {
     await main.getByRole('link', { name: team.name, exact: true }).click()
     await expect(page).toHaveURL('/judge/teams/' + team.id)
     await expect(main.getByRole('heading', { name: team.name, exact: true })).toBeVisible()
@@ -165,17 +166,16 @@ test('team briefs open from Teams with a ballot action for the judge’s state',
 test('leaderboard labels ties and awaiting reasons without exposing hidden scores', async ({ page, playwright, sessions }) => {
   await useAccount(page.context(), sessions.judge)
   await page.goto('/judge/leaderboard')
-  const ranked = page.getByRole('list', { name: 'Ranked 2' })
+  const ranked = page.getByRole('list', { name: 'Ranked teams' })
   for (const team of [first!, second!]) {
     const row = ranked.getByRole('listitem').filter({ hasText: team.name })
-    await expect(row.getByText('tied', { exact: true })).toBeVisible()
+    await expect(row.getByText(/· tied/)).toBeVisible()
     await expect(row.getByText('142', { exact: true })).toBeVisible()
   }
-  const awaiting = page.getByRole('list', { name: 'Awaiting ballots 3' })
+  const awaiting = page.getByRole('list', { name: 'Waiting for ballots' })
   const stageTeam = awaiting.getByRole('listitem').filter({ hasText: presenter.name })
   await expect(stageTeam.getByText('On stage now', { exact: true })).toBeVisible()
-  await expect(stageTeam.getByRole('img', { name: '2 of 3 ballots in' })).toBeVisible()
-  await expect(awaiting.getByRole('listitem').filter({ hasText: last!.name })).toContainText('Not pitched yet')
+  await expect(stageTeam.getByText('2 of 3 ballots in')).toBeVisible()
   await expect(stageTeam.getByText(/\b(?:42|45|87)\b/)).toHaveCount(0)
   await expect(stageTeam.getByRole('button', { name: /judge scores/i })).toHaveCount(0)
 
@@ -196,7 +196,7 @@ test('leaderboard labels ties and awaiting reasons without exposing hidden score
       headers: sessions.organizer.headers, data: { action: 'next' },
     })
     expect(moved.status()).toBe(200)
-    await expect(stageTeam.getByRole('link', { name: 'Your ballot is missing' })).toHaveAttribute('href', ballotPath)
+    await expect(stageTeam.getByRole('link', { name: 'Score ' + presenter.name })).toHaveAttribute('href', ballotPath)
   } finally {
     await organizerApi.dispose()
   }
@@ -205,10 +205,10 @@ test('leaderboard labels ties and awaiting reasons without exposing hidden score
 test('the control room advances the judge desk within one refresh and locks close until all ballots arrive', async ({ browser, page, context, sessions }) => {
   await useAccount(context, sessions.organizer)
   await page.goto(organizerEventPath)
-  const close = page.getByRole('button', { name: 'Close judging', exact: true })
+  const close = page.getByRole('main').getByRole('button', { name: /^Close judging/ })
   await expect(close).toBeDisabled()
-  await expect(page.getByRole('region', { name: 'Ballot progress', exact: true }))
-    .toContainText('7 ballots are still missing.')
+  await expect(page.getByRole('region', { name: 'Ballots', exact: true }))
+    .toContainText('7 ballots to go')
   const judgeContext = await openAccount(browser, sessions.observer)
   try {
     const desk = await judgeContext.newPage()
@@ -231,13 +231,12 @@ test('closing unlocks Results, exports one row per team, and keeps the endpoint 
   await page.goto(organizerEventPath)
   const nav = page.getByRole('navigation', { name: 'Event workspace' })
   await nav.getByRole('link', { name: 'Results', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Results appear when judging closes' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Standings so far' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Export CSV' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Go to the control room' }).click()
+  await nav.getByRole('link', { name: 'Control room', exact: true }).click()
   await finishOutstandingBallots()
   await closeJudging(page)
-  await page.getByRole('link', { name: 'View Results' }).click()
-  await expect(page.getByRole('heading', { name: 'Results', level: 1, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Final results', level: 1, exact: true })).toBeVisible()
   const [download] = await Promise.all([
     page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV' }).click(),
   ])
@@ -266,14 +265,13 @@ test('the status chip reads Judging open during judging and Judging closed after
   try {
     const desk = await judgeContext.newPage()
     await desk.goto('/judge')
-    const organizerStatus = page.getByRole('status').filter({ hasText: /^Judging (open|closed)$/ })
-    const judgeStatus = desk.getByRole('banner').getByRole('status')
-    await expect(organizerStatus).toHaveText('Judging open')
-    await expect(judgeStatus).toHaveText('Judging open')
+    const judgeStatus = desk.locator('.pr-shell-switcher')
+    await expect(page.getByRole('list', { name: 'Event stage: Judging' })).toBeVisible()
+    await expect(judgeStatus).toContainText('Judging open')
     await finishOutstandingBallots()
     await closeJudging(page)
-    await expect(organizerStatus).toHaveText('Judging closed')
-    await expect(judgeStatus).toHaveText('Judging closed')
+    await expect(page.getByRole('list', { name: 'Event stage: Closed' })).toBeVisible()
+    await expect(judgeStatus).toContainText('Judging closed')
   } finally {
     await judgeContext.close()
   }
@@ -303,7 +301,7 @@ test('all redesigned screens fit the desktop, tablet, and phone viewports', asyn
   await captureLayouts(page, 'organizer-control-room')
   for (const [path, title, capture] of [
     [organizerEventPath + '/teams', 'Teams', 'organizer-teams'],
-    [organizerEventPath + '/judges', 'Judges for RIXON 26', 'organizer-judges'],
+    [organizerEventPath + '/judges', 'Judges', 'organizer-judges'],
   ] as const) {
     await page.goto(path)
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
@@ -313,7 +311,6 @@ test('all redesigned screens fit the desktop, tablet, and phone viewports', asyn
   await finishOutstandingBallots()
   await page.goto(organizerEventPath)
   await closeJudging(page)
-  await page.getByRole('link', { name: 'View Results' }).click()
-  await expect(page.getByRole('heading', { name: 'Results', level: 1, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Final results', level: 1, exact: true })).toBeVisible()
   await captureLayouts(page, 'organizer-results')
 })

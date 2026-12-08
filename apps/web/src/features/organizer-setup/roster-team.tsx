@@ -109,7 +109,11 @@ export function TeamDrawer({ team, update, nextPitch, editable, startEditing, on
       <div className="pr-roster-footer">
         <Button type="button" size="large" variant="secondary" disabled={busy} onClick={onClose}>{editable ? 'Cancel' : 'Done'}</Button>
         {editable && (editing ? <Button type="submit" size="large" form={formId} disabled={busy}>{busy ? 'Saving…' : label}</Button>
-          : <Button type="button" size="large" disabled={busy} onClick={() => setEditing(true)}>Edit team details</Button>)}
+          : <Button type="button" size="large" disabled={busy} onClick={event => {
+            // This button becomes the form's submit button when editing starts.
+            event.preventDefault()
+            setEditing(true)
+          }}>Edit team details</Button>)}
       </div>
     </>}>
     {(!editing || !editable) && team ? <>
